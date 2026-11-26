@@ -1,0 +1,198 @@
+# Chroma Hide — Android (Unity)
+
+A single-player paint-and-hide stealth game for Android, built in Unity 6 with a fully procedural
+mansion, character rig, paint studio and AI. This is the Unity port of the Three.js demo in
+`../ThreeJS game`.
+
+You are a blank white figure in the Grand Mansion. Sample the room with the eyedropper, paint your
+body to match the wall, fold yourself into a silhouette that does not belong, and hold still while
+the Curator searches with a lantern and a rifle. Or turn the house around: play the Curator, find
+three painted hiders, and clear the mansion with a six-round rifle.
+
+![The Grand Mansion](Docs/menu.png)
+
+## A look at the house
+
+| | |
+| --- | --- |
+| ![The Grand Ballroom](Docs/ballroom.png) | ![The Green Hall](Docs/hallway.png) |
+| ![The Library](Docs/library.png) | ![The Dining Room](Docs/dining.png) |
+| ![The Blue Parlor](Docs/parlor.png) | ![The Entrance Hall](Docs/foyer.png) |
+
+![The paint studio](Docs/paint-studio.png)
+![Hunter aim](Docs/hunter.png)
+
+## Project
+
+- Unity **6000.6.3f1** (Unity 6.3), Universal Render Pipeline **17.6**, uGUI.
+- Target: **Android, ARM64, IL2CPP, min SDK 26, target SDK 34**, landscape.
+- One scene: `Assets/ChromaHide/Scenes/Boot.unity`, containing a single `GameBootstrap` object.
+  Everything else (world, characters, UI, audio, lights) is generated at runtime.
+- The Unity project lives in `AndroidGame/ChromaHide`; skills, research and this README live in
+  `AndroidGame`.
+
+## Build
+
+```bash
+# Unity editor path (adjust if needed)
+UNITY="/Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/MacOS/Unity"
+
+# One-time project setup: URP assets, player settings, generated textures, Boot scene
+"$UNITY" -batchmode -quit -projectPath "$PWD/ChromaHide" \
+  -executeMethod ChromaHide.EditorTools.ProjectSetup.SetupAll -logFile /tmp/setup.log
+
+# Android APK (IL2CPP, ARM64)
+"$UNITY" -batchmode -quit -projectPath "$PWD/ChromaHide" \
+  -executeMethod ChromaHide.EditorTools.ProjectSetup.BuildAndroid -logFile /tmp/android.log
+
+# Desktop smoke build (fast iteration)
+"$UNITY" -batchmode -quit -projectPath "$PWD/ChromaHide" \
+  -executeMethod ChromaHide.EditorTools.ProjectSetup.BuildDesktop -logFile /tmp/desktop.log
+```
+
+Install and launch on a connected device/emulator:
+
+```bash
+adb install -r ChromaHide/Builds/ChromaHide.apk
+adb shell am start -n com.chromahide.game/com.unity3d.player.UnityPlayerGameActivity
+adb logcat -s Unity
+```
+
+The default Pixel 8 emulator only exposes GLES 3.0 and Unity 6.3 cannot initialise on it.
+Start it with SwiftShader and Vulkan instead:
+
+```bash
+~/Library/Android/sdk/emulator/emulator -avd Pixel_8 -gpu swiftshader_indirect \
+  -no-snapshot -no-audio -no-boot-anim -feature Vulkan -no-window
+```
+
+That reports GLES 3.1 / Vulkan 1.3 and runs the player. A physical device with Vulkan works too.
+
+The APK is written to `ChromaHide/Builds/ChromaHide.apk`.
+
+## Controls
+
+### Touch (Android)
+
+| Input | Action |
+| --- | --- |
+| Left thumb (floating joystick) | Move |
+| Right thumb drag | Look |
+| CROUCH / STAND button | Toggle crouch |
+| POSE button | Open the pose wheel (prep only) |
+| PAINT STUDIO button | Open the paint studio (hider, prep and hunt) |
+| Drag the body / drag the room | Paint / orbit in the studio |
+| Pinch | Zoom the paint camera |
+| EYEDROPPER, then tap the room | Sample the lit surface colour |
+| FIRE / AIM / RELOAD | Hunter controls |
+| II button | Pause |
+
+### Keyboard / mouse (desktop smoke build)
+
+`WASD` move · mouse look · `Ctrl` crouch · `F` paint studio · `R` pose wheel · `E` eyedropper ·
+`[` `]` brush size · `Esc` pause/close.
+## The loop
+
+- **Hider** — 90 s preparation, 120 s hunt. Explore, sample a surface, paint the body, choose a pose,
+  and survive the Curator. The paint studio stays open when the hunt begins, so a late brush stroke is
+  a real risk: the world keeps moving while you paint. The HUD **BLEND** gauge estimates how well the
+  paint matches the surface behind you from your own camera; the Curator judges you from his eyes.
+- **Hunter** — 20 s preparation, 150 s hunt. Three hiders scatter into the library, dining room and
+  parlor, sample the walls and floor, paint themselves, and curl up. Find all three with six rounds.
+
+## Visual language
+
+- Deep indigo/violet UI surfaces; amber is the primary action, emerald marks the hider, coral the
+  hunter, magenta and sky carry the paint accents. Room lighting is jewel-toned: mint Green Hall,
+  amber Library, rose Dining Room, azure Blue Parlor, lavender Entrance Hall, gold Ballroom.
+- Luckiest Guy sets wordmarks and screen titles, Bebas Neue sets headings and numbers, Lato carries
+  body copy.
+- Buttons have no outline. They use a derived drop shadow and a soft top gloss for depth.
+
+## Architecture
+
+```
+Assets/ChromaHide/Scripts/
+  Core/
+    GameBootstrap.cs        entry point, creates GameManager
+    GameManager.cs          round flow, state machine, camera, settings, debug API
+    GameConfig.cs           constants and enums
+    MathX.cs                damping, colour/Lab helpers, deterministic RNG
+    TouchInput.cs           floating joystick, look drag, paint pointer, pinch
+    AudioEngine.cs          procedural waltz, drone, footsteps, rifle, stingers
+    Shaders.cs              build-safe shader lookup (URP proxies)
+  World/
+    Mansion.cs              six-room floor plan, walls, openings, props, lights, dust
+    Props.cs                procedural furniture library
+    MeshBuilder.cs          boxes, cylinders, spheres, cones, tori, lofts, shared transforms
+    Builder.cs              material batches, static meshes, AABB colliders
+    WorldQuery.cs           physics raycasts, nav grid + A*
+    MaterialLibrary.cs      PBR materials from Poly Haven CC0 + generated damask/marble/rugs
+    TextureFactory.cs       CPU canvas: damask, checker marble, rugs, portraits, normals
+  Player/
+    BodyMesh.cs             procedural skinned body, lofted rings, atlas UVs, bone weights
+    CharacterRig.cs         skeleton, SkinnedMeshRenderer, poses, animator, sample points
+    PaintSystem.cs          1024² paint atlas, brush stamps, gloss map, throttled uploads
+    PlayerController.cs     third-person camera, paint studio, eyedropper callback
+    HunterController.cs     over-the-shoulder camera, rifle, reload, hit resolution
+    SkinnedRaycaster.cs     baked-mesh raycasts for painting and shots
+  AI/
+    Seeker.cs               patrol/investigate/chase/aim/return, vision, lantern, rifle
+    Hider.cs                hiding plans, auto-paint, tension, bolt, hit handling
+    Camouflage.cs           paint-vs-background scoring in CIE Lab
+  UI/
+    UIRoot*.cs              runtime uGUI: menu, HUD, paint studio, pose wheel, pause, results
+    UITheme.cs              palette, fonts, generated sprites, widgets
+    ColorWheel.cs           HSV wheel
+Assets/ChromaHide/Editor/
+  ProjectSetup.cs           URP assets, player settings, textures, scene, APK build
+  TextureImportRules.cs     normal-map and ASTC import rules
+```
+
+### Coordinate and winding conventions
+
+1 unit = 1 metre, Y up, models face **+Z**. Unity front faces are the ones where
+`Cross(b - a, c - a)` points **along** the outward normal (the default cube confirms this). The
+procedural builders follow that rule; getting it wrong renders the world inside-out and makes every
+surface look dark. This was the single most expensive bug in the port.
+
+### Rendering
+
+- URP Forward, HDR, ACES tonemapping, bloom, vignette and film grain on high quality.
+- One directional moon with soft shadows, one chandelier spot, warm point lights, a warm fill
+  directional and a small camera fill for character readability.
+- Static world geometry is merged into one mesh per material (~30 draw calls) with MeshColliders for
+  raycasts. Characters are single skinned meshes (~1k vertices) with a dedicated matte paint shader.
+- Reflection probe at the ballroom centre, baked once at startup.
+- Android: ASTC 6×6 textures, render scale 0.85 (balanced), 1024 shadow map, 60 fps target.
+
+## Verification
+
+The desktop smoke build supports `-autocapture`, which writes screenshots to `/tmp/chroma-shots` and
+exercises menu → prep → paint → hunt → caught → results → hunter prep → hunter shot. Logs include
+`[ChromaHide]` markers for setup steps, AI state and hider paint colours.
+
+The APK builds, installs and launches on the Pixel 8 API 37 arm64 emulator, but that emulator only
+exposes OpenGL ES 3.0 and its Vulkan translation does not satisfy Unity 6.3's renderer, so the game
+cannot render there. Full gameplay is verified in the desktop player; on-device rendering needs a
+physical GLES 3.2/Vulkan phone. See `ANDROID-VERIFICATION.md` for the exact status and the device
+checklist.
+
+## Known limitations
+
+- One map (the Grand Mansion). Sakura Vale is not ported yet.
+- Single-player only; no multiplayer, wall-sticking, glow paint or character creator.
+- Hider auto-paint samples the wall behind the spot, the wainscot and the floor; it does not perform
+  a full visibility solve.
+- The body is a stylised procedural mannequin; it is not a sculpted character.
+- Mono/ARM64 is not supported by Unity 6, so Android builds use IL2CPP.
+
+## Credits
+
+- Poly Haven texture sets (CC0): dark wood, panelled wood, walnut, oak, herringbone parquet, marble,
+  marble tiles, brown leather, metal plate.
+- Lato and Cinzel (SIL Open Font License), Luckiest Guy (Apache License 2.0) and Bebas Neue
+  (SIL Open Font License) from Google Fonts.
+- Everything else is generated in code: damask, checker marble, rugs, portraits, normals, furniture,
+  the character, the mansion and the audio.
+- Inspired by the paint-and-hide genre, especially MECCHA CHAMELEON by lemorion_1224.

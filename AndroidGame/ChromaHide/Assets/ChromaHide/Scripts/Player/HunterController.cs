@@ -1,0 +1,346 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ChromaHide
+{
+    public struct HunterShot
+    {
+        public Hider Hit;
+        public Vector3 Point;
+        public Vector3 Direction;
+        public float Distance;
+    }
+
+    public class HunterController
+    {
+        public readonly Camera Camera;
+        public readonly Seeker Seeker;
+        public readonly TouchInput Input;
+        public Vector3 Position;
+        public Vector3 Velocity;
+        public Vector3 Eye;
+        public Vector3 Forward;
+        public float Yaw;
+        public float Pitch = 0.1f;
+        public float Speed;
+        public bool Aiming;
+        public bool CanFire = true;
+        public int Ammo = 6;
+        public int MaxAmmo = 6;
+        public bool Reloading;
+        public float ReloadTimer;
+        public float Noise;
+
+        public Action<string> OnFootstep;
+        public Action<HunterShot> OnShot;
+        public Action OnReload;
+        public Action OnReloaded;
+        public Action OnEmpty;
+        public Action<Hider> OnBump;
+
+        private readonly WorldQuery query;
+        private readonly List<BoxCollider3D> colliders;
+        private readonly List<BoxCollider3D> moveColliders = new List<BoxCollider3D>();
+        private readonly BakedBody[] bakes = new BakedBody[4];
+        private Vector3 pivot;
+        private Vector3 smoothPivot;
+        private Vector3 desiredCam;
+        private Vector3 currentCam;
+        private float cooldown;
+        private float stepAccum;
+        private float shake;
+        private float cameraDistance = 3.6f;
+        private float baseFov = 60f;
+
+        public HunterController(Camera camera, Seeker seeker, TouchInput input, WorldQuery query, List<BoxCollider3D> colliders)
+        {
+            Camera = camera;
+            Seeker = seeker;
+            Input = input;
+            this.query = query;
+            this.colliders = colliders;
+            for (int i = 0; i < bakes.Length; i++) bakes[i] = new BakedBody();
+        }
+
+        public void Spawn(Vector3 pos, float yaw = 0f)
+        {
+            Position = pos;
+            Velocity = Vector3.zero;
+            Yaw = yaw;
+            Pitch = 0.1f;
+            Speed = 0f;
+            Noise = 0f;
+            Aiming = false;
+            CanFire = true;
+            Ammo = MaxAmmo;
+            Reloading = false;
+            ReloadTimer = 0f;
+            cooldown = 0f;
+            stepAccum = 0f;
+            shake = 0f;
+            Seeker.Possess(new Vector3(pos.x, 0f, pos.z), yaw);
+            UpdateCamera(0.016f, true);
+        }
+
+        public void SetAiming(bool aiming)
+        {
+            Aiming = aiming;
+            Seeker.SetAim(aiming, Pitch);
+        }
+
+        public void Update(float dt, List<Hider> hiders)
+        {
+            if (Input.LookDelta.sqrMagnitude > 0f)
+            {
+                Yaw += Input.LookDelta.x * 0.0022f * Input.Sensitivity;
+                Pitch -= (Input.InvertY ? -1f : 1f) * Input.LookDelta.y * 0.0022f * Input.Sensitivity;
+                Pitch = Mathf.Clamp(Pitch, -0.55f, 0.95f);
+            }
+            if (Input.GetMouseButton(1)) Aiming = true;
+            else if (!Input.IsMobile && !Input.GetMouseButton(1) && !TouchAimLock) Aiming = false;
+
+            cooldown = Mathf.Max(0f, cooldown - dt);
+
+            if (Reloading)
+            {
+                ReloadTimer -= dt;
+                if (ReloadTimer <= 0f)
+                {
+                    Reloading = false;
+                    Ammo = MaxAmmo;
+                    OnReloaded?.Invoke();
+                }
+            }
+
+            bool sprint = Input.Key(KeyCode.LeftShift) || Input.Key(KeyCode.RightShift);
+            float maxSpeed = Aiming ? 1.35f : sprint ? 3.75f : 2.7f;
+            Vector2 move = Input.Move;
+            if (Input.Key(KeyCode.W)) move.y += 1f;
+            if (Input.Key(KeyCode.S)) move.y -= 1f;
+            if (Input.Key(KeyCode.D)) move.x += 1f;
+            if (Input.Key(KeyCode.A)) move.x -= 1f;
+            if (move.sqrMagnitude > 1f) move = move.normalized;
+
+            Vector3 forward = new Vector3(Mathf.Sin(Yaw), 0f, Mathf.Cos(Yaw));
+            Vector3 right = new Vector3(Mathf.Cos(Yaw), 0f, -Mathf.Sin(Yaw));
+            Vector3 wish = forward * move.y + right * move.x;
+            Vector3 target = wish * maxSpeed;
+            Velocity.x = MathX.Damp(Velocity.x, target.x, 13f, dt);
+            Velocity.z = MathX.Damp(Velocity.z, target.z, 13f, dt);
+            if (Mathf.Abs(Velocity.x) < 0.005f) Velocity.x = 0f;
+            if (Mathf.Abs(Velocity.z) < 0.005f) Velocity.z = 0f;
+
+            float dx = Velocity.x * dt;
+            float dz = Velocity.z * dt;
+            if (dx != 0f || dz != 0f)
+            {
+                BuildColliders(hiders);
+                MoveResult moved = Collision.MoveCapsule(Position.x, Position.z, dx, dz, 0f, 0.3f, 1.58f, moveColliders);
+                Position.x = moved.X;
+                Position.z = moved.Z;
+                if (moved.HitX) Velocity.x = 0f;
+                if (moved.HitZ) Velocity.z = 0f;
+            }
+
+            Speed = Mathf.Sqrt(Velocity.x * Velocity.x + Velocity.z * Velocity.z);
+            Noise = Mathf.Clamp01(Speed / 3.75f);
+
+            if (Speed > 0.08f)
+            {
+                stepAccum += Speed * dt;
+                float stride = sprint ? 1.05f : 0.9f;
+                if (stepAccum > stride)
+                {
+                    stepAccum = 0f;
+                    OnFootstep?.Invoke(SurfaceAt(Position.x, Position.z));
+                }
+            }
+
+            foreach (Hider hider in hiders)
+            {
+                if (!hider.Alive) continue;
+                float d = MathX.HorizontalDistance(hider.Position, Position);
+                if (d < 0.62f)
+                {
+                    hider.Startle();
+                    OnBump?.Invoke(hider);
+                }
+            }
+
+            Eye = new Vector3(Position.x, 1.55f, Position.z);
+            Forward = new Vector3(Mathf.Sin(Yaw) * Mathf.Cos(Pitch), -Mathf.Sin(Pitch), Mathf.Cos(Yaw) * Mathf.Cos(Pitch));
+
+            Seeker.Position = new Vector3(Position.x, 0f, Position.z);
+            Seeker.Yaw = Yaw;
+            Seeker.SetAim(Aiming, Pitch);
+            Seeker.SetReloading(Reloading);
+            Seeker.Root.transform.position = new Vector3(Position.x, 0f, Position.z);
+            Seeker.Root.transform.rotation = Quaternion.Euler(0f, Yaw * Mathf.Rad2Deg, 0f);
+
+            if (CanFire && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile) TryFire(hiders);
+
+            Seeker.UpdateVisualOnly(dt, Speed);
+            UpdateCamera(dt, false);
+        }
+
+        public bool TouchAimLock { get; set; }
+
+        public void Reload()
+        {
+            if (Reloading || Ammo >= MaxAmmo) return;
+            Reloading = true;
+            ReloadTimer = 1.35f;
+            OnReload?.Invoke();
+        }
+
+        public void FireNow(List<Hider> hiders)
+        {
+            cooldown = 0f;
+            Reloading = false;
+            Ammo = Mathf.Max(1, Ammo);
+            TryFire(hiders, true);
+        }
+
+        private void TryFire(List<Hider> hiders, bool force = false)
+        {
+            if (!force && (!CanFire || Reloading || cooldown > 0f)) return;
+            if (Ammo <= 0)
+            {
+                if (!force) OnEmpty?.Invoke();
+                return;
+            }
+
+            Ammo--;
+            cooldown = 0.45f;
+            shake = 0.045f;
+
+            float spread = force ? 0f : Aiming ? 0.0022f : 0.007f;
+            Vector3 dir = new Vector3(
+                Mathf.Sin(Yaw) * Mathf.Cos(Pitch),
+                -Mathf.Sin(Pitch),
+                Mathf.Cos(Yaw) * Mathf.Cos(Pitch)).normalized;
+            dir.x += (UnityEngine.Random.value - 0.5f) * spread;
+            dir.y += (UnityEngine.Random.value - 0.5f) * spread;
+            dir.z += (UnityEngine.Random.value - 0.5f) * spread;
+            dir.Normalize();
+            Pitch = Mathf.Clamp(Pitch - (0.012f + UnityEngine.Random.value * 0.008f), -0.55f, 0.95f);
+
+            Vector3 origin = Camera.transform.position;
+            Hider hitHider = null;
+            Vector3 hitPoint = Vector3.zero;
+            float hitDistance = float.MaxValue;
+
+            for (int i = 0; i < hiders.Count; i++)
+            {
+                Hider hider = hiders[i];
+                if (!hider.Alive) continue;
+                BakedBody bake = bakes[Mathf.Min(i, bakes.Length - 1)];
+                bake.Bake(hider.Character.Rig.Renderer);
+                Ray ray = new Ray(origin, dir);
+                if (!bake.Raycast(ray, hider.Character.Rig.Renderer.transform.localToWorldMatrix, out Vector3 point, out _, out _, out _))
+                    continue;
+                float distance = Vector3.Distance(origin, point);
+                if (distance >= hitDistance) continue;
+                Vector3 toHit = point - Eye;
+                float shotLength = toHit.magnitude;
+                if (shotLength > 0.01f && query.FirstHit(Eye, toHit / shotLength, shotLength - 0.05f, out _)) continue;
+                hitHider = hider;
+                hitPoint = point;
+                hitDistance = distance;
+            }
+
+            Vector3 endpoint;
+            if (hitHider != null)
+            {
+                endpoint = hitPoint;
+            }
+            else
+            {
+                endpoint = query.FirstHit(origin, dir, 35f, out RaycastHit wall) ? wall.point : origin + dir * 30f;
+            }
+
+            Seeker.Kick(0.055f);
+            Seeker.ShotVisual(endpoint);
+            OnShot?.Invoke(new HunterShot
+            {
+                Hit = hitHider,
+                Point = endpoint,
+                Direction = dir,
+                Distance = hitHider != null ? hitDistance : 0f
+            });
+
+            if (Ammo <= 0 && CanFire) Reload();
+        }
+
+        private void BuildColliders(List<Hider> hiders)
+        {
+            moveColliders.Clear();
+            moveColliders.AddRange(colliders);
+            foreach (Hider hider in hiders)
+            {
+                BoxCollider3D c = hider.GetCollider();
+                if (c != null) moveColliders.Add(c);
+            }
+        }
+
+        private void UpdateCamera(float dt, bool snap)
+        {
+            Vector3 right = new Vector3(Mathf.Cos(Yaw), 0f, -Mathf.Sin(Yaw));
+            float shoulder = Aiming ? 0.68f : 0.5f;
+            float baseY = 1.58f;
+            Vector3 shoulderOrigin = new Vector3(Position.x, baseY, Position.z);
+            float offset = shoulder;
+            if (query.FirstHit(shoulderOrigin, right, shoulder + 0.25f, out RaycastHit shoulderHit))
+                offset = Mathf.Max(0f, shoulderHit.distance - 0.18f);
+            pivot = shoulderOrigin + right * offset;
+
+            if (snap || smoothPivot.sqrMagnitude < 0.0001f) smoothPivot = pivot;
+            else
+            {
+                smoothPivot.x = MathX.Damp(smoothPivot.x, pivot.x, 20f, dt);
+                smoothPivot.y = MathX.Damp(smoothPivot.y, pivot.y, 14f, dt);
+                smoothPivot.z = MathX.Damp(smoothPivot.z, pivot.z, 20f, dt);
+            }
+
+            float dist = Aiming ? 2f : cameraDistance;
+            Vector3 dir = new Vector3(
+                Mathf.Sin(Yaw) * Mathf.Cos(Pitch),
+                -Mathf.Sin(Pitch),
+                Mathf.Cos(Yaw) * Mathf.Cos(Pitch)).normalized;
+            // Keep the arm inside the room. A 3.4 m arm clears the foyer, but in the library
+            // and hallway it would otherwise end up behind a bookcase or a wall.
+            if (query.FirstHit(smoothPivot, -dir, dist + 0.3f, out RaycastHit camHit))
+                dist = Mathf.Min(dist, Mathf.Max(1.15f, camHit.distance - 0.22f));
+            desiredCam = smoothPivot - dir * dist;
+
+
+            if (snap || currentCam.sqrMagnitude < 0.0001f) currentCam = desiredCam;
+            else
+            {
+                currentCam.x = MathX.Damp(currentCam.x, desiredCam.x, 24f, dt);
+                currentCam.y = MathX.Damp(currentCam.y, desiredCam.y, 24f, dt);
+                currentCam.z = MathX.Damp(currentCam.z, desiredCam.z, 24f, dt);
+            }
+
+            Camera.transform.position = currentCam;
+            Camera.transform.rotation = Quaternion.LookRotation(currentCam + dir * 10f - currentCam);
+            float fov = Aiming ? 50f : Speed > 3f ? 66f : baseFov;
+            Camera.fieldOfView = MathX.Damp(Camera.fieldOfView, fov, 8f, dt);
+
+            if (shake > 0.0001f)
+            {
+                Camera.transform.position += new Vector3(
+                    (UnityEngine.Random.value - 0.5f) * shake,
+                    (UnityEngine.Random.value - 0.5f) * shake,
+                    (UnityEngine.Random.value - 0.5f) * shake);
+                shake = MathX.Damp(shake, 0f, 16f, dt);
+            }
+        }
+
+        private string SurfaceAt(float x, float z)
+        {
+            return Surfaces.At(x, z);
+        }
+    }
+}

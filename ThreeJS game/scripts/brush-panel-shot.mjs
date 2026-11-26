@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+page.setDefaultTimeout(90000);
+await page.goto('http://localhost:5173/?debug=1', { waitUntil: 'networkidle' });
+await page.waitForFunction(() => window.__gameReady === true, { timeout: 120000 });
+await page.evaluate(() => window.__game.startRound());
+await page.waitForTimeout(1500);
+await page.evaluate(() => window.__game.setPaintMode(true));
+await page.waitForTimeout(700);
+await page.click('.brush-presets button[data-size="200"]');
+await page.waitForTimeout(300);
+await page.screenshot({ path: 'shots/61-brush-panel-final.png' });
+await browser.close();

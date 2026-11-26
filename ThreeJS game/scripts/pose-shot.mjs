@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+page.setDefaultTimeout(90000);
+await page.goto('http://localhost:5173/?debug=1', { waitUntil: 'networkidle' });
+await page.waitForFunction(() => window.__gameReady === true, { timeout: 120000 });
+await page.evaluate(() => window.__game.startRound());
+await page.waitForTimeout(1800);
+await page.keyboard.down('KeyR');
+await page.waitForTimeout(500);
+await page.screenshot({ path: 'shots/37-pose-wheel-final.png' });
+await page.keyboard.up('KeyR');
+await browser.close();

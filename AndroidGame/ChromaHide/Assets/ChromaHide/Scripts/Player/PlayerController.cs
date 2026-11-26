@@ -1,0 +1,506 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ChromaHide
+{
+    public class PlayerController
+    {
+        public readonly Camera Camera;
+        public readonly Character Character;
+        public readonly TouchInput Input;
+
+        public Vector3 Position = new Vector3(0f, 0f, -3.2f);
+        public Vector3 Velocity;
+        public float Yaw;
+        public float Pitch = 0.18f;
+        public float CameraDistance = 2.8f;
+        public bool PaintMode;
+        public bool Eyedropper;
+        public float Speed;
+        public bool CursorLocked;
+
+        public Action<string> OnFootstep;
+        public Action<Vector2> OnEyedropper;
+        public Action OnStrokeStart;
+        public Action OnStrokeStop;
+        public Action OnDrip;
+
+        private readonly WorldQuery query;
+        private readonly List<BoxCollider3D> colliders;
+        private readonly BakedBody baked = new BakedBody();
+        private bool bakedValid;
+        private float bakeTimer;
+        private const float BakeInterval = 1f / 30f;
+        private Vector3 pivot;
+        private Vector3 smoothPivot;
+        private Vector3 desiredCam;
+        private Vector3 currentCam;
+        private float stepAccum;
+        private float shake;
+        private float paintYaw;
+        private float paintPitch = 0.24f;
+        private float paintDist = 2.05f;
+        private bool orbiting;
+        private int dragMode; // 0 none, 1 paint, 2 orbit
+        private bool pressMoved;
+        private Vector2 pressPos;
+        private float orbitAccum;
+        private string lastHitPart;
+        private Vector2 lastUV;
+        private bool painting;
+        private float dripTimer;
+        private float dripSound;
+        private float baseFov = 60f;
+        private readonly GameObject ring;
+        private readonly LineRenderer ringLine;
+
+        public PlayerController(Camera camera, Character character, TouchInput input, WorldQuery query, List<BoxCollider3D> colliders)
+        {
+            Camera = camera;
+            Character = character;
+            Input = input;
+            this.query = query;
+            this.colliders = colliders;
+
+            ring = new GameObject("Brush Ring");
+            ringLine = ring.AddComponent<LineRenderer>();
+            ringLine.useWorldSpace = false;
+            ringLine.loop = true;
+            ringLine.positionCount = 40;
+            ringLine.startWidth = 0.08f;
+            ringLine.endWidth = 0.08f;
+            ringLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ringLine.receiveShadows = false;
+            ringLine.material = new Material(Shaders.Unlit);
+            ringLine.material.SetFloat("_Surface", 1f);
+            ringLine.material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            ringLine.material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            ringLine.material.SetFloat("_ZWrite", 0f);
+            ringLine.material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            ringLine.material.renderQueue = 3100;
+            for (int i = 0; i < 40; i++)
+            {
+                float a = i / 40f * MathX.Tau;
+                ringLine.SetPosition(i, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f));
+            }
+            ring.SetActive(false);
+
+            Character.Root.transform.rotation = Quaternion.Euler(0f, Yaw * Mathf.Rad2Deg, 0f);
+        }
+
+        public void ResetCamera()
+        {
+            currentCam = Vector3.zero;
+            smoothPivot = Vector3.zero;
+            CameraDistance = 2.8f;
+            shake = 0f;
+            Velocity = Vector3.zero;
+        }
+
+        private void SetPainting(bool active)
+        {
+            if (painting == active) return;
+            painting = active;
+            if (active) OnStrokeStart?.Invoke();
+            else OnStrokeStop?.Invoke();
+        }
+
+        public void CancelStroke()
+        {
+            SetPainting(false);
+            dragMode = 0;
+            pressMoved = false;
+            ring.SetActive(false);
+        }
+
+        public void Teleport(float x, float z, float? yaw = null)
+        {
+            Position = new Vector3(x, 0f, z);
+            Velocity = Vector3.zero;
+            if (yaw.HasValue)
+            {
+                Yaw = yaw.Value;
+                Character.Root.transform.rotation = Quaternion.Euler(0f, Yaw * Mathf.Rad2Deg, 0f);
+            }
+        }
+
+        public bool SetPose(PoseName pose)
+        {
+            float height = Poses.Height(pose);
+            if (height > Character.GetHeight() + 0.01f)
+            {
+                if (!Collision.CanStand(Position.x, 0f, Position.z, GameConfig.PlayerRadius, height, colliders)) return false;
+            }
+            Character.SetPose(pose);
+            bakedValid = false;
+            bakeTimer = 0f;
+            return true;
+        }
+
+        public void EnterPaintMode()
+        {
+            PaintMode = true;
+            Input.SetPaintMode(true);
+            // Face the body from the front: the orbit camera looks along +dir and sits behind it.
+            paintYaw = Yaw + Mathf.PI;
+            paintPitch = Pitch;
+            paintDist = CameraDistance;
+            Velocity = Vector3.zero;
+            dragMode = 0;
+            pressMoved = false;
+            ring.SetActive(false);
+            baked.Bake(Character.Rig.Renderer);
+            bakedValid = true;
+            bakeTimer = BakeInterval;
+        }
+
+        public void SetPaintOrbit(float yaw, float pitch, float dist)
+        {
+            paintYaw = yaw;
+            paintPitch = pitch;
+            paintDist = Mathf.Clamp(dist, 0.8f, 4f);
+            currentCam = Vector3.zero;
+        }
+
+        public void ExitPaintMode()
+        {
+            PaintMode = false;
+            Input.SetPaintMode(false);
+            CancelStroke();
+            Eyedropper = false;
+            dragMode = 0;
+            Yaw = paintYaw;
+            Pitch = paintPitch;
+            CameraDistance = 2.8f;
+        }
+
+        public void AddShake(float amount)
+        {
+            shake = Mathf.Max(shake, amount);
+        }
+
+        public void Update(float dt)
+        {
+            float height = Character.GetHeight();
+            if (!PaintMode)
+            {
+                if (Input.LookDelta.sqrMagnitude > 0f)
+                {
+                    Yaw += Input.LookDelta.x * 0.0022f * Input.Sensitivity;
+                    Pitch -= (Input.InvertY ? -1f : 1f) * Input.LookDelta.y * 0.0022f * Input.Sensitivity;
+                    Pitch = Mathf.Clamp(Pitch, -0.45f, 1.05f);
+                }
+
+                Vector2 move = Input.Move;
+                if (Input.Key(KeyCode.W)) move.y += 1f;
+                if (Input.Key(KeyCode.S)) move.y -= 1f;
+                if (Input.Key(KeyCode.D)) move.x += 1f;
+                if (Input.Key(KeyCode.A)) move.x -= 1f;
+                if (move.sqrMagnitude > 1f) move = move.normalized;
+
+                Vector3 forward = new Vector3(Mathf.Sin(Yaw), 0f, Mathf.Cos(Yaw));
+                Vector3 right = new Vector3(Mathf.Cos(Yaw), 0f, -Mathf.Sin(Yaw));
+                Vector3 wish = forward * move.y + right * move.x;
+
+                PoseName pose = Character.GetPose();
+                float maxSpeed = pose == PoseName.Stand ? GameConfig.WalkSpeed
+                    : pose == PoseName.Crouch ? GameConfig.CrouchSpeed
+                    : pose == PoseName.Sit ? GameConfig.SitSpeed
+                    : pose == PoseName.Lie ? GameConfig.ProneSpeed
+                    : GameConfig.CurlSpeed;
+                Vector3 target = wish * maxSpeed;
+                Velocity.x = MathX.Damp(Velocity.x, target.x, 12f, dt);
+                Velocity.z = MathX.Damp(Velocity.z, target.z, 12f, dt);
+                if (Mathf.Abs(Velocity.x) < 0.005f) Velocity.x = 0f;
+                if (Mathf.Abs(Velocity.z) < 0.005f) Velocity.z = 0f;
+
+                float dx = Velocity.x * dt;
+                float dz = Velocity.z * dt;
+                if (dx != 0f || dz != 0f)
+                {
+                    MoveResult moved = Collision.MoveCapsule(Position.x, Position.z, dx, dz, 0f, GameConfig.PlayerRadius, height, colliders);
+                    Position.x = moved.X;
+                    Position.z = moved.Z;
+                    if (moved.HitX) Velocity.x = 0f;
+                    if (moved.HitZ) Velocity.z = 0f;
+                }
+
+                Speed = Mathf.Sqrt(Velocity.x * Velocity.x + Velocity.z * Velocity.z);
+                if (Speed > 0.08f)
+                {
+                    float targetYaw = Mathf.Atan2(Velocity.x, Velocity.z);
+                    Character.Root.transform.rotation = Quaternion.Euler(0f,
+                        MathX.DampAngle(Character.Root.transform.eulerAngles.y * Mathf.Deg2Rad, targetYaw, 12f, dt) * Mathf.Rad2Deg, 0f);
+                    stepAccum += Speed * dt;
+                    float stride = pose == PoseName.Crouch ? 0.55f : pose == PoseName.Lie ? 0.45f : 0.85f;
+                    if (stepAccum > stride)
+                    {
+                        stepAccum = 0f;
+                        OnFootstep?.Invoke(SurfaceAt(Position.x, Position.z));
+                    }
+                }
+            }
+            else
+            {
+                Speed = 0f;
+                UpdatePaintMode(dt);
+            }
+
+            Character.Root.transform.position = Position;
+            Character.Update(dt, Speed, Time.time);
+            if (PaintMode)
+            {
+                bakeTimer -= dt;
+                if (bakeTimer <= 0f)
+                {
+                    baked.Bake(Character.Rig.Renderer);
+                    bakedValid = true;
+                    bakeTimer = BakeInterval;
+                }
+            }
+            UpdateCamera(dt, height);
+        }
+
+        private string SurfaceAt(float x, float z)
+        {
+            return Surfaces.At(x, z);
+        }
+
+        private void UpdatePaintMode(float dt)
+        {
+            if (!bakedValid)
+            {
+                baked.Bake(Character.Rig.Renderer);
+                bakedValid = true;
+            }
+
+            if (Input.Key(KeyCode.LeftAlt) || Input.Key(KeyCode.RightAlt))
+            {
+                dragMode = 2;
+            }
+
+            if (Input.PrimaryPressed)
+            {
+                pressMoved = false;
+                orbitAccum = 0f;
+                pressPos = Input.PrimaryPosition;
+                if (Eyedropper)
+                {
+                    OnEyedropper?.Invoke(Input.PrimaryPosition);
+                    dragMode = 0;
+                    return;
+                }
+                if (TryPaintRay(Input.PrimaryPosition, out _, out _, out _))
+                {
+                    dragMode = 1;
+                    SetPainting(false);
+                }
+                else
+                {
+                    dragMode = 2;
+                }
+            }
+
+            if (dragMode == 2 && Input.PrimaryDown)
+            {
+                if ((Input.PrimaryPosition - pressPos).sqrMagnitude > 25f) pressMoved = true;
+                // A stroke that has not turned into a camera orbit yet may still start painting
+                // the moment the brush touches the body, so rubbing in from the silhouette works.
+                if (orbitAccum < 18f && TryPaintRay(Input.PrimaryPosition, out _, out _, out _))
+                {
+                    dragMode = 1;
+                    SetPainting(false);
+                }
+            }
+
+            bool orbit = !Input.PinchActive && (Input.LookActive || (Input.PrimaryDown && dragMode == 2));
+            orbiting = orbit;
+            if (orbit)
+            {
+                Vector2 delta = Input.PrimaryDown && dragMode == 2 ? Input.PrimaryDelta : Input.LookDelta;
+                paintYaw -= delta.x * 0.004f;
+                paintPitch += delta.y * 0.003f;
+                paintPitch = Mathf.Clamp(paintPitch, -1.15f, 1.35f);
+                orbitAccum += Mathf.Abs(delta.x) + Mathf.Abs(delta.y);
+            }
+            if (Mathf.Abs(Input.PinchDelta) > 0.01f)
+            {
+                paintDist = Mathf.Clamp(paintDist - Input.PinchDelta * 0.004f, 0.8f, 4f);
+            }
+
+            if (Eyedropper)
+            {
+                ring.SetActive(false);
+                SetPainting(false);
+                lastHitPart = null;
+                return;
+            }
+
+            Vector3 point = Vector3.zero;
+            Vector2 uv = Vector2.zero;
+            string part = "torso";
+            Vector3 normal = Vector3.up;
+            bool hit = !Input.PinchActive && TryPaintRay(Input.PrimaryPosition, out point, out uv, out part, out normal);
+            if (dragMode == 1 && Input.PrimaryDown && hit)
+            {
+                if (!painting || lastHitPart != part)
+                {
+                    Character.Paint.Stamp(part, uv, 0.9f);
+                    SetPainting(true);
+                    lastHitPart = part;
+                    dripTimer = 0f;
+                }
+                else
+                {
+                    Character.Paint.Stroke(part, lastUV, uv, 1f);
+                    dripTimer += dt;
+                    if (dripTimer > 0.045f) dripTimer = 0f;
+                }
+                lastUV = uv;
+                SpreadAcrossJoints(point, normal, part);
+                dripSound += dt;
+                if (dripSound > 0.22f)
+                {
+                    dripSound = 0f;
+                    OnDrip?.Invoke();
+                }
+                ShowRing(point, uv, part);
+            }
+            else if (!Input.IsMobile && hit && !Input.PrimaryDown && !orbit)
+            {
+                // Hover preview so the brush always reads as a tool, not a cursor.
+                ShowRing(point, uv, part);
+                SetPainting(false);
+                lastHitPart = null;
+            }
+            else
+            {
+                SetPainting(false);
+                lastHitPart = null;
+                ring.SetActive(false);
+            }
+
+            if (Input.PrimaryReleased && dragMode != 0)
+            {
+                if (dragMode == 2 && !pressMoved && !Eyedropper)
+                {
+                    OnEyedropper?.Invoke(Input.PrimaryPosition);
+                }
+                if (painting || dragMode == 1) Character.Paint.Flush(true);
+                dragMode = 0;
+                SetPainting(false);
+                lastHitPart = null;
+            }
+        }
+
+        private bool TryPaintRay(Vector2 screenPosition, out Vector3 point, out Vector2 uv, out string part)
+        {
+            return TryPaintRay(screenPosition, out point, out uv, out part, out _);
+        }
+
+        private bool TryPaintRay(Vector2 screenPosition, out Vector3 point, out Vector2 uv, out string part, out Vector3 normal)
+        {
+            point = Vector3.zero;
+            uv = Vector2.zero;
+            part = "torso";
+            normal = Vector3.up;
+            Ray ray = Camera.ScreenPointToRay(screenPosition);
+            Matrix4x4 localToWorld = Character.Rig.Renderer.transform.localToWorldMatrix;
+            if (!baked.Raycast(ray, localToWorld, out point, out uv, out part, out normal)) return false;
+            return true;
+        }
+
+        private void SpreadAcrossJoints(Vector3 point, Vector3 normal, string directPart)
+        {
+            Matrix4x4 localToWorld = Character.Rig.Renderer.transform.localToWorldMatrix;
+            baked.StampAdjacentParts(point, normal, directPart, Character.Paint.BrushSize,
+                localToWorld, Character.Paint, 0.38f);
+        }
+
+        private void ShowRing(Vector3 point, Vector2 uv, string part)
+        {
+            ring.SetActive(true);
+            ring.transform.position = point;
+            Ray ray = Camera.ScreenPointToRay(Input.PrimaryPosition);
+            Matrix4x4 localToWorld = Character.Rig.Renderer.transform.localToWorldMatrix;
+            baked.Raycast(ray, localToWorld, out _, out _, out _, out Vector3 normal);
+            ring.transform.rotation = Quaternion.FromToRotation(Vector3.forward, normal);
+            float radius = Character.Paint.BrushSize;
+            ring.transform.localScale = Vector3.one * radius;
+            ringLine.widthMultiplier = Mathf.Max(0.002f, radius * 0.09f) / Mathf.Max(0.001f, radius);
+            Color c = Character.Paint.BrushColor;
+            ringLine.startColor = c;
+            ringLine.endColor = c;
+            ringLine.material.SetColor("_BaseColor", c);
+        }
+
+        private void UpdateCamera(float dt, float height)
+        {
+            if (PaintMode)
+            {
+                float targetY = height * 0.62f;
+                pivot = new Vector3(Position.x, targetY, Position.z);
+                Vector3 paintDir = new Vector3(
+                    Mathf.Sin(paintYaw) * Mathf.Cos(paintPitch),
+                    -Mathf.Sin(paintPitch),
+                    Mathf.Cos(paintYaw) * Mathf.Cos(paintPitch));
+                desiredCam = pivot - paintDir * paintDist;
+                if (query.FirstHit(pivot, (desiredCam - pivot).normalized, paintDist + 0.2f, out RaycastHit paintHit))
+                {
+                    float dist = Mathf.Max(0.9f, paintHit.distance - 0.18f);
+                    desiredCam = pivot - paintDir * dist;
+                }
+                currentCam = MathX.Damp(currentCam, desiredCam, 14f, dt);
+                Camera.transform.position = currentCam;
+                Camera.transform.rotation = Quaternion.LookRotation(pivot - currentCam);
+                Camera.fieldOfView = MathX.Damp(Camera.fieldOfView, baseFov, 8f, dt);
+                ApplyShake(dt);
+                return;
+            }
+
+            float pivotY = height * 0.66f;
+            pivot = new Vector3(Position.x, pivotY, Position.z);
+            if (smoothPivot.sqrMagnitude < 0.0001f) smoothPivot = pivot;
+            smoothPivot.x = MathX.Damp(smoothPivot.x, pivot.x, 18f, dt);
+            smoothPivot.y = MathX.Damp(smoothPivot.y, pivot.y, 12f, dt);
+            smoothPivot.z = MathX.Damp(smoothPivot.z, pivot.z, 18f, dt);
+
+            Vector3 dir = new Vector3(
+                Mathf.Sin(Yaw) * Mathf.Cos(Pitch),
+                -Mathf.Sin(Pitch),
+                Mathf.Cos(Yaw) * Mathf.Cos(Pitch));
+            desiredCam = smoothPivot - dir * CameraDistance;
+            Vector3 toCam = desiredCam - smoothPivot;
+            float len = toCam.magnitude;
+            if (len > 0.001f && query.FirstHit(smoothPivot, toCam / len, len + 0.2f, out RaycastHit hit))
+            {
+                float dist = Mathf.Max(0.8f, hit.distance - 0.22f);
+                desiredCam = smoothPivot - dir * dist;
+            }
+            if (currentCam.sqrMagnitude < 0.0001f) currentCam = desiredCam;
+            currentCam = MathX.Damp(currentCam, desiredCam, 20f, dt);
+            Camera.transform.position = currentCam;
+            Camera.transform.rotation = Quaternion.LookRotation(smoothPivot - currentCam);
+            Camera.fieldOfView = MathX.Damp(Camera.fieldOfView, baseFov, 8f, dt);
+            ApplyShake(dt);
+        }
+
+        private void ApplyShake(float dt)
+        {
+            if (shake <= 0.0001f) return;
+            Camera.transform.position += new Vector3(
+                (UnityEngine.Random.value - 0.5f) * shake,
+                (UnityEngine.Random.value - 0.5f) * shake,
+                (UnityEngine.Random.value - 0.5f) * shake);
+            shake = MathX.Damp(shake, 0f, 14f, dt);
+        }
+
+        public void SetCursorLocked(bool locked)
+        {
+            CursorLocked = locked;
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+    }
+}

@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+page.setDefaultTimeout(90000);
+const errors = [];
+page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', e => errors.push(String(e)));
+await page.goto('http://localhost:4173/?debug=1', { waitUntil: 'networkidle' });
+await page.waitForFunction(() => window.__gameReady === true, { timeout: 120000 });
+await page.waitForTimeout(1200);
+await page.screenshot({ path: 'shots/40-prod-menu.png' });
+await page.evaluate(() => window.__game.startRound());
+await page.waitForTimeout(2000);
+await page.screenshot({ path: 'shots/41-prod-prep.png' });
+console.log(await page.evaluate(() => ({ state: window.__game.state, fps: window.__game.fps, scene: window.__game.sceneStats })));
+console.log('errors', errors);
+await browser.close();

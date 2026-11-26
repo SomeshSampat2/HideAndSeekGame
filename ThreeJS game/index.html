@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0a0b0a" />
+    <title>Chroma Hide — A Paint &amp; Hide Prototype</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1a14'/%3E%3Cpath d='M8 24c0-7 4-14 8-14s8 7 8 14' fill='none' stroke='%23c9a24a' stroke-width='2'/%3E%3Ccircle cx='16' cy='10' r='3' fill='%23f2e8d5'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game"></canvas>
+      <div id="ui">
+        <div id="vignette-danger"></div>
+        <div id="white-flash"></div>
+        <div id="black-fade"></div>
+
+        <!-- Loading -->
+        <section id="loading" class="screen visible">
+          <div class="load-inner">
+            <div class="brand-mark">
+              <span class="brand-kicker">A PAINT &amp; HIDE PROTOTYPE</span>
+              <h1 class="brand-title">CHROMA<br /><em>HIDE</em></h1>
+            </div>
+            <div class="load-bar"><div id="load-fill"></div></div>
+            <div class="load-row">
+              <span id="load-label">Preparing the mansion</span>
+              <span id="load-pct">0%</span>
+            </div>
+            <p class="load-tip" id="load-tip">Tip: sample the lit side and the shadow side of a wall, then paint a gradient between them.</p>
+          </div>
+        </section>
+
+        <!-- Menu -->
+        <section id="menu" class="screen">
+          <div class="menu-shade"></div>
+          <div class="menu-wrap">
+            <header class="menu-head">
+              <span id="menu-kicker" class="brand-kicker">THE GRAND MANSION · 1891</span>
+              <h1 class="brand-title">CHROMA<br /><em>HIDE</em></h1>
+              <p id="menu-sub" class="menu-sub">Paint yourself into the room. Outlast the Curator.</p>
+            </header>
+            <div class="role-switch">
+              <button id="role-hider" class="role-card active" type="button" data-role="hider">
+                <span class="role-eyebrow">PLAY AS</span>
+                <b>Hider</b>
+                <small>Paint yourself into the room</small>
+              </button>
+              <button id="role-hunter" class="role-card" type="button" data-role="hunter">
+                <span class="role-eyebrow">PLAY AS</span>
+                <b>Hunter</b>
+                <small>Find the hidden before dawn</small>
+              </button>
+            </div>
+            <div class="menu-actions">
+              <button id="btn-play" class="btn btn-primary"><span id="btn-play-label">Enter the Mansion</span><small id="btn-play-sub">Single-player demo</small></button>
+              <button id="btn-how" class="btn btn-ghost">How to play</button>
+              <button id="btn-settings" class="btn btn-ghost">Settings</button>
+            </div>
+            <div class="menu-meta">
+              <div><span class="meta-k">PREP</span><span class="meta-v" id="menu-prep">90s</span></div>
+              <div><span class="meta-k">HUNT</span><span class="meta-v" id="menu-hunt">120s</span></div>
+              <div><span class="meta-k" id="menu-quarry-k">SEEKER</span><span class="meta-v" id="menu-quarry-v">1</span></div>
+              <div><span class="meta-k">MAP</span><span class="meta-v" id="menu-map">The Mansion</span></div>
+            </div>
+            <div class="menu-controls" id="menu-controls-hider">
+              <div class="ctrl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div>
+              <div class="ctrl"><kbd>F</kbd><span>Paint studio</span></div>
+              <div class="ctrl"><kbd>R</kbd><span>Hold for poses</span></div>
+              <div class="ctrl"><kbd>Ctrl</kbd><span>Crouch</span></div>
+            </div>
+            <div class="menu-controls" id="menu-controls-hunter" hidden>
+              <div class="ctrl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div>
+              <div class="ctrl"><kbd>Click</kbd><span>Fire</span></div>
+              <div class="ctrl"><kbd>RMB</kbd><span>Aim</span></div>
+              <div class="ctrl"><kbd>R</kbd><span>Reload</span></div>
+              <div class="ctrl"><kbd>Shift</kbd><span>Sprint</span></div>
+            </div>
+            <footer class="menu-foot">
+              <span>Inspired by the paint-and-hide genre</span>
+              <span class="menu-ver">DEMO BUILD 0.1</span>
+            </footer>
+          </div>
+
+          <aside id="how-panel" class="slide-panel">
+            <button class="panel-close" data-close="how-panel">×</button>
+            <span class="eyebrow">The rules</span>
+            <h2 id="how-title">Become the scenery.</h2>
+            <ol class="how-list" id="how-hider">
+              <li><span>01</span><div><b>Pick your spot.</b><p>Corners, drapes, shadow under furniture, the lee of a rock. Find a surface with edges and darkness that can swallow your outline.</p></div></li>
+              <li><span>02</span><div><b>Sample &amp; paint.</b><p>Press <kbd>F</kbd>. Use the eyedropper to lift the real colour of the world, then paint your body. Match the lit side and the shadow side.</p></div></li>
+              <li><span>03</span><div><b>Fold your shape.</b><p>Hold <kbd>R</kbd> for poses. Curl into a ball, lie flat, or crouch. A perfect colour still fails if your silhouette says "person".</p></div></li>
+              <li><span>04</span><div><b>Do not move.</b><p>When the clock runs out, the seeker enters. Movement, noise and a bad match fill his suspicion. Break his line of sight and freeze.</p></div></li>
+            </ol>
+            <ol class="how-list" id="how-hunter" hidden>
+              <li><span>01</span><div><b>Wait behind the rope.</b><p>Three hiders are choosing their places. Listen to the house settle, then step through when the clock runs out.</p></div></li>
+              <li><span>02</span><div><b>Read the room.</b><p>Every corner, drape and shadow could be a painted body. Look for edges that do not belong, and for a shape that breathes.</p></div></li>
+              <li><span>03</span><div><b>Aim and fire.</b><p>Hold right mouse to steady the rifle. Left mouse fires. Six rounds, then <kbd>R</kbd> to reload. One hit ends a hider.</p></div></li>
+              <li><span>04</span><div><b>Do not let them bolt.</b><p>Get too close, or miss, and a hider will break cover and run. Shots are loud. Sprint only when you have to.</p></div></li>
+            </ol>
+            <p class="panel-note" id="how-note">Survive 120 seconds after the hunt begins. If he fires and you are still in his sights, the round is over.</p>
+          </aside>
+
+          <aside id="settings-panel" class="slide-panel">
+            <button class="panel-close" data-close="settings-panel">×</button>
+            <span class="eyebrow">Settings</span>
+            <h2>Tune the house.</h2>
+            <div class="setting-row">
+              <label for="set-quality">Visual quality</label>
+              <select id="set-quality">
+                <option value="high">High — full effects</option>
+                <option value="medium">Medium</option>
+                <option value="balanced">Balanced — recommended</option>
+                <option value="low">Low — fastest</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="set-geometry">Geometry detail</label>
+              <select id="set-geometry">
+                <option value="low">Low poly — textured detail</option>
+                <option value="high">High detail — reloads</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="set-shadows">Shadows</label>
+              <select id="set-shadows">
+                <option value="off">Off — fastest</option>
+                <option value="low">Low — moon only</option>
+                <option value="high">High — moon + chandelier</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="set-scale">Render scale <span id="set-scale-val">100%</span></label>
+              <input id="set-scale" type="range" min="50" max="100" value="100" />
+            </div>
+            <div class="setting-row setting-checks">
+              <label><input id="set-ssao" type="checkbox" checked /> Ambient occlusion</label>
+              <label><input id="set-bloom" type="checkbox" checked /> Bloom</label>
+              <label><input id="set-smaa" type="checkbox" checked /> Anti-aliasing</label>
+              <label><input id="set-grain" type="checkbox" checked /> Film grain</label>
+              <label><input id="set-atmos" type="checkbox" checked /> Atmosphere</label>
+            </div>
+            <div class="setting-row">
+              <label for="set-volume">Volume</label>
+              <input id="set-volume" type="range" min="0" max="100" value="80" />
+            </div>
+            <div class="setting-row">
+              <label for="set-sens">Mouse sensitivity</label>
+              <input id="set-sens" type="range" min="20" max="220" value="100" />
+            </div>
+            <div class="setting-row setting-inline">
+              <label for="set-invert">Invert vertical look</label>
+              <input id="set-invert" type="checkbox" />
+            </div>
+            <p class="panel-note">Changes apply immediately. Lower the quality if the frame rate dips.</p>
+          </aside>
+        </section>
+
+        <!-- HUD -->
+        <section id="hud" class="screen">
+          <div class="hud-top">
+            <div id="phase-label" class="phase-label">PREPARATION</div>
+            <div class="timer-wrap">
+              <svg class="hourglass" viewBox="0 0 24 30" aria-hidden="true">
+                <path d="M5 2h14M5 28h14M6 2c0 7 6 9 6 13s-6 6-6 13M18 2c0 7-6 9-6 13s6 6 6 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                <path id="hourglass-sand" d="M8 4h8c0 4-4 6-4 11s4 7 4 11H8c0-4 4-6 4-11S8 8 8 4z" fill="currentColor" opacity=".28" />
+              </svg>
+              <div id="timer" class="timer">1:30</div>
+            </div>
+            <div class="timer-bar"><div id="timer-fill"></div></div>
+          </div>
+
+          <div class="hud-left">
+            <span class="hud-eyebrow">LOCATION</span>
+            <div id="room-name" class="room-name">The Grand Ballroom</div>
+            <div class="objective" id="objective">Find a place to disappear, then paint yourself into it.</div>
+            <div class="pose-line"><span class="hud-eyebrow">POSE</span><span id="pose-name">Stand</span></div>
+          </div>
+
+          <div class="hud-right">
+            <div class="blend-gauge">
+              <svg viewBox="0 0 92 92">
+                <circle cx="46" cy="46" r="39" class="gauge-bg" />
+                <circle id="blend-arc" cx="46" cy="46" r="39" class="gauge-fg" />
+              </svg>
+              <div class="blend-num"><span id="blend-value">—</span><small>BLEND</small></div>
+            </div>
+            <div id="detection" class="detection">
+              <svg class="eye" viewBox="0 0 24 16" aria-hidden="true">
+                <path d="M1 8s4-6 11-6 11 6 11 6-4 6-11 6S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.3" />
+                <circle cx="12" cy="8" r="3.2" fill="currentColor" />
+              </svg>
+              <div class="det-bar"><div id="det-fill"></div></div>
+            </div>
+            <div class="hunter-gauge">
+              <div class="ammo-block" id="ammo-block"><span id="ammo-count">6</span><small id="ammo-label">ROUNDS</small></div>
+              <div class="noise-meter">
+                <span>NOISE</span>
+                <div class="noise-track"><div id="noise-fill"></div></div>
+              </div>
+            </div>
+            <div class="remaining"><span id="remaining">1</span><small id="remaining-label">HIDERS REMAIN</small></div>
+          </div>
+
+          <div class="hud-bottom">
+            <div id="hint" class="hint">Press <kbd>F</kbd> to paint · Hold <kbd>R</kbd> to pose</div>
+            <div id="controls-mini" class="controls-mini">
+              <span class="hider-only"><kbd>WASD</kbd> Move</span><span class="hider-only"><kbd>Ctrl</kbd> Crouch</span><span class="hider-only"><kbd>F</kbd> Paint</span><span class="hider-only"><kbd>R</kbd> Pose</span>
+              <span class="hunter-only"><kbd>WASD</kbd> Move</span><span class="hunter-only"><kbd>Click</kbd> Fire</span><span class="hunter-only"><kbd>RMB</kbd> Aim</span><span class="hunter-only"><kbd>R</kbd> Reload</span><span class="hunter-only"><kbd>Shift</kbd> Sprint</span>
+            </div>
+          </div>
+
+          <div id="crosshair" class="crosshair"></div>
+          <div id="hit-marker" class="hit-marker"></div>
+          <div id="banner" class="banner"><span id="banner-kicker"></span><b id="banner-text"></b></div>
+          <div id="toast" class="toast"></div>
+          <div id="seek-note" class="seek-note"><span id="seek-note-label">THE CURATOR IS HUNTING</span></div>
+        </section>
+
+        <!-- Paint studio -->
+        <section id="paint-ui" class="screen">
+          <div class="paint-top">
+            <span class="eyebrow">PAINT STUDIO</span>
+            <div class="paint-timer"><span id="paint-phase">PREPARATION</span><b id="paint-timer">1:30</b></div>
+          </div>
+
+          <div class="paint-panel">
+            <div class="paint-head">
+              <span class="eyebrow">MIX</span>
+              <button id="btn-reset-paint" class="mini-btn" title="Strip all paint">Reset body</button>
+            </div>
+            <div class="wheel-row">
+              <canvas id="color-wheel" width="220" height="220"></canvas>
+              <div class="value-col">
+                <div id="value-preview" class="value-preview"></div>
+                <input id="value-slider" class="vertical" type="range" min="0" max="100" value="100" />
+              </div>
+            </div>
+            <div class="hex-row">
+              <span class="hex-chip" id="hex-chip"></span>
+              <span id="hex-value">#C8B89A</span>
+              <span class="hex-label">sRGB</span>
+            </div>
+
+            <div class="swatch-label"><span class="eyebrow">STAGE PALETTE</span><button id="btn-eyedropper" class="mini-btn" title="Sample a surface (E)">Sample</button></div>
+            <div id="swatches" class="swatches"></div>
+
+            <div class="slider-row">
+              <label>Roughness <span id="rough-val">55%</span></label>
+              <input id="rough-slider" type="range" min="0" max="100" value="55" />
+            </div>
+            <div class="slider-row">
+              <label>Metalness <span id="metal-val">0%</span></label>
+              <input id="metal-slider" type="range" min="0" max="100" value="0" />
+            </div>
+            <div class="slider-row">
+              <label>Brush size <span id="brush-val">5 cm</span></label>
+              <input id="brush-slider" type="range" min="5" max="300" value="50" />
+            </div>
+            <div class="brush-presets">
+              <button type="button" data-size="10">1 cm</button>
+              <button type="button" data-size="25">2.5 cm</button>
+              <button type="button" data-size="50">5 cm</button>
+              <button type="button" data-size="100">10 cm</button>
+              <button type="button" data-size="200">20 cm</button>
+              <button type="button" data-size="300">30 cm</button>
+            </div>
+            <div class="slider-row">
+              <label>Paint opacity <span id="opacity-val">55%</span></label>
+              <input id="opacity-slider" type="range" min="10" max="100" value="55" />
+            </div>
+
+            <div class="tool-row">
+              <button id="tool-brush" class="tool active"><svg viewBox="0 0 24 24"><path d="M4 20c3 0 4-2 5-5l7-7 3 3-7 7c-3 1-5 2-8 2z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M16 8l2-2c1-1 3-1 4 0s1 3 0 4l-2 2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Brush</span></button>
+              <button id="tool-eyedropper" class="tool"><svg viewBox="0 0 24 24"><path d="M4 20l1-4 9-9 3 3-9 9-4 1z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M14 5l2-2 5 5-2 2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Sample</span></button>
+              <button id="btn-paint-done" class="tool done"><span>Done</span><small>F</small></button>
+            </div>
+          </div>
+
+          <div class="paint-side">
+            <span class="eyebrow">YOUR CANVAS</span>
+            <div class="paint-blend"><span>BLEND</span><b id="paint-blend">—</b></div>
+            <p>Drag the room to orbit. <b>Left-drag</b> the body to paint. <b>Click</b> the room to lift its colour. Scroll to zoom.</p>
+            <div class="paint-tip" id="paint-tip">Click the room to lift its colour — then check the BLEND gauge.</div>
+          </div>
+
+          <div class="paint-bottom">
+            <span><kbd>E</kbd> Eyedropper</span><span><kbd>B</kbd> Brush</span><span><kbd>[</kbd><kbd>]</kbd> Brush size</span><span><kbd>F</kbd> Exit studio</span><span><kbd>Drag room</kbd> Orbit</span><span><kbd>Click room</kbd> Sample</span>
+          </div>
+        </section>
+
+        <!-- Pose wheel -->
+        <section id="pose-wheel" class="screen">
+          <div class="pose-hint">Release to lock pose</div>
+          <div class="pose-ring">
+            <button class="pose-item" data-pose="stand"><svg viewBox="0 0 40 40"><circle cx="20" cy="8" r="4"/><path d="M20 12v12M20 16l-7 5M20 16l7 5M20 24l-5 10M20 24l5 10"/></svg><span>Stand</span></button>
+            <button class="pose-item" data-pose="crouch"><svg viewBox="0 0 40 40"><circle cx="20" cy="10" r="4"/><path d="M20 14v8M20 18l-6 4M20 18l6 4M20 22l-6 8M20 22l6 4 4 4"/></svg><span>Crouch</span></button>
+            <button class="pose-item" data-pose="curl"><svg viewBox="0 0 40 40"><circle cx="20" cy="9" r="4"/><path d="M20 13c-7 2-9 8-6 13 2 4 7 5 10 2 3-3 3-8 0-11-3-3-7-2-8 1"/></svg><span>Curl</span></button>
+            <button class="pose-item" data-pose="lie"><svg viewBox="0 0 40 40"><circle cx="9" cy="26" r="4"/><path d="M13 26h18M17 26l-2 7M25 26l2 7M31 26l4-4"/></svg><span>Lie flat</span></button>
+            <button class="pose-item" data-pose="sit"><svg viewBox="0 0 40 40"><circle cx="20" cy="8" r="4"/><path d="M20 12v10M20 16l-7 6M20 16l7 6M20 22l-9 2v8M20 22l8 2v8"/></svg><span>Sit</span></button>
+          </div>
+        </section>
+
+        <!-- Pause -->
+        <section id="pause" class="screen">
+          <div class="modal">
+            <span class="eyebrow">PAUSED</span>
+            <h2>The house waits.</h2>
+            <div class="modal-actions">
+              <button id="btn-resume" class="btn btn-primary"><span>Resume</span></button>
+              <button id="btn-pause-settings" class="btn btn-ghost">Settings</button>
+              <button id="btn-restart" class="btn btn-ghost">Restart round</button>
+              <button id="btn-quit" class="btn btn-ghost"><span id="btn-quit-label">Leave the mansion</span></button>
+            </div>
+            <p id="pause-note" class="panel-note">Tip: the Curator's lantern is the only light he carries. Listen for it before you see it.</p>
+          </div>
+        </section>
+
+        <!-- Results -->
+        <section id="results" class="screen">
+          <div class="result-card">
+            <span class="eyebrow" id="result-kicker">ROUND COMPLETE</span>
+            <h2 id="result-title">You disappeared.</h2>
+            <p id="result-sub">The Curator walked past you twice. He never saw a thing.</p>
+            <div class="grade-wrap"><div id="grade" class="grade">S</div><span id="grade-label">CAMOUFLAGE RATING</span></div>
+            <div class="result-stats">
+              <div><span id="stat-time-label">Time survived</span><b id="stat-time">2:00</b></div>
+              <div><span id="stat-blend-label">Best blend</span><b id="stat-blend">92%</b></div>
+              <div><span id="stat-poses-label">Poses used</span><b id="stat-poses">3</b></div>
+              <div><span id="stat-close-label">Close calls</span><b id="stat-close">2</b></div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-retry" class="btn btn-primary"><span id="btn-retry-label">Hide again</span></button>
+              <button id="btn-menu" class="btn btn-ghost">Back to menu</button>
+            </div>
+            <p class="result-quote" id="result-quote">“A wall does not flinch.” — The Curator</p>
+          </div>
+        </section>
+
+        <div id="settings-modal" class="screen">
+          <div class="modal">
+            <span class="eyebrow">SETTINGS</span>
+            <h2>Tune the house.</h2>
+            <div class="setting-row">
+              <label for="set-quality-2">Visual quality</label>
+              <select id="set-quality-2">
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="balanced">Balanced — recommended</option>
+                <option value="low">Low</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="set-geometry-2">Geometry detail</label>
+              <select id="set-geometry-2">
+                <option value="low">Low poly — textured detail</option>
+                <option value="high">High detail — reloads</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="set-shadows-2">Shadows</label>
+              <select id="set-shadows-2">
+                <option value="off">Off</option>
+                <option value="low">Low — moon only</option>
+                <option value="high">High — moon + chandelier</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="set-scale-2">Render scale <span id="set-scale-val-2">100%</span></label>
+              <input id="set-scale-2" type="range" min="50" max="100" value="100" />
+            </div>
+            <div class="setting-row setting-checks">
+              <label><input id="set-ssao-2" type="checkbox" checked /> Ambient occlusion</label>
+              <label><input id="set-bloom-2" type="checkbox" checked /> Bloom</label>
+              <label><input id="set-smaa-2" type="checkbox" checked /> Anti-aliasing</label>
+              <label><input id="set-grain-2" type="checkbox" checked /> Film grain</label>
+              <label><input id="set-atmos-2" type="checkbox" checked /> Atmosphere</label>
+            </div>
+            <div class="setting-row">
+              <label for="set-volume-2">Volume</label>
+              <input id="set-volume-2" type="range" min="0" max="100" value="80" />
+            </div>
+            <div class="setting-row">
+              <label for="set-sens-2">Mouse sensitivity</label>
+              <input id="set-sens-2" type="range" min="20" max="220" value="100" />
+            </div>
+            <div class="setting-row setting-inline">
+              <label for="set-invert-2">Invert vertical look</label>
+              <input id="set-invert-2" type="checkbox" />
+            </div>
+            <div class="modal-actions">
+              <button id="btn-settings-close" class="btn btn-primary"><span>Back</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

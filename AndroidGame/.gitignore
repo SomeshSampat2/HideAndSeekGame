@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+
+# Unity-generated cache and local state
+ChromaHide/Library/
+ChromaHide/Temp/
+ChromaHide/Obj/
+ChromaHide/obj/
+ChromaHide/Logs/
+ChromaHide/UserSettings/
+ChromaHide/.utmp/
+ChromaHide/.vs/
+ChromaHide/.vscode/
+ChromaHide/build/
+
+# Unity-generated IDE files
+ChromaHide/*.csproj
+ChromaHide/*.sln
+ChromaHide/*.slnx
+ChromaHide/*.user
+ChromaHide/*.userprefs
+
+# Build outputs
+ChromaHide/Build/
+ChromaHide/Builds/
+*.apk
+*.aab
+*.unitypackage
+
+# Crash and memory captures
+ChromaHide/crashes/
+ChromaHide/MemoryCaptures/

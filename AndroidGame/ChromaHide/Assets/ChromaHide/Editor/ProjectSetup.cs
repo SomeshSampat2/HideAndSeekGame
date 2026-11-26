@@ -1,0 +1,424 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace ChromaHide.EditorTools
+{
+    public static class ProjectSetup
+    {
+        private const string SettingsFolder = "Assets/ChromaHide/Settings";
+        private const string ScenePath = "Assets/ChromaHide/Scenes/Boot.unity";
+
+        [MenuItem("Chroma Hide/Setup Project")]
+        public static void SetupAll()
+        {
+            EnsureFolders();
+            SetupPipeline();
+            SetupPlayer();
+            GenerateTextures();
+            CreateShaderProxies();
+            ApplyTextureSettings();
+            CreateBootScene();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("Chroma Hide project setup complete.");
+        }
+
+        private static void EnsureFolders()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/ChromaHide/Settings")) AssetDatabase.CreateFolder("Assets/ChromaHide", "Settings");
+            if (!AssetDatabase.IsValidFolder("Assets/ChromaHide/Scenes")) AssetDatabase.CreateFolder("Assets/ChromaHide", "Scenes");
+            if (!AssetDatabase.IsValidFolder("Assets/Resources")) AssetDatabase.CreateFolder("Assets", "Resources");
+            if (!AssetDatabase.IsValidFolder("Assets/Resources/Generated")) AssetDatabase.CreateFolder("Assets/Resources", "Generated");
+        }
+
+        private static void SetupPipeline()
+        {
+            string rendererPath = SettingsFolder + "/URP-Renderer.asset";
+            string pipelinePath = SettingsFolder + "/URP-Asset.asset";
+
+            UniversalRendererData rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+            if (rendererData == null)
+            {
+                rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(rendererData, rendererPath);
+            }
+
+            UniversalRenderPipelineAsset pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
+            if (pipeline == null)
+            {
+                pipeline = UniversalRenderPipelineAsset.Create(rendererData);
+                AssetDatabase.CreateAsset(pipeline, pipelinePath);
+            }
+
+            pipeline.supportsHDR = true;
+            pipeline.renderScale = 0.92f;
+            pipeline.msaaSampleCount = 1;
+            pipeline.mainLightShadowmapResolution = 1024;
+            pipeline.additionalLightsShadowmapResolution = 2048;
+            pipeline.shadowDistance = 26f;
+            pipeline.shadowCascadeCount = 3;
+            pipeline.supportsCameraDepthTexture = true;
+            pipeline.supportsCameraOpaqueTexture = false;
+            pipeline.maxAdditionalLightsCount = 8;
+
+            SerializedObject pipelineObject = new SerializedObject(pipeline);
+            SetBool(pipelineObject, "m_MainLightShadowsSupported", true);
+            SetBool(pipelineObject, "m_AdditionalLightShadowsSupported", true);
+            SetBool(pipelineObject, "m_AnyShadowsSupported", true);
+            SetBool(pipelineObject, "m_SoftShadowsSupported", true);
+            SerializedProperty softQuality = pipelineObject.FindProperty("m_SoftShadowQuality");
+            if (softQuality != null) softQuality.intValue = 3;
+            pipelineObject.ApplyModifiedPropertiesWithoutUndo();
+
+            EnsureAmbientOcclusionFeature(rendererData);
+            EditorUtility.SetDirty(pipeline);
+            EditorUtility.SetDirty(rendererData);
+
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            int levels = QualitySettings.names.Length;
+            for (int i = 0; i < levels; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = pipeline;
+            }
+            QualitySettings.SetQualityLevel(Mathf.Min(2, levels - 1), false);
+            QualitySettings.vSyncCount = 0;
+            QualitySettings.antiAliasing = 0;
+        }
+
+        private static void SetBool(SerializedObject serialized, string property, bool value)
+        {
+            SerializedProperty prop = serialized.FindProperty(property);
+            if (prop != null) prop.boolValue = value;
+        }
+
+        private static void SetBool(SerializedProperty parent, string property, bool value)
+        {
+            SerializedProperty prop = parent.FindPropertyRelative(property);
+            if (prop != null) prop.boolValue = value;
+        }
+
+        private static void SetFloat(SerializedProperty parent, string property, float value)
+        {
+            SerializedProperty prop = parent.FindPropertyRelative(property);
+            if (prop != null) prop.floatValue = value;
+        }
+
+        private static void SetInt(SerializedProperty parent, string property, int value)
+        {
+            SerializedProperty prop = parent.FindPropertyRelative(property);
+            if (prop != null) prop.intValue = value;
+        }
+
+        private static void EnsureAmbientOcclusionFeature(UniversalRendererData rendererData)
+        {
+            ScreenSpaceAmbientOcclusion ssao = null;
+            int index = -1;
+            for (int i = 0; i < rendererData.rendererFeatures.Count; i++)
+            {
+                ssao = rendererData.rendererFeatures[i] as ScreenSpaceAmbientOcclusion;
+                if (ssao != null)
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (ssao == null)
+            {
+                ssao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>();
+                ssao.name = "Screen Space Ambient Occlusion";
+                AssetDatabase.AddObjectToAsset(ssao, rendererData);
+                rendererData.rendererFeatures.Add(ssao);
+                index = rendererData.rendererFeatures.Count - 1;
+            }
+            ssao.SetActive(true);
+
+            SerializedObject ssaoObject = new SerializedObject(ssao);
+            SerializedProperty settings = ssaoObject.FindProperty("m_Settings");
+            if (settings != null)
+            {
+                SetFloat(settings, "Intensity", 1.45f);
+                SetFloat(settings, "DirectLightingStrength", 0.42f);
+                SetFloat(settings, "Radius", 0.22f);
+                SetFloat(settings, "Falloff", 30f);
+                SetInt(settings, "Samples", 0);
+                SetInt(settings, "BlurQuality", 0);
+                SetInt(settings, "NormalSamples", 2);
+                SetInt(settings, "Source", 1);
+                SetBool(settings, "Downsample", false);
+                SetBool(settings, "AfterOpaque", false);
+            }
+            ssaoObject.ApplyModifiedPropertiesWithoutUndo();
+
+            FieldInfo mapField = typeof(ScriptableRendererData).GetField("m_RendererFeatureMap", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (mapField != null)
+            {
+                List<long> map = mapField.GetValue(rendererData) as List<long>;
+                if (map != null)
+                {
+                    while (map.Count < rendererData.rendererFeatures.Count) map.Add(0L);
+                    if (index >= 0 && index < map.Count && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ssao, out _, out long localId)) map[index] = localId;
+                }
+            }
+            EditorUtility.SetDirty(ssao);
+        }
+
+        private static void SetupPlayer()
+        {
+            PlayerSettings.productName = "Chroma Hide";
+            PlayerSettings.companyName = "Chroma Hide Studio";
+            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.gpuSkinning = true;
+            PlayerSettings.use32BitDisplayBuffer = true;
+            PlayerSettings.preserveFramebufferAlpha = false;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.Android.startInFullscreen = true;
+            PlayerSettings.Android.androidIsGame = true;
+            PlayerSettings.Android.renderOutsideSafeArea = true;
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
+            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.Android.useCustomKeystore = false;
+            PlayerSettings.Android.forceInternetPermission = false;
+            PlayerSettings.Android.forceSDCardPermission = false;
+            PlayerSettings.Android.blitType = AndroidBlitType.Always;
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.chromahide.game");
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Release);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]
+            {
+                GraphicsDeviceType.Vulkan,
+                GraphicsDeviceType.OpenGLES3
+            });
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Android, ApiCompatibilityLevel.NET_Standard);
+            PlayerSettings.stripEngineCode = false;
+            PlayerSettings.Android.minifyRelease = false;
+            PlayerSettings.Android.minifyDebug = false;
+            EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
+            EditorUserBuildSettings.buildAppBundle = false;
+            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+        }
+
+        private static void GenerateTextures()
+        {
+            string folder = "Assets/Resources/Generated";
+            TextureFactory.GenerateAll(folder);
+            AssetDatabase.Refresh();
+        }
+
+        private static void CreateShaderProxies()
+        {
+            string folder = "Assets/Resources/Shaders";
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Resources", "Shaders");
+
+            Texture2D weave = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Generated/weave_normal.png");
+            string glossPath = folder + "/Gloss.asset";
+            Texture2D gloss = AssetDatabase.LoadAssetAtPath<Texture2D>(glossPath);
+            if (gloss == null)
+            {
+                gloss = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+                Color32[] pixels = new Color32[16];
+                for (int i = 0; i < 16; i++) pixels[i] = new Color32(0, 0, 0, 140);
+                gloss.SetPixels32(pixels);
+                gloss.Apply();
+                AssetDatabase.CreateAsset(gloss, glossPath);
+            }
+
+            Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
+            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader vertexShader = Shader.Find("ChromaHide/VertexLit");
+
+            Material lit = AssetDatabase.LoadAssetAtPath<Material>(folder + "/Lit.mat");
+            if (lit == null)
+            {
+                lit = new Material(litShader) { name = "URP Lit Proxy" };
+                AssetDatabase.CreateAsset(lit, folder + "/Lit.mat");
+            }
+            lit.shader = litShader;
+            lit.SetTexture("_BumpMap", weave);
+            lit.EnableKeyword("_NORMALMAP");
+            lit.SetTexture("_MetallicGlossMap", gloss);
+            lit.EnableKeyword("_METALLICSPECGLOSSMAP");
+            lit.SetFloat("_Smoothness", 1f);
+            lit.SetFloat("_Metallic", 1f);
+            EditorUtility.SetDirty(lit);
+
+            Material litTransparent = AssetDatabase.LoadAssetAtPath<Material>(folder + "/LitTransparent.mat");
+            if (litTransparent == null)
+            {
+                litTransparent = new Material(litShader) { name = "URP Lit Transparent Proxy" };
+                AssetDatabase.CreateAsset(litTransparent, folder + "/LitTransparent.mat");
+            }
+            litTransparent.shader = litShader;
+            litTransparent.SetTexture("_BumpMap", weave);
+            litTransparent.EnableKeyword("_NORMALMAP");
+            litTransparent.SetTexture("_MetallicGlossMap", gloss);
+            litTransparent.EnableKeyword("_METALLICSPECGLOSSMAP");
+            litTransparent.SetFloat("_Surface", 1f);
+            litTransparent.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            litTransparent.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            litTransparent.SetFloat("_ZWrite", 0f);
+            litTransparent.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            EditorUtility.SetDirty(litTransparent);
+
+            Material unlit = AssetDatabase.LoadAssetAtPath<Material>(folder + "/Unlit.mat");
+            if (unlit == null)
+            {
+                unlit = new Material(unlitShader) { name = "URP Unlit Proxy" };
+                AssetDatabase.CreateAsset(unlit, folder + "/Unlit.mat");
+            }
+            unlit.shader = unlitShader;
+            EditorUtility.SetDirty(unlit);
+
+            Material unlitTransparent = AssetDatabase.LoadAssetAtPath<Material>(folder + "/UnlitTransparent.mat");
+            if (unlitTransparent == null)
+            {
+                unlitTransparent = new Material(unlitShader) { name = "URP Unlit Transparent Proxy" };
+                AssetDatabase.CreateAsset(unlitTransparent, folder + "/UnlitTransparent.mat");
+            }
+            unlitTransparent.shader = unlitShader;
+            unlitTransparent.SetFloat("_Surface", 1f);
+            unlitTransparent.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            unlitTransparent.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            unlitTransparent.SetFloat("_ZWrite", 0f);
+            unlitTransparent.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            EditorUtility.SetDirty(unlitTransparent);
+
+            Material vertex = AssetDatabase.LoadAssetAtPath<Material>(folder + "/Vertex.mat");
+            if (vertex == null)
+            {
+                vertex = new Material(vertexShader) { name = "Vertex Lit Proxy" };
+                AssetDatabase.CreateAsset(vertex, folder + "/Vertex.mat");
+            }
+            vertex.shader = vertexShader;
+            EditorUtility.SetDirty(vertex);
+
+            UnityEngine.Object global = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/UniversalRenderPipelineGlobalSettings.asset");
+            if (global != null)
+            {
+                SerializedObject so = new SerializedObject(global);
+                SerializedProperty urpStrip = so.FindProperty("m_URPShaderStrippingSetting.m_StripUnusedVariants");
+                if (urpStrip != null) urpStrip.intValue = 0;
+                SerializedProperty strip = so.FindProperty("m_StripUnusedVariants");
+                if (strip != null) strip.intValue = 0;
+                so.ApplyModifiedProperties();
+                EditorUtility.SetDirty(global);
+            }
+        }
+
+        private static void ApplyTextureSettings()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources" });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) continue;
+                bool normal = path.EndsWith("weave_normal.png") || path.EndsWith("brushed_normal.png") || path.EndsWith("/nor.jpg");
+                bool generated = path.Contains("/Generated/");
+                importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                importer.sRGBTexture = !normal;
+                importer.mipmapEnabled = true;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.anisoLevel = 4;
+                importer.maxTextureSize = path.Contains("/portrait_") ? 512 : 1024;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
+                android.overridden = true;
+                android.maxTextureSize = path.Contains("/portrait_") ? 512 : 1024;
+                android.format = TextureImporterFormat.ASTC_6x6;
+                android.compressionQuality = 50;
+                importer.SetPlatformTextureSettings(android);
+                if (generated && (path.EndsWith("soft_circle.png") || path.EndsWith("shaft.png") || path.EndsWith("flame.png")))
+                {
+                    importer.alphaIsTransparency = true;
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    android.overridden = false;
+                    importer.SetPlatformTextureSettings(android);
+                }
+                importer.SaveAndReimport();
+            }
+        }
+
+        private static void CreateBootScene()
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            GameObject game = new GameObject("Game");
+            game.AddComponent<GameBootstrap>();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        [MenuItem("Chroma Hide/Build Desktop Test")]
+        public static void BuildDesktop()
+        {
+            SetupAll();
+            Directory.CreateDirectory("Builds");
+            BuildPlayerOptions options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/ChromaHide.app",
+                target = BuildTarget.StandaloneOSX,
+                options = BuildOptions.Development
+            };
+            UnityEditor.Build.Reporting.BuildReport report = BuildPipeline.BuildPlayer(options);
+            Debug.Log("Desktop build result: " + report.summary.result + " size=" + report.summary.totalSize);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        [MenuItem("Chroma Hide/Build Android APK (Mono)")]
+        public static void BuildAndroidMono()
+        {
+            SetupAll();
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.Mono2x);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            Directory.CreateDirectory("Builds");
+            BuildPlayerOptions options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/ChromaHide-mono.apk",
+                target = BuildTarget.Android,
+                options = BuildOptions.Development
+            };
+            UnityEditor.Build.Reporting.BuildReport report = BuildPipeline.BuildPlayer(options);
+            Debug.Log("Android Mono build result: " + report.summary.result + " size=" + report.summary.totalSize);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        [MenuItem("Chroma Hide/Build Android APK")]
+        public static void BuildAndroid()
+        {
+            SetupAll();
+            Directory.CreateDirectory("Builds");
+            BuildPlayerOptions options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/ChromaHide.apk",
+                target = BuildTarget.Android,
+                options = BuildOptions.None
+            };
+            UnityEditor.Build.Reporting.BuildReport report = BuildPipeline.BuildPlayer(options);
+            Debug.Log("Build result: " + report.summary.result + " size=" + report.summary.totalSize);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            {
+                EditorApplication.Exit(1);
+            }
+        }
+    }
+}

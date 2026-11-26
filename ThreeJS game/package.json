@@ -1,0 +1,29 @@
+{
+  "name": "chroma-hide",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A paint-and-hide stealth demo inspired by chameleon camouflage games.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "verify": "node scripts/verify.mjs",
+    "verify:gameplay": "node scripts/gameplay-test.mjs",
+    "verify:hunter": "node scripts/hunter-verify.mjs",
+    "verify:vale": "node scripts/vale-verify.mjs"
+  },
+  "dependencies": {
+    "postprocessing": "6.39.6",
+    "simplex-noise": "4.0.3",
+    "three": "0.187.0",
+    "three-mesh-bvh": "0.9.18"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright": "^1.65.1",
+    "typescript": "5.9.3",
+    "vite": "6.4.1"
+  }
+}
