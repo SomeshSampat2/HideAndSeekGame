@@ -749,7 +749,7 @@ namespace ChromaHide
                 RBox(b, m.WoodWalnut, 0f, sy, 0f, width - 0.08f, 0.035f, depth - 0.02f, 0.012f, 1.2f);
                 if (s == shelves - 1) continue;
                 float cursor = -width * 0.5f + 0.1f;
-                int limit = HighDetail ? 30 : 16;
+                int limit = HighDetail ? 46 : 22;
                 for (int i = 0; i < limit && cursor < width * 0.5f - 0.16f; i++)
                 {
                     float bw = rng.Range(0.035f, 0.085f);
@@ -758,8 +758,19 @@ namespace ChromaHide
                     int pick = rng.Range(0, 8);
                     book = pick == 0 ? m.BookRed : pick == 1 ? m.BookGreen : pick == 2 ? m.BookBlue : pick == 3 ? m.BookGold :
                         pick == 4 ? m.BookBrown : pick == 5 ? m.BookCream : pick == 6 ? m.BookNavy : m.BookOchre;
-                    Box(b, book, cursor + bw * 0.5f, sy + bh * 0.5f + 0.02f, 0.01f, bw, bh, rng.Range(0.18f, 0.27f));
-                    cursor += bw + 0.006f;
+                    float bookDepth = rng.Range(0.18f, 0.27f);
+                    float lean = HighDetail && rng.Chance(0.12f) ? rng.Range(-0.09f, 0.09f) : 0f;
+                    if (lean != 0f)
+                    {
+                        b.Batch(book).Push(new Vector3(cursor + bw * 0.5f, sy + bh * 0.5f + 0.02f, 0.01f), Quaternion.Euler(0f, 0f, lean * Mathf.Rad2Deg), Vector3.one);
+                        b.Batch(book).Box(Vector3.zero, new Vector3(bw, bh, bookDepth), 1f, m.BaseColor(book));
+                        b.Batch(book).Pop();
+                    }
+                    else
+                    {
+                        Box(b, book, cursor + bw * 0.5f, sy + bh * 0.5f + 0.02f, 0.01f, bw, bh, bookDepth);
+                    }
+                    cursor += bw + (rng.Chance(0.08f) ? rng.Range(0.025f, 0.075f) : 0.006f);
                 }
             }
             // cornice

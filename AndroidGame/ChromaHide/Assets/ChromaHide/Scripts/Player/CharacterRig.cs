@@ -269,6 +269,7 @@ namespace ChromaHide
 
             bool walk = Pose == PoseName.Stand || Pose == PoseName.Crouch || Pose == PoseName.Sit || Pose == PoseName.Aim;
             float sin = Mathf.Sin(phase);
+            float gaitRoll = Mathf.Sin(phase) * 0.032f * s;
 
             for (int i = 0; i < 13; i++)
             {
@@ -296,10 +297,11 @@ namespace ChromaHide
                     if (i == 10) target.x += -sin * 0.1f * s;
                 }
                 if (Pose == PoseName.Curl) target.z += Mathf.Sin(elapsed * 1.2f) * 0.012f;
+                if (i == 1) target.z += gaitRoll * 0.55f;
                 if (i == 2)
                 {
-                    target.z += Mathf.Sin(elapsed * 0.63f) * 0.02f;
-                    target.y += Mathf.Sin(elapsed * 0.41f) * 0.03f;
+                    target.z += Mathf.Sin(elapsed * 0.63f) * 0.02f - gaitRoll * 0.75f;
+                    target.y += Mathf.Sin(elapsed * 0.41f) * 0.03f + sin * 0.025f * s;
                 }
 
                 Transform bone = Rig.Bone(i + 1);
@@ -313,9 +315,10 @@ namespace ChromaHide
             pos.y = MathX.Damp(pos.y, pose.BodyY + bob + breathe, 11f, dt);
             Rig.BodyRoot.localPosition = pos;
 
-            float rotX = MathX.DampAngle(Rig.BodyRoot.localEulerAngles.x * Mathf.Deg2Rad, pose.BodyRotX, 10f, dt) * Mathf.Rad2Deg;
+            float forwardLean = walk ? 0.04f * s : 0f;
+            float rotX = MathX.DampAngle(Rig.BodyRoot.localEulerAngles.x * Mathf.Deg2Rad, pose.BodyRotX + forwardLean, 10f, dt) * Mathf.Rad2Deg;
             float wobble = Pose == PoseName.Curl ? Mathf.Sin(elapsed * 1.1f) * 0.02f : 0f;
-            float rotZ = MathX.DampAngle(Rig.BodyRoot.localEulerAngles.z * Mathf.Deg2Rad, pose.BodyRotZ + wobble, 10f, dt) * Mathf.Rad2Deg;
+            float rotZ = MathX.DampAngle(Rig.BodyRoot.localEulerAngles.z * Mathf.Deg2Rad, pose.BodyRotZ + wobble + gaitRoll, 10f, dt) * Mathf.Rad2Deg;
             Rig.BodyRoot.localRotation = Quaternion.Euler(rotX, 0f, rotZ);
 
             float squash = Pose == PoseName.Lie ? 0.62f : Pose == PoseName.Curl ? 0.88f : 1f;

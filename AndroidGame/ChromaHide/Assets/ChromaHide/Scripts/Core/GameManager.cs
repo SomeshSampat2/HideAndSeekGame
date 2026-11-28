@@ -33,6 +33,7 @@ namespace ChromaHide
         private WhiteBalance whiteBalance;
         private LiftGammaGain liftGammaGain;
         private ReflectionProbe probe;
+        private ParticleSystem footstepPuffs;
         private readonly Camouflage camo = new Camouflage();
 
         private float phaseTime;
@@ -116,7 +117,11 @@ namespace ChromaHide
             playerCharacter.Root.transform.SetParent(worldRoot, false);
             playerCharacter.Root.transform.position = mansion.PlayerSpawn;
             player = new PlayerController(cam, playerCharacter, touch, query, mansion.Colliders);
-            player.OnFootstep = surface => audio.Footstep(surface);
+            player.OnFootstep = surface =>
+            {
+                audio.Footstep(surface);
+                FootstepPuff(player.Position, surface);
+            };
             player.OnEyedropper = SampleScreenColor;
             player.OnStrokeStart = () => audio.BrushStart();
             player.OnStrokeStop = () => audio.BrushStop();
@@ -132,7 +137,9 @@ namespace ChromaHide
                 Vector3 to = seeker.Position - cam.transform.position;
                 to.y = 0f;
                 float pan = to.sqrMagnitude > 0.001f ? Vector3.Dot(to.normalized, cam.transform.right) : 0f;
-                audio.SeekerFootstep(distance, Surfaces.At(seeker.Position.x, seeker.Position.z), pan);
+                string surface = Surfaces.At(seeker.Position.x, seeker.Position.z);
+                audio.SeekerFootstep(distance, surface, pan);
+                if (distance < 12f) FootstepPuff(seeker.Position, surface);
             };
             seeker.OnAlert = () =>
             {
@@ -152,7 +159,12 @@ namespace ChromaHide
             {
                 Hider hider = new Hider(worldRoot, mansion.Nav, mansion.Colliders, query, i, materials);
                 hider.OnBreath = (pos, loud) => audio.BreathAt(pos, loud);
-                hider.OnFootstep = (pos, loud) => audio.HiderStep(pos, loud, Surfaces.At(pos.x, pos.z));
+                hider.OnFootstep = (pos, loud) =>
+                {
+                    string surface = Surfaces.At(pos.x, pos.z);
+                    audio.HiderStep(pos, loud, surface);
+                    if (loud > 0.25f) FootstepPuff(pos, surface);
+                };
                 hider.OnBolt = () =>
                 {
                     audio.Bolt();
@@ -163,7 +175,11 @@ namespace ChromaHide
             }
 
             hunter = new HunterController(cam, seeker, touch, query, mansion.Colliders);
-            hunter.OnFootstep = surface => audio.Footstep(surface);
+            hunter.OnFootstep = surface =>
+            {
+                audio.Footstep(surface);
+                FootstepPuff(hunter.Position, surface);
+            };
             hunter.OnShot = OnHunterShot;
             hunter.OnReload = () => audio.Reload();
             hunter.OnReloaded = () => audio.UI();
@@ -178,6 +194,7 @@ namespace ChromaHide
             audio = new AudioEngine();
             audio.Init(gameObject);
             audio.SetVolume(volumeValue);
+            SetupFootstepPuffs();
             Debug.Log("[ChromaHide] audio built");
 
             ui.SetLoading(0.78f, "Mixing the waltz…");
@@ -248,9 +265,57 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Point;
             fill.color = new Color(1f, 0.9f, 0.76f);
-            fill.range = 5.5f;
-            fill.intensity = 0.8f;
+            fill.range = 4.2f;
+            fill.intensity = 0.38f;
             fill.shadows = LightShadows.None;
+        }
+
+        private void SetupFootstepPuffs()
+        {
+            GameObject go = new GameObject("Footstep Dust");
+            go.transform.SetParent(worldRoot, false);
+            footstepPuffs = go.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = footstepPuffs.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.26f, 0.46f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.035f, 0.11f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.022f, 0.055f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, MathX.Tau);
+            main.maxParticles = 48;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.gravityModifier = -0.012f;
+            ParticleSystem.EmissionModule emission = footstepPuffs.emission;
+            emission.enabled = false;
+            ParticleSystem.ShapeModule shape = footstepPuffs.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.12f;
+            ParticleSystem.VelocityOverLifetimeModule velocity = footstepPuffs.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(-0.025f, 0.025f);
+            velocity.y = new ParticleSystem.MinMaxCurve(0.015f, 0.055f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-0.025f, 0.025f);
+            ParticleSystemRenderer renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = materials.Dust;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.maxParticleSize = 0.05f;
+        }
+
+        private void FootstepPuff(Vector3 position, string surface)
+        {
+            if (footstepPuffs == null) return;
+            Color color = surface == "rug"
+                ? new Color(0.42f, 0.28f, 0.18f, 0.09f)
+                : surface == "wood"
+                    ? new Color(0.56f, 0.38f, 0.22f, 0.11f)
+                    : new Color(0.78f, 0.74f, 0.66f, 0.13f);
+            footstepPuffs.transform.position = position + Vector3.up * 0.045f;
+            ParticleSystem.MainModule main = footstepPuffs.main;
+            main.startColor = new ParticleSystem.MinMaxGradient(color);
+            footstepPuffs.Emit(surface == "rug" ? 1 : 3);
         }
 
         private void SetupPostProcessing()
@@ -264,7 +329,7 @@ namespace ChromaHide
 
             bloom = profile.Add<Bloom>(true);
             bloom.threshold.Override(1.12f);
-            bloom.intensity.Override(0.28f);
+            bloom.intensity.Override(0.34f);
             bloom.scatter.Override(0.68f);
             bloom.highQualityFiltering.Override(true);
 
@@ -272,22 +337,22 @@ namespace ChromaHide
             tonemapping.mode.Override(TonemappingMode.ACES);
 
             vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.17f);
+            vignette.intensity.Override(0.22f);
             vignette.smoothness.Override(0.62f);
             vignette.color.Override(new Color(0.02f, 0.015f, 0.01f));
 
             grain = profile.Add<FilmGrain>(true);
             grain.type.Override(FilmGrainLookup.Thin1);
-            grain.intensity.Override(0.07f);
+            grain.intensity.Override(0.045f);
             grain.response.Override(0.8f);
 
             colorAdjustments = profile.Add<ColorAdjustments>(true);
-            colorAdjustments.postExposure.Override(0.24f);
-            colorAdjustments.contrast.Override(14f);
-            colorAdjustments.saturation.Override(23f);
+            colorAdjustments.postExposure.Override(0.08f);
+            colorAdjustments.contrast.Override(18f);
+            colorAdjustments.saturation.Override(12f);
 
             whiteBalance = profile.Add<WhiteBalance>(true);
-            whiteBalance.temperature.Override(7f);
+            whiteBalance.temperature.Override(3f);
             whiteBalance.tint.Override(2f);
 
             liftGammaGain = profile.Add<LiftGammaGain>(true);

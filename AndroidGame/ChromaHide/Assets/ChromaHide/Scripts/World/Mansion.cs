@@ -841,20 +841,20 @@ namespace ChromaHide
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.0032f;
-            RenderSettings.fogColor = new Color(0.07f, 0.055f, 0.075f);
+            RenderSettings.fogDensity = 0.0041f;
+            RenderSettings.fogColor = new Color(0.052f, 0.055f, 0.082f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.36f, 0.39f, 0.49f);
             RenderSettings.ambientEquatorColor = new Color(0.36f, 0.27f, 0.22f);
             RenderSettings.ambientGroundColor = new Color(0.12f, 0.09f, 0.08f);
-            RenderSettings.ambientIntensity = 0.86f;
+            RenderSettings.ambientIntensity = 0.78f;
 
             GameObject moonGo = new GameObject("Moonlight");
             moonGo.transform.SetParent(Root, false);
             moon = moonGo.AddComponent<Light>();
             moon.type = LightType.Directional;
             moon.color = new Color(0.66f, 0.75f, 1f);
-            moon.intensity = 1.52f;
+            moon.intensity = 1.28f;
             moon.shadows = LightShadows.Soft;
             moon.shadowStrength = 0.82f;
             moon.shadowBias = 0.02f;
@@ -868,7 +868,7 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = new Color(1f, 0.84f, 0.66f);
-            fill.intensity = 0.42f;
+            fill.intensity = 0.3f;
             fill.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.LookRotation((new Vector3(0f, 1.2f, -5f) - new Vector3(0f, 6f, 12f)).normalized);
 
@@ -877,7 +877,7 @@ namespace ChromaHide
             spot = spotGo.AddComponent<Light>();
             spot.type = LightType.Spot;
             spot.color = new Color(1f, 0.84f, 0.66f);
-            spot.intensity = 24f;
+            spot.intensity = 20.5f;
             spot.range = 29f;
             spot.spotAngle = 112f;
             spot.innerSpotAngle = 58f;

@@ -482,7 +482,8 @@ namespace ChromaHide
             currentCam = MathX.Damp(currentCam, desiredCam, 20f, dt);
             Camera.transform.position = currentCam;
             Camera.transform.rotation = Quaternion.LookRotation(smoothPivot - currentCam);
-            Camera.fieldOfView = MathX.Damp(Camera.fieldOfView, baseFov, 8f, dt);
+            float speedFov = baseFov + Mathf.Clamp01(Speed / GameConfig.WalkSpeed) * 2.8f;
+            Camera.fieldOfView = MathX.Damp(Camera.fieldOfView, speedFov, 7f, dt);
             ApplyShake(dt);
         }
 

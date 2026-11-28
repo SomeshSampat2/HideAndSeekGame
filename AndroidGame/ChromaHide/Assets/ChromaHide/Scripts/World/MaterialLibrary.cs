@@ -87,18 +87,28 @@ namespace ChromaHide
             WoodOak = Lit("oak floor", oak, oakN, MathX.Hex("#c99f70"), 0.52f, 0f, MathX.Hex("#93683e"), 1f);
             WoodFloor = Lit("parquet", parquet, parquetN, MathX.Hex("#bd8658"), 0.42f, 0f, MathX.Hex("#805532"), 1f);
             WoodBlack = Lit("ebony", null, brushed, MathX.Hex("#12100e"), 0.82f, 0.1f, MathX.Hex("#0c0b0a"), 0.35f);
+            SetOcclusion(WoodDark, "dark_wood/ao", 0.78f);
+            SetOcclusion(WoodPanel, "dark_paneled_wood/ao", 0.82f);
+            SetOcclusion(WoodWalnut, "american_walnut_veneer/ao", 0.76f);
+            SetOcclusion(WoodOak, "oak_wood_planks/ao", 0.76f);
+            SetOcclusion(WoodFloor, "herringbone_parquet/ao", 0.8f);
 
             Brass = Lit("brass", metal, metalN, MathX.Hex("#b08a3e"), 0.72f, 1f, MathX.Hex("#8a6a2c"), 0.8f);
             Gold = Lit("gold", null, brushed, MathX.Hex("#d8b25a"), 0.78f, 1f, MathX.Hex("#c9a24a"), 0.4f);
             ChandelierGold = Lit("chandelier gold", null, brushed, MathX.Hex("#e0bc6a"), 0.6f, 0.5f, MathX.Hex("#c9a24a"), 0.35f);
             Iron = Lit("iron", metal, metalN, MathX.Hex("#3a3a3e"), 0.55f, 0.9f, MathX.Hex("#1c1c1f"), 0.9f);
             Silver = Lit("silver", null, brushed, MathX.Hex("#c8ccd2"), 0.7f, 1f, MathX.Hex("#b9bec6"), 0.4f);
+            SetOcclusion(Brass, "metal_plate/ao", 0.55f);
+            SetOcclusion(Iron, "metal_plate/ao", 0.75f);
 
-            MarbleCream = Lit("cream marble", marble, marbleN, MathX.Hex("#d8d2c4"), 0.45f, 0f, MathX.Hex("#cfc8b8"), 1f);
+            MarbleCream = Lit("cream marble", marble, marbleN, MathX.Hex("#d8d2c4"), 0.53f, 0f, MathX.Hex("#cfc8b8"), 1f);
             MarbleDark = Lit("dark marble", marbleTiles, marbleTilesN, MathX.Hex("#3a3733"), 0.5f, 0f, MathX.Hex("#2a2825"), 1f);
             MarbleChecker = Lit("checker marble", checker, marbleN, Color.white, 0.45f, 0f, new Color(0.55f, 0.54f, 0.5f), 0.6f);
-            MarbleInlay = Lit("marble inlay", inlay, marbleN, Color.white, 0.4f, 0f, new Color(0.65f, 0.62f, 0.56f), 0.6f);
+            MarbleInlay = Lit("marble inlay", inlay, marbleN, Color.white, 0.52f, 0f, new Color(0.65f, 0.62f, 0.56f), 0.6f);
             MarbleGreen = Lit("green marble", marble, marbleN, new Color(0.4f, 0.6f, 0.5f), 0.5f, 0f, MathX.Hex("#3f6b54"), 1f);
+            SetOcclusion(MarbleCream, "marble_01/ao", 0.58f);
+            SetOcclusion(MarbleDark, "marble_tiles/ao", 0.68f);
+            SetOcclusion(MarbleGreen, "marble_01/ao", 0.55f);
 
             WallpaperGreen = Lit("emerald damask", damaskGreen, WeaveNormal, Color.white, 0.38f, 0f, MathX.Hex("#22382a"), 0.5f);
             WallpaperBlue = Lit("sapphire damask", damaskBlue, WeaveNormal, Color.white, 0.38f, 0f, MathX.Hex("#1d3049"), 0.5f);
@@ -112,9 +122,12 @@ namespace ChromaHide
             VelvetGreen = Lit("green velvet", fabric, WeaveNormal, MathX.Hex("#347a50"), 0.15f, 0f, MathX.Hex("#2a5a3c"), 0.45f);
             VelvetBlue = Lit("blue velvet", fabric, WeaveNormal, MathX.Hex("#356aa0"), 0.15f, 0f, MathX.Hex("#274e7c"), 0.45f);
             VelvetCream = Lit("cream velvet", fabric, WeaveNormal, MathX.Hex("#d6c6a6"), 0.18f, 0f, MathX.Hex("#c8b89a"), 0.45f);
+            SetOcclusion(VelvetRed, "velour_velvet/ao", 0.72f);
 
             LeatherBrown = Lit("brown leather", leather, leatherN, MathX.Hex("#976640"), 0.35f, 0f, MathX.Hex("#754c2e"), 1f);
             LeatherGreen = Lit("green leather", leather, leatherN, MathX.Hex("#527a50"), 0.35f, 0f, MathX.Hex("#405e3e"), 1f);
+            SetOcclusion(LeatherBrown, "brown_leather/ao", 0.72f);
+            SetOcclusion(LeatherGreen, "brown_leather/ao", 0.72f);
 
             RugRed = Lit("red rug", rugRedTex, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#5e1c22"), 0.5f);
             RugGreen = Lit("green rug", rugGreenTex, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#1c3a2c"), 0.5f);
@@ -250,6 +263,16 @@ namespace ChromaHide
             tex = generate();
             tex.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             return tex;
+        }
+
+        private void SetOcclusion(Material material, string path, float strength)
+        {
+            if (material == null) return;
+            Texture2D occlusion = Load(path);
+            if (occlusion == null || occlusion == Texture2D.whiteTexture) return;
+            material.SetTexture("_OcclusionMap", occlusion);
+            material.SetFloat("_OcclusionStrength", strength);
+            material.EnableKeyword("_OCCLUSIONMAP");
         }
 
         private Material Lit(string name, Texture2D albedo, Texture2D normal, Color tint, float smoothness, float metallic,

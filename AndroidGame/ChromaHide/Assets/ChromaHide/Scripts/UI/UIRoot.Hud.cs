@@ -265,8 +265,14 @@ namespace ChromaHide
             if (hudPhase == null) return;
             hudPhase.text = phase.ToUpperInvariant();
             hudTime.text = MathX.FormatTime(time);
-            hudTime.color = time < 15f ? UITheme.Crimson : UITheme.Cream;
-            if (hudTimerFill != null) hudTimerFill.fillAmount = total > 0f ? Mathf.Clamp01(time / total) : 0f;
+            float urgency = time < 15f ? Mathf.Clamp01((15f - time) / 10f) : 0f;
+            hudTime.color = Color.Lerp(UITheme.Cream, UITheme.Crimson, Mathf.Clamp01(urgency * 1.6f));
+            hudTime.rectTransform.localScale = Vector3.one * (1f + urgency * (0.018f + Mathf.Sin(Time.unscaledTime * 8.5f) * 0.018f));
+            if (hudTimerFill != null)
+            {
+                hudTimerFill.fillAmount = total > 0f ? Mathf.Clamp01(time / total) : 0f;
+                hudTimerFill.color = Color.Lerp(UITheme.Primary, UITheme.Crimson, urgency);
+            }
         }
 
         public void SetRoom(string room)

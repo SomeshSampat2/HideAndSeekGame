@@ -156,7 +156,7 @@ namespace ChromaHide
         {
             AudioClip[] set = surface == "marble" ? marbleSteps : surface == "rug" ? rugSteps : woodSteps;
             AudioClip clip = set[UnityEngine.Random.Range(0, set.Length)];
-            sfx.PlayOneShot(clip, 0.5f * loudness * volume);
+            sfx.PlayOneShot(clip, 0.5f * loudness * volume * UnityEngine.Random.Range(0.88f, 1.06f));
         }
 
         public void SeekerFootstep(float distance, string surface = "marble", float pan = 0f)
