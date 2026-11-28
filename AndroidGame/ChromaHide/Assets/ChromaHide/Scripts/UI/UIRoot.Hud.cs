@@ -7,6 +7,7 @@ namespace ChromaHide
     {
         private Text hudPhase;
         private Text hudTime;
+        private Text hudMap;
         private Text hudRoom;
         private Text hudObjective;
         private Text hudBlendText;
@@ -49,8 +50,8 @@ namespace ChromaHide
             hudVignette.raycastTarget = false;
 
             // room label
-            Text kicker = UITheme.NewText("map kicker", hudScreen.transform, "THE GRAND MANSION", 13, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.9f), UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(kicker.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -32f), new Vector2(500f, 22f));
+            hudMap = UITheme.NewText("map kicker", hudScreen.transform, "THE GRAND MANSION", 13, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.9f), UITheme.BodyBold, TextAnchor.UpperLeft);
+            UITheme.Place(hudMap.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -32f), new Vector2(500f, 22f));
             hudRoom = UITheme.NewText("room", hudScreen.transform, "THE GRAND BALLROOM", 30, UITheme.Cream, UITheme.Display, TextAnchor.UpperLeft);
             UITheme.Place(hudRoom.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -52f), new Vector2(600f, 38f));
 
@@ -124,7 +125,7 @@ namespace ChromaHide
             hudDetectionFill.fillAmount = 0f;
 
             // hunter crosshair: a ring, four ticks and a centre dot that tighten when aiming
-            hudCrosshair = UITheme.NewImage("crosshair", hudScreen.transform, null, Color.clear).gameObject;
+            hudCrosshair = UITheme.NewImage("crosshair", canvas.transform, null, Color.clear).gameObject;
             RectTransform crossRect = hudCrosshair.GetComponent<RectTransform>();
             UITheme.Place(crossRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220f, 220f));
             crosshairRing = UITheme.NewImage("ring", hudCrosshair.transform, UITheme.RingSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.35f));
@@ -257,7 +258,8 @@ namespace ChromaHide
             hudHunterControls.SetActive(!hider);
             hudBlendPanel.SetActive(hider);
             hudAmmoPanel.SetActive(!hider);
-            if (hudCrosshair != null) hudCrosshair.SetActive(!hider);
+            bool inRound = State == GameState.Prep || State == GameState.Hunt;
+            if (hudCrosshair != null) hudCrosshair.SetActive(!hider && inRound);
         }
 
         public void SetPhase(string phase, float time, float total)
@@ -273,6 +275,11 @@ namespace ChromaHide
                 hudTimerFill.fillAmount = total > 0f ? Mathf.Clamp01(time / total) : 0f;
                 hudTimerFill.color = Color.Lerp(UITheme.Primary, UITheme.Crimson, urgency);
             }
+        }
+
+        public void SetMapName(string name)
+        {
+            if (hudMap != null) hudMap.text = name.ToUpperInvariant();
         }
 
         public void SetRoom(string room)

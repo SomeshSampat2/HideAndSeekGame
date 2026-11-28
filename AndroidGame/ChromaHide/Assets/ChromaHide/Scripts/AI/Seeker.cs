@@ -465,6 +465,12 @@ namespace ChromaHide
             Reloading = reloading;
         }
 
+        public void SetRifleTarget(Vector3 target)
+        {
+            rifleTarget = target;
+            hasRifleTarget = true;
+        }
+
         public void Kick(float amount)
         {
             // visual kick handled in UpdatePlayerRig
@@ -476,6 +482,8 @@ namespace ChromaHide
         private float gunRaise;
         private float aimWeight;
         private float reloadWeight;
+        private Vector3 rifleTarget;
+        private bool hasRifleTarget;
 
         public void Start(Vector3 spawn, float yaw = Mathf.PI)
         {
@@ -617,7 +625,23 @@ namespace ChromaHide
             pos.y -= reloadWeight * 0.09f;
             pos.z -= gunKick * 0.5f;
             gunPivot.localPosition = pos;
-            gunPivot.localRotation = Quaternion.Euler(pitch * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, reloadWeight * 49f);
+            float visualPitch = pitch;
+            float visualYaw = yaw;
+            if (hasRifleTarget)
+            {
+                Vector3 toTarget = rifleTarget - gunPivot.position;
+                if (toTarget.sqrMagnitude > 0.001f)
+                {
+                    Vector3 localDir = Rig.BodyRoot.InverseTransformDirection(toTarget.normalized);
+                    float horizontal = Mathf.Sqrt(localDir.x * localDir.x + localDir.z * localDir.z);
+                    float targetPitch = Mathf.Atan2(-localDir.y, Mathf.Max(0.001f, horizontal));
+                    float targetYaw = Mathf.Atan2(localDir.x, localDir.z);
+                    float align = Mathf.Max(w, raise);
+                    visualPitch = Mathf.Lerp(visualPitch, targetPitch, align);
+                    visualYaw = Mathf.Lerp(visualYaw, targetYaw, align);
+                }
+            }
+            gunPivot.localRotation = Quaternion.Euler(visualPitch * Mathf.Rad2Deg, visualYaw * Mathf.Rad2Deg, reloadWeight * 49f);
 
             // Two-bone IK: trigger hand on the grip, support hand on the fore-end, so the
             // rifle is actually held instead of floating beside the body.

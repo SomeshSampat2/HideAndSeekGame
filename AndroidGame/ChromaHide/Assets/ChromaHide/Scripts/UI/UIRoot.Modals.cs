@@ -26,7 +26,7 @@ namespace ChromaHide
             Text title = UITheme.NewText("title", panel.transform, "PAUSED", 54, UITheme.Primary, UITheme.Logo);
             UITheme.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(0f, 72f));
             UITheme.AddShadow(title, new Color(0f, 0f, 0f, 0.45f), new Vector2(0f, -4f));
-            Text sub = UITheme.NewText("sub", panel.transform, "The house is holding its breath.", 17, UITheme.Muted, UITheme.Body);
+            Text sub = UITheme.NewText("sub", panel.transform, "The room is holding its breath.", 17, UITheme.Muted, UITheme.Body);
             UITheme.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(0f, 26f));
 
             Image rule = UITheme.NewImage("rule", panel.transform, UITheme.LineSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.3f));
@@ -87,7 +87,7 @@ namespace ChromaHide
             Text title = UITheme.NewText("title", panel.transform, "SETTINGS", 42, UITheme.Primary, UITheme.Logo);
             UITheme.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(0f, 56f));
             UITheme.AddShadow(title, new Color(0f, 0f, 0f, 0.45f), new Vector2(0f, -4f));
-            Text sub = UITheme.NewText("sub", panel.transform, "Tune the mansion to your phone.", 16, UITheme.Muted, UITheme.Body);
+            Text sub = UITheme.NewText("sub", panel.transform, "Tune the game to your phone.", 16, UITheme.Muted, UITheme.Body);
             UITheme.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(0f, 24f));
 
             Text qualityLabel = UITheme.NewText("quality label", panel.transform, "VISUAL QUALITY", 13, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
@@ -238,7 +238,7 @@ namespace ChromaHide
             {
                 "You have 90 seconds. Walk the six rooms. Find a surface you can disappear into. The clock does not stop while you paint.",
                 "Open the Paint Studio. Tap EYEDROPPER and touch the room to sample its lit colour. Drag the body to paint. Match the wall behind you, not the floor.",
-                "Pick a pose that breaks your outline. When the Curator enters, hold still. Movement, bright light and a bad silhouette give you away. Survive 120 seconds."
+                "Pick a pose that breaks your outline. When the seeker enters, hold still. Movement, bright light and a bad silhouette give you away. Survive 120 seconds."
             };
             for (int i = 0; i < 3; i++)
             {

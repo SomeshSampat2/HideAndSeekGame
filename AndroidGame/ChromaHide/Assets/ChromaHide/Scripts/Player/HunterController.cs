@@ -41,6 +41,7 @@ namespace ChromaHide
 
         private readonly WorldQuery query;
         private readonly List<BoxCollider3D> colliders;
+        private readonly Func<float, float, string> surfaceLookup;
         private readonly List<BoxCollider3D> moveColliders = new List<BoxCollider3D>();
         private readonly BakedBody[] bakes = new BakedBody[4];
         private Vector3 pivot;
@@ -53,13 +54,14 @@ namespace ChromaHide
         private float cameraDistance = 3.6f;
         private float baseFov = 60f;
 
-        public HunterController(Camera camera, Seeker seeker, TouchInput input, WorldQuery query, List<BoxCollider3D> colliders)
+        public HunterController(Camera camera, Seeker seeker, TouchInput input, WorldQuery query, List<BoxCollider3D> colliders, Func<float, float, string> surfaceLookup)
         {
             Camera = camera;
             Seeker = seeker;
             Input = input;
             this.query = query;
             this.colliders = colliders;
+            this.surfaceLookup = surfaceLookup;
             for (int i = 0; i < bakes.Length; i++) bakes[i] = new BakedBody();
         }
 
@@ -178,13 +180,19 @@ namespace ChromaHide
             Seeker.Root.transform.position = new Vector3(Position.x, 0f, Position.z);
             Seeker.Root.transform.rotation = Quaternion.Euler(0f, Yaw * Mathf.Rad2Deg, 0f);
 
-            if (CanFire && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile) TryFire(hiders);
-
             Seeker.UpdateVisualOnly(dt, Speed);
             UpdateCamera(dt, false);
+            UpdateRifleAimTarget();
+
+            if (CanFire && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile) TryFire(hiders);
         }
 
         public bool TouchAimLock { get; set; }
+
+        public void SnapCamera()
+        {
+            UpdateCamera(0.016f, true);
+        }
 
         public void Reload()
         {
@@ -215,18 +223,14 @@ namespace ChromaHide
             cooldown = 0.45f;
             shake = 0.045f;
 
+            Ray crosshairRay = Camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             float spread = force ? 0f : Aiming ? 0.0022f : 0.007f;
-            Vector3 dir = new Vector3(
-                Mathf.Sin(Yaw) * Mathf.Cos(Pitch),
-                -Mathf.Sin(Pitch),
-                Mathf.Cos(Yaw) * Mathf.Cos(Pitch)).normalized;
-            dir.x += (UnityEngine.Random.value - 0.5f) * spread;
-            dir.y += (UnityEngine.Random.value - 0.5f) * spread;
-            dir.z += (UnityEngine.Random.value - 0.5f) * spread;
-            dir.Normalize();
+            Vector3 dir = (crosshairRay.direction +
+                Camera.transform.right * ((UnityEngine.Random.value - 0.5f) * spread) +
+                Camera.transform.up * ((UnityEngine.Random.value - 0.5f) * spread)).normalized;
             Pitch = Mathf.Clamp(Pitch - (0.012f + UnityEngine.Random.value * 0.008f), -0.55f, 0.95f);
 
-            Vector3 origin = Camera.transform.position;
+            Vector3 origin = crosshairRay.origin;
             Hider hitHider = null;
             Vector3 hitPoint = Vector3.zero;
             float hitDistance = float.MaxValue;
@@ -261,6 +265,7 @@ namespace ChromaHide
             }
 
             Seeker.Kick(0.055f);
+            Seeker.SetRifleTarget(endpoint);
             Seeker.ShotVisual(endpoint);
             OnShot?.Invoke(new HunterShot
             {
@@ -271,6 +276,15 @@ namespace ChromaHide
             });
 
             if (Ammo <= 0 && CanFire) Reload();
+        }
+
+        private void UpdateRifleAimTarget()
+        {
+            Ray ray = Camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            Vector3 target = query.FirstHit(ray.origin, ray.direction, 14f, out RaycastHit hit)
+                ? hit.point
+                : ray.GetPoint(14f);
+            Seeker.SetRifleTarget(target);
         }
 
         private void BuildColliders(List<Hider> hiders)
@@ -340,7 +354,7 @@ namespace ChromaHide
 
         private string SurfaceAt(float x, float z)
         {
-            return Surfaces.At(x, z);
+            return surfaceLookup != null ? surfaceLookup(x, z) : "wood";
         }
     }
 }

@@ -43,25 +43,6 @@ namespace ChromaHide
 
     public class Hider
     {
-        public static readonly HiderPlan[] Plans =
-        {
-            new HiderPlan(new Vector2(-11.5f, -16.5f), new HidingSpot(-10.5f, -19.3f, 0f, PoseName.Curl)),
-            new HiderPlan(new Vector2(9.2f, -9f), new HidingSpot(13.8f, -13.4f, 0f, PoseName.Curl)),
-            new HiderPlan(new Vector2(10.8f, 2f), new HidingSpot(14f, -4.3f, 0f, PoseName.Curl))
-        };
-
-        private static readonly HidingSpot[] AltSpots =
-        {
-            new HidingSpot(-9f, -13.6f, -Mathf.PI * 0.5f, PoseName.Lie),
-            new HidingSpot(-13.9f, -8f, Mathf.PI * 0.5f, PoseName.Curl),
-            new HidingSpot(-13.9f, -1.5f, Mathf.PI * 0.5f, PoseName.Curl),
-            new HidingSpot(8.9f, -13.4f, 0f, PoseName.Curl),
-            new HidingSpot(13.2f, -5.8f, -Mathf.PI * 0.5f, PoseName.Lie),
-            new HidingSpot(12.9f, 3.4f, Mathf.PI, PoseName.Lie),
-            new HidingSpot(6.3f, -11.4f, 0f, PoseName.Curl),
-            new HidingSpot(-5.8f, -11.4f, 0f, PoseName.Curl)
-        };
-
         public readonly Character Character;
         public readonly int Index;
         public Vector3 Position;
@@ -88,13 +69,17 @@ namespace ChromaHide
         private float deathTimer;
         private Color paintColor = MathX.Hex(GameConfig.CharacterBaseHex);
         private Vector3 lastHunterPosition;
+        private readonly HiderPlan[] plans;
+        private readonly HidingSpot[] altSpots;
 
-        public Hider(Transform parent, NavGrid nav, List<BoxCollider3D> colliders, WorldQuery query, int index, MaterialLibrary library)
+        public Hider(Transform parent, NavGrid nav, List<BoxCollider3D> colliders, WorldQuery query, int index, MaterialLibrary library, HiderPlan[] levelPlans, HidingSpot[] levelAltSpots)
         {
             this.nav = nav;
             this.colliders = colliders;
             this.query = query;
             Index = index;
+            plans = levelPlans ?? new HiderPlan[0];
+            altSpots = levelAltSpots ?? new HidingSpot[0];
             Character = new Character(512, library.WeaveNormal, library);
             Character.Root.transform.SetParent(parent, false);
             Character.Root.SetActive(false);
@@ -102,7 +87,8 @@ namespace ChromaHide
 
         public void Reset(int planIndex)
         {
-            HiderPlan plan = Plans[planIndex % Plans.Length];
+            if (plans.Length == 0) return;
+            HiderPlan plan = plans[planIndex % plans.Length];
             Alive = true;
             State = HiderState.Move;
             Tension = 0f;
@@ -319,7 +305,7 @@ namespace ChromaHide
             HidingSpot? best = null;
             float bestScore = float.NegativeInfinity;
             Vector3 hunter = lastHunterPosition;
-            foreach (HidingSpot raw in AltSpots)
+            foreach (HidingSpot raw in altSpots)
             {
                 Vector2 p = Resolve(raw.X, raw.Z);
                 float dHunter = Mathf.Sqrt((p.x - hunter.x) * (p.x - hunter.x) + (p.y - hunter.z) * (p.y - hunter.z));

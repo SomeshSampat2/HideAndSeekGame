@@ -3,10 +3,19 @@
 ## Textures
 
 - Poly Haven (CC0): dark wood, dark panelled wood, American walnut veneer, oak wood planks,
-  herringbone parquet, marble 01, marble tiles, brown leather, metal plate, velour velvet.
+  herringbone parquet, marble 01, marble tiles, brown leather, metal plate, velour velvet,
+  wood floor, worn wood floor, painted plaster wall and plywood.
 - Everything else is generated in code: damask wallpaper, checkerboard marble, marble inlay, Persian
   rugs, portraits, night sky, mirror sheen, weave/brushed normal maps, fabric noise, dust, light
   shafts, UI sprites.
+
+## Models
+
+- Kenney Toy Car Kit (CC0): toy racer, speedster, truck and color atlas in
+  `Assets/Resources/Models/KenneyToyCar`.
+- Kenney Brick Kit (CC0): bevelled/studded toy bricks in `Assets/Resources/Models/KenneyBrick`.
+- Kenney Train Kit (CC0): locomotive, carriage models and color atlas in
+  `Assets/Resources/Models/KenneyTrain`.
 
 ## Fonts
 

@@ -120,23 +120,6 @@ Choose **Hunter** on the menu and the Curator becomes your avatar:
 ![Hunter menu](shots/hunter-02-menu-hunter.png)
 ![A hider painted into the library](shots/hunter-05-hidden-hider.png)
 
-### Sakura Vale
-![Sakura Vale](shots/vale-02-menu-vale.png)
-
-A second, outdoor map built entirely from procedural geometry and canvas textures — a stylised anime natural environment rather than a photoreal interior:
-
-- **The Blossom Gate** — a vermilion torii with a shimenawa rope and shide papers, framed by cherry trees and stone lanterns. The preparation rope spans the whole glen; it disappears when the hunt begins.
-- **The Petal Meadow** — wind-swept instanced grass, wildflowers, tall grass hiding patches, mossy boulders, and a stepping-stone path.
-- **The Koi Pond** — a custom water shader with depth, fresnel, sun glints, ripples, a shore band, lily pads, lotus, reeds, and drifting petals.
-- **The Waterfall** — a two-layer scrolling cascade, splash pool, foam, rising mist, and a mossy cliff lip.
-- **The Shrine Steps** — a cedar shrine with a broad gabled roof, chigi finials, veranda railing, dark interior, altar, hanging scroll, paper lanterns, and two fox guardians.
-- **The Moon Bridge** — an arched wooden bridge over a dry stone gully, low enough to crouch beneath.
-- **The Bamboo Grove** — tall stalks with node rings and leaf cards, swaying in the wind.
-- A cliff ring, layered distant hills, a gradient sky dome, drifting clouds, falling cherry petals, fireflies, sun shafts, and a warm sun with 2048 px shadows.
-- The Warden replaces the Curator here: a straw kasa, deep green coat, and a dimmer lantern.
-
-The vale is a heavier scene than the mansion (more instanced foliage and a larger outdoor shadow area), so it defaults to Balanced + Low poly like the mansion and is best at 60 fps there. High quality is opt-in.
-
 ### Paint Studio
 - **3D eyedropper** — hides the character for one frame, reads the rendered pixel under the cursor, and restores it. Samples the real lit colour, including shadow.
 - **HSV colour wheel**, value slider, hex readout, and a 16-colour stage palette. Sampled colours are added to a recent-swatches row.
@@ -151,14 +134,14 @@ Five poses for the player: **Stand**, **Crouch**, **Curl**, **Lie Flat**, **Sit*
 
 The Curator has his own **Aim** pose for the rifle.
 
-### The Curator / The Warden
-- Patrols a 34-waypoint route through the mansion (and a 24-waypoint loop through the vale) using A* on a 0.35 m navigation grid.
+### The Curator
+- Patrols a 34-waypoint route through the mansion using A* on a 0.35 m navigation grid.
 - ~105° vision cone, 16 m range, line-of-sight raycasts against the merged scene BVH.
 - Camouflage scoring: for ~20 sample points on your body, he compares the painted colour to the surface behind you in CIE Lab space, from his own eye, and multiplies by a pose factor.
 - Close-range silhouette penalty: a standing figure in the open is noticed quickly; a curled, painted shape can survive much closer.
 - Hearing: movement within 9.5 m adds suspicion and updates his last-known position.
 - State machine: patrol → investigate → chase → aim → fire. He telegraphs the aim with a visible pose and a lantern; breaking line of sight before the shot saves you.
-- Lantern spotlight, top hat, tailcoat, rifle with paint splatters, and a muzzle flash. In the vale the same rig wears a straw kasa and a green coat, and carries a dimmer lantern.
+- Lantern spotlight, top hat, tailcoat, rifle with paint splatters, and a muzzle flash.
 - In Hunter mode the player controls this same rig: over-the-shoulder camera, aim pose, muzzle flash, tracer, and lantern spotlight. The three hiders use the white hider rig with their own paint atlases.
 
 ![The Curator](shots/10-lie.png)
@@ -167,8 +150,6 @@ The Curator has his own **Aim** pose for the rifle.
 - PBR materials, soft shadows, SSAO, bloom, ACES tone mapping, SMAA, vignette, and film grain.
 - Procedural damask wallpaper, checkerboard marble, Persian rugs, classical portrait paintings, globe, fabric weaves, brushed metal, dust, and light shafts.
 - CC0 Poly Haven texture sets for wood, marble, parquet, velvet, leather, and metal.
-- Procedural nature art: meadow grass, bark, layered rock, water ripples, blossom petals, bamboo leaves, clouds, waterfall streaks, and a hand-painted sky gradient.
-- Instanced wind-swept grass and flowers, instanced falling petals, drifting clouds, fireflies, waterfall mist, and a two-layer water/waterfall shader.
 - Procedural WebAudio: a sparse minor waltz, room tone, footsteps, brush noise, eyedropper blips, heartbeat, detection sting, rifle shot, and win/lose chords.
 - UI: title menu, how-to panel, settings, HUD, paint studio, pose wheel, pause, and results. Graphics can be set to Low, Balanced, Medium, High, or a granular Custom mix (shadows, SSAO, bloom, AA, grain, atmosphere, render scale), plus a Low-poly/High-detail geometry toggle.
 
@@ -182,7 +163,7 @@ The demo is inspired by the paint-and-hide genre, especially **MECCHA CHAMELEON*
 - **The paint is the mechanic.** Hiders start as pure white figures. They sample the stage with a 3D eyedropper, paint their bodies, and use shadows, patterns, and colour gradients. Colour alone is not enough: outline, lighting, shadow, and silhouette give players away.
 - **Pose first, paint second.** Poses include crouch, curl, lie flat, wall-stick, backbend, and slanted. Wall-sticking has dedicated raise/lower/release controls. The pose changes which surfaces are visible, so painting before posing misaligns the disguise.
 - **Seekers are first-person and have no flashlight.** They rely on ambient light and their eyes, then shoot a hider to eliminate them. This makes readable rooms and strong contrast essential.
-- **The reference maps are photoreal interiors.** The mansion has dark wood panelling, chandeliers, checkerboard marble, damask, paintings, balloons, and party decorations. The white characters are deliberately simple against that detail. Sakura Vale trades that for a stylised anime exterior: flat blossom canopies, saturated meadow greens, a painterly sky, and a shader pond.
+- **The reference maps are photoreal interiors.** The mansion has dark wood panelling, chandeliers, checkerboard marble, damask, paintings, balloons, and party decorations. The white characters are deliberately simple against that detail.
 
 ### What this demo keeps
 - Hider-versus-seeker loop with preparation and hunt phases, playable from both sides.
@@ -221,11 +202,8 @@ On the development machine at **1440×810**:
 | Grand Mansion | Balanced + Low poly (default) | 60 | 117 | 96,949 |
 | Grand Mansion, Hunter mode | Balanced + Low poly | 60 | 121 | 101,203 |
 | Grand Mansion | High + High detail | 60 | 146 | 259,222 |
-| Sakura Vale | Balanced + Low poly (default) | 60 | 93 | 267,956 |
-| Sakura Vale | High | ~43 | 93 | 267,956 |
-| Sakura Vale | High + High detail | ~29 | 98 | 297,958 |
 
-The Low preset turns off shadows, SSAO, bloom, anti-aliasing, grain, and atmosphere, and drops render scale to 65%. Medium uses low shadows at 85% scale; High is the full pipeline. The vale's High + High detail numbers are from headless Chrome and are the reason High detail stays opt-in.
+The Low preset turns off shadows, SSAO, bloom, anti-aliasing, grain, and atmosphere, and drops render scale to 65%. Medium uses low shadows at 85% scale; High is the full pipeline. High-detail geometry remains opt-in because it substantially increases the mansion's triangle count.
 
 ## Project layout
 
@@ -242,19 +220,15 @@ src/
     NavGrid.ts            walkability grid + A*
     utils.ts              math, seeded random, canvas helpers
   world/
-    Level.ts              shared Level/LevelMeta interface
     Mansion.ts            mansion floor plan, architecture, props, lights
     Materials.ts          mansion PBR material library
     Textures.ts           damask, marble, rugs, portraits, dust, shafts
     Props.ts              furniture, chandeliers, balloons, doors, stairs
-    SakuraVale.ts         glen layout, water, sky, instancing, petals, fireflies
-    NatureMaterials.ts    procedural nature materials and water/sky shaders
-    NatureTextures.ts     grass, bark, rock, petals, clouds, waterfall
-    NatureProps.ts        cherry trees, cliffs, torii, shrine, bridge, bamboo
     Builder.ts            static merging, world UVs, colliders
   player/
     Character.ts          hider rig, poses, animation
     PaintSystem.ts        paint atlas + roughness/metalness maps (2048 player, 1024 hiders)
+    PaintDrips.ts           instanced paint droplets while brushing
     PlayerController.ts   movement, third-person/paint camera
     HunterController.ts   over-shoulder camera, aim, six-round rifle, reload
   ai/
@@ -275,7 +249,6 @@ With the dev server running:
 npm run verify          # mansion: menu, prep, paint, rooms, hunt, results
 npm run verify:gameplay # mansion: painting, eyedropper, seeker chase/shoot, win, pause
 npm run verify:hunter   # hunter: role menu, prep, hiders, shooting, win, loss, hider return
-npm run verify:vale     # vale: menu, prep, vista, paint, hunt, warden, results
 ```
 
 All scripts use Playwright with the installed Chrome. Screenshots are written to `shots/`.
@@ -283,7 +256,7 @@ All scripts use Playwright with the installed Chrome. Screenshots are written to
 ## Credits
 
 - Poly Haven texture sets (CC0): dark wood, paneled wood, walnut veneer, oak planks, herringbone parquet, marble, marble tiles, velour velvet, brown leather, decrepit wallpaper, dirty carpet, metal plate.
-- Everything else is generated in code: damask, checkerboard marble, rugs, portraits, globe, fabric normal maps, dust, light shafts, paint splats, meadow grass, bark, layered rock, water ripples, blossom petals, bamboo leaves, clouds, waterfall streaks, and the vale sky gradient.
+- Everything else is generated in code: damask, checkerboard marble, rugs, portraits, globe, fabric normal maps, dust, light shafts, and paint splats.
 - System fonts only (Bodoni 72 / Didot / Avenir Next / SF Mono).
 - Inspired by the paint-and-hide genre, especially MECCHA CHAMELEON by lemorion_1224.
 
@@ -291,7 +264,7 @@ All scripts use Playwright with the installed Chrome. Screenshots are written to
 
 1. **Multiplayer.** Authoritative server (Colyseus or a custom WebSocket room) with 2–10 players, lobby codes, team assignment, and server-side hit validation.
 2. **Wall-sticking and the full pose wheel.** Add surface attachment, raise/lower, and release, then expand to the full pose set.
-3. **More maps.** The mansion and the vale are two maps; the architecture and the `Level` interface are reusable for a sewer, backrooms, hotel, or another outdoor biome.
+3. **More maps.** The mansion is the only current map. Introduce a reusable level contract before adding any future browser environment.
 4. **Better character fidelity.** The current hider is a procedural blob; a GLTF character with blendshapes and a proper skinned pose rig would improve close-ups without changing the paint system.
 5. **More paint tools.** Pattern stamps, symmetry, undo layers, glow paint, and per-material presets.
 6. **Deeper hunter mode.** Randomized hiding plans, hider peeking and relocation, footprint trails, and a lantern sweep.

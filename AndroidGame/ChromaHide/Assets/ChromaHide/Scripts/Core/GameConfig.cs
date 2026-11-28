@@ -37,6 +37,7 @@ namespace ChromaHide
         public const int CharacterLayer = 9;
 
         public const string RoleKey = "chroma-hide-role";
+        public const string LevelKey = "chroma-hide-level";
         public const string SettingsKey = "chroma-hide-settings-v3";
     }
 

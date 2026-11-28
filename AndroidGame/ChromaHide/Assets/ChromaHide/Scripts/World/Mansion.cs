@@ -73,7 +73,7 @@ namespace ChromaHide
         }
     }
 
-    public class Mansion
+    public class Mansion : ILevelWorld
     {
         public readonly List<RoomDef> Rooms = new List<RoomDef>();
         public readonly Builder Builder;
@@ -99,6 +99,25 @@ namespace ChromaHide
         private readonly List<Light> pointLights = new List<Light>();
         private readonly List<Light> shadowSpots = new List<Light>();
         private float time;
+
+        private static readonly HiderPlan[] LevelPlans =
+        {
+            new HiderPlan(new Vector2(-11.5f, -16.5f), new HidingSpot(-10.5f, -19.3f, 0f, PoseName.Curl)),
+            new HiderPlan(new Vector2(9.2f, -9f), new HidingSpot(13.8f, -13.4f, 0f, PoseName.Curl)),
+            new HiderPlan(new Vector2(10.8f, 2f), new HidingSpot(14f, -4.3f, 0f, PoseName.Curl))
+        };
+
+        private static readonly HidingSpot[] LevelAltSpots =
+        {
+            new HidingSpot(-9f, -13.6f, -Mathf.PI * 0.5f, PoseName.Lie),
+            new HidingSpot(-13.9f, -8f, Mathf.PI * 0.5f, PoseName.Curl),
+            new HidingSpot(-13.9f, -1.5f, Mathf.PI * 0.5f, PoseName.Curl),
+            new HidingSpot(8.9f, -13.4f, 0f, PoseName.Curl),
+            new HidingSpot(13.2f, -5.8f, -Mathf.PI * 0.5f, PoseName.Lie),
+            new HidingSpot(12.9f, 3.4f, Mathf.PI, PoseName.Lie),
+            new HidingSpot(6.3f, -11.4f, 0f, PoseName.Curl),
+            new HidingSpot(-5.8f, -11.4f, 0f, PoseName.Curl)
+        };
 
         public Mansion(MaterialLibrary materials, Transform root)
         {
@@ -1082,5 +1101,21 @@ namespace ChromaHide
             }
             return null;
         }
+
+        public LevelDefinition Definition => LevelCatalog.Mansion;
+        public string SurfaceAt(float x, float z) { return Surfaces.At(x, z); }
+        public string ZoneLabelAt(float x, float z)
+        {
+            RoomDef room = RoomAt(x, z);
+            return room != null ? room.Label : Definition.Name;
+        }
+        public List<BoxCollider3D> GetColliders() { return Colliders; }
+        public NavGrid GetNav() { return Nav; }
+        public List<Vector3> GetWaypoints() { return Waypoints; }
+        public Vector3 GetPlayerSpawn() { return PlayerSpawn; }
+        public Vector3 GetSeekerSpawn() { return SeekerSpawn; }
+        public Vector3 GetHunterSpawn() { return HunterSpawn; }
+        public HiderPlan[] GetHiderPlans() { return LevelPlans; }
+        public HidingSpot[] GetAlternateSpots() { return LevelAltSpots; }
     }
 }

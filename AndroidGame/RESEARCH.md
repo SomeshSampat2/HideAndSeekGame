@@ -80,6 +80,6 @@ mobile version look and feel better than the browser demo without adding paid de
 2. Addressables for textures and audio, plus an install-time asset pack.
 3. PrimeTween for menu/HUD transitions and a proper title sequence.
 4. Kenney UI audio and Freesound room tone layered under the procedural score.
-5. A second map (Sakura Vale) using the same `Level` contract as the Three.js original.
+5. Further maps built on the shared `ILevelWorld` contract now used by the Grand Mansion and Toymaker’s Workshop.
 6. Wall-sticking and the full pose wheel.
 7. Multiplayer with server-authoritative hit validation.

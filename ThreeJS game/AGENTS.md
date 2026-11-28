@@ -1,6 +1,6 @@
 # Chroma Hide — Project Guide
 
-A single-player, browser-based paint-and-hide stealth demo built with Three.js. Inspired by the paint-your-body hide-and-seek genre (Meccha Chameleon). Not multiplayer yet — this is a polished vertical slice with two playable maps: the moonlit Grand Mansion and the anime-style Sakura Vale.
+A single-player, browser-based paint-and-hide stealth demo built with Three.js. Inspired by the paint-your-body hide-and-seek genre (Meccha Chameleon). Not multiplayer yet — this is a polished vertical slice with one playable map: the moonlit Grand Mansion.
 
 ## Commands
 
@@ -18,12 +18,11 @@ Headless verification (Playwright + installed Chrome; dev server must be running
 npm run verify           # mansion: menu, prep, rooms, paint, hunt, results
 npm run verify:gameplay  # mansion: painting, eyedropper, seeker chase/shoot, win, pause
 npm run verify:hunter    # hunter role: menu, prep, hiders, shooting, win, loss, hider return
-npm run verify:vale      # vale: menu, prep, vista, paint, hunt, warden, results
 ```
 
 Screenshots are written to `shots/`. The scripts use `channel: 'chrome'`; the bundled headless shell is too slow for SSAO.
 
-Current measured performance at 1440×810 in headless Chrome: **60 fps** on both maps at the default Balanced + Low poly. Mansion: **117 meshes / 96,949 triangles** as the hider, **121 / 101,203** as the hunter (High + High detail: **146 / 259,222**). Sakura Vale: **93 meshes / 267,956 triangles**; High quality is ~43 fps, and High quality + High detail is ~29 fps (98 meshes / 297,958 triangles) in headless Chrome (opt-in — the vale is much heavier than the mansion at High detail).
+Current measured performance at 1440×810 in headless Chrome: **60 fps** on the mansion at the default Balanced + Low poly. Mansion: **117 meshes / 96,949 triangles** as the hider, **121 / 101,203** as the hunter (High + High detail: **146 / 259,222**).
 
 ## Controls
 
@@ -63,26 +62,21 @@ src/
     NavGrid.ts            walkability grid + A*
     utils.ts              math, scratch objects, seeded random
   world/
-    Level.ts              shared Level/LevelMeta interface and level ids
     Mansion.ts            mansion floor plan, architecture, props, lights
     Materials.ts          mansion PBR material library (Poly Haven + procedural)
     Textures.ts           mansion canvas texture generators (damask, marble, rugs, portraits)
     Props.ts              mansion furniture/prop builders
-    SakuraVale.ts         outdoor glen layout, pond/waterfall, sky, instancing, petals
-    NatureMaterials.ts    procedural nature material library (grass, blossom, water, sky)
-    NatureTextures.ts     canvas grass/bark/rock/petal/cloud/waterfall textures
-    NatureProps.ts        cherry trees, cliffs, torii, shrine, bridge, bamboo, lanterns
+    Builder.ts            static merging, world UVs, colliders
   player/
     Character.ts          hider rig, poses, animation, atlas material
     PaintSystem.ts        paint/roughness/metalness canvases, brush, eyedropper
+    PaintDrips.ts           instanced paint droplets while brushing
     PlayerController.ts   movement, camera, paint-mode orbit
     HunterController.ts   player-controlled Curator, over-shoulder aim, rifle
   ai/
     Seeker.ts             model, patrol, vision, chase, shoot
     Hider.ts              hiding spots, auto-paint, panic/flee, hit handling
     Camouflage.ts         paint-vs-background scoring from a viewpoint
-  game/
-    Round.ts              phases, timers, win/lose, stats
   ui/
     UI.ts                 screens, HUD, paint panel, pose wheel
     ColorWheel.ts         HSV wheel canvas component
@@ -111,29 +105,23 @@ src/
 - `forceAlert()`, `setSuspicion(v)`
 - `setPhotoCamera(px,py,pz,tx,ty,tz,fov)`, `clearPhotoCamera()`, `setUIVisible(bool)`
 - `setQuality(q)`, `setGraphics(g)`, `graphics`
-- `level` (current id), `setLevel('mansion' | 'vale')`
 - `debug` (renderer, scene, camera, player, seeker, hunter, character, hiders, mansion, audio)
 
 Use `setPhotoCamera` with `setUIVisible(false)` for clean room screenshots. Use `forceAlert` to test the chase/shoot path without waiting for natural detection.
 
 ## Current scope
 
-- Two maps, chosen from the menu:
-  - **The Grand Mansion** — ballroom, green hallway, blue parlor, library, dining room, foyer.
-  - **Sakura Vale** — blossom meadow, koi pond, waterfall, shrine, torii, bamboo grove, moon bridge, cliff ring.
-- One seeker per level: patrol → investigate → chase → aim → shoot, with vision, hearing, camouflage scoring, and a lantern. The mansion uses the Curator; the vale uses the Warden (straw kasa, green coat, dimmer lantern).
+- One map: **The Grand Mansion** — ballroom, green hallway, blue parlor, library, dining room, foyer.
+- One seeker: the Curator — patrol → investigate → chase → aim → shoot, with vision, hearing, camouflage scoring, and a lantern.
 - The menu offers two roles. **Hider** is the original loop: 5 poses, 3D eyedropper, roughness/metalness painting, prep 90 s, hunt 120 s. **Hunter** hands the Curator to the player and puts three hiders in the mansion: prep 20 s, hunt 150 s.
 - As the hunter: over-the-shoulder camera, aim-down-sights, six-round rifle with reload, hit marker, ammo/noise HUD, and a hunt rating. Hiders sample the wall and floor, paint themselves, curl up, breathe when you are close, and bolt if you crowd them or a shot lands nearby.
 - Single-player only. Multiplayer, wall-sticking, glow paint, and further maps are future work.
 
-## Levels
+## World structure
 
-`src/world/Level.ts` defines the contract shared by `Mansion` and `SakuraVale`: `meta`, `colliders`, `query`, `nav`, `playerSpawn`, `seekerSpawn`, `waypoints`, `build`, `update`, `roomAt`, `resetBarrier`, `removeBarrier`, `setShadowQuality`, `setAtmosphere`, `updateMenuCamera`, and `dispose`.
+There is no shared level abstraction in the current source. `Game` directly owns one `Mansion` (`src/world/Mansion.ts`) and calls `build`, `update`, `roomAt`, `resetBarrier`, `removeBarrier`, `setShadowQuality`, and `setAtmosphere`. `Mansion` exposes the static colliders, `WorldQuery`, nav grid, player/seeker spawns, waypoints, merged meshes, and dynamic root. The hunter spawn is currently owned by `Game`, not the mansion. Footstep surface lookup is also duplicated inside the player and hunter controllers, so it must move behind the level contract when a second map is added.
 
-- `Game` owns one `Level` at a time. Selecting a level card on the menu fades to black, disposes the current level, builds the new one, rebinds `PlayerController`/`Seeker` via `setWorld`, swaps the PMREM environment, and fades back in.
-- `LevelMeta` carries all per-level copy and behaviour: name, kicker, tagline, map label, seeker name/title/yaw, play/quit labels, tips, win/lose quotes, outdoor flag, and `surfaceAt(x,z)` for footsteps.
-- `Mansion` shares the Poly Haven `Materials`; `SakuraVale` builds and owns `NatureMaterials` and disposes them with the level.
-- The vale's prep rope spans the full glen width (x ±20.6) so the player cannot walk around it. It is removed when the hunt starts.
+Future map concepts for this browser demo are undecided. Before adding any second browser map, introduce a small shared level contract instead of copying `Mansion`: meta/copy, colliders/query/nav, spawn points, waypoints, surface lookup, hiding plans, build/update, barrier controls, shadow/atmosphere controls, room/zone lookup, and disposal/rebuild behaviour.
 
 ## Hunter mode
 
@@ -154,15 +142,14 @@ Use `setPhotoCamera` with `setUIVisible(false)` for clean room screenshots. Use 
 `GraphicsSettings` lives in `src/core/Renderer.ts` and contains `quality`, `shadows`, `ssao`, `bloom`, `antialias`, `grain`, `atmosphere`, `renderScale`, and `geometry`. Presets are `low`, `balanced`, `medium`, `high`; changing any individual control sets `quality` to `custom`. **The default is `balanced` + `geometry: low`.**
 
 - `Renderer.applyGraphics(settings)` sets the pixel scale, shadow-map enable, and rebuilds the composer with only the enabled effects.
-- `Level.setShadowQuality(level)` toggles the level's shadow casters and map sizes. Mansion: moon + chandelier spot (1024 low, 2048 high; spot only on high). Vale: sun (1024 low, 2048 high).
-- `Level.setAtmosphere(on)` toggles level atmosphere. Mansion: dust and light shafts. Vale: fireflies, waterfall mist, and sun shafts.
-- `geometry` is a build-time setting: `Props.setDetailLevel()` is called by `Mansion.build()`, and `SakuraVale` uses the same flag for grass/canopy/bamboo counts. Changing it in the UI saves the setting and reloads the page. Low detail reduces mansion segments and decorative counts, and thins the vale's grass/canopy/bamboo. Colliders, nav, and gameplay are unchanged.
-- The vale uses a custom sky dome, a PMREM generated from a gradient sky scene, an unlit shader pond with depth/fresnel/sun glints, instanced wind-swept grass and flowers, instanced falling petals, and a dedicated outdoor HUD shade (`body.level-outdoor`).
+- `Mansion.setShadowQuality(level)` toggles the mansion shadow casters and map sizes: moon + chandelier spot (1024 low, 2048 high; spot only on high).
+- `Mansion.setAtmosphere(on)` toggles dust and light shafts.
+- `geometry` is a build-time setting: `Props.setDetailLevel()` is called by `Mansion.build()`. Changing it in the UI saves the setting and reloads the page. Low detail reduces furniture segments and decorative counts. Colliders, nav, and gameplay are unchanged.
 - The menu settings panel and pause settings modal share the same controls; both are wired through `UIHandlers.onGraphics`.
 
 ## Character rig
 
-The hider, the Curator, and the Warden share one `createRig()` in `src/player/Character.ts`. The body is a **single `SkinnedMesh`** (~1.6k triangles, 1.52 m tall) built procedurally from lofted tubes — torso/hips/neck, arms with mitten hands, legs, feet — plus one sphere head. Rings are skinned analytically along each limb, so elbows, knees, shoulders and hips bend without a gap. `BodyBuilder` records index ranges per body part and `createRig` turns them into geometry groups, so the Curator/Warden still gets four materials (porcelain, coat, trousers, boots) from one mesh.
+The hider and the Curator share one `createRig()` in `src/player/Character.ts`. The body is a **single `SkinnedMesh`** (~1.6k triangles, 1.52 m tall) built procedurally from lofted tubes — torso/hips/neck, arms with mitten hands, legs, feet — plus one sphere head. Rings are skinned analytically along each limb, so elbows, knees, shoulders and hips bend without a gap. `BodyBuilder` records index ranges per body part and `createRig` turns them into geometry groups, so the Curator still gets four materials (porcelain, coat, trousers, boots) from one mesh.
 
 - Paint tiles live in `PARTS` (`PaintSystem.ts`): `head`, `torso`, `armL/R`, `handL/R`, `legL/R`, `footL/R`. Each tile covers one continuous surface, so paint never breaks at an elbow or knee. `partFromUV()` recovers the part from the hit UV because there is only one mesh.
 - `pxPerM` per tile makes a brush size in centimetres paint the same physical size on every part.
@@ -197,8 +184,4 @@ The hider, the Curator, and the Warden share one `createRig()` in `src/player/Ch
 - Pose heights live in `POSE_DEFS`; `poseHeight()` is the single source of truth. Do not re-hardcode the height table in `PlayerController` — a stale copy lets the player stand inside furniture after a proportion change.
 - A click that goes down and up between two frames never produces a `leftDown` edge. Latch drags on `leftPressed` and detect the release with `!leftDown && dragMode !== 'none'`, or the latch sticks and painting stops working after a fast click.
 - Hide the paint drips and the brush ring while the eyedropper re-renders, or a droplet under the cursor can be sampled instead of the wall.
-- A `DirectionalLight`/`SpotLight` shadow camera keeps its old projection after you change `left/right/top/bottom/near/far`. Call `shadow.camera.updateProjectionMatrix()` after setting bounds, or the outdoor shadows are limited to the default 10 m box and the meadow looks unlit.
-- The vale's water is a shader, not a `MeshStandardMaterial`: it needs a dark deep colour, a restrained fresnel/sky mix, and a shore band. A bright `uShallow` plus a strong broad specular reads as pale plastic, not water.
-- Cherry canopy blobs must stay small (0.5–1.0 m) and numerous; a single large icosahedron close to the camera reads as a flat pink polygon. Use detail 2 for playable-tree blobs and detail 1 for cliff-top trees.
-- The outdoor HUD needs its own dark gradients and text shadows. Cream text on sunlit grass is unreadable.
-- Level switching is in-place: dispose the old level's merged meshes, lights, particles, materials and textures, then rebuild. `debug.level` must be a getter, not a captured object, or it points at the previous level after a switch.
+- A `DirectionalLight`/`SpotLight` shadow camera keeps its old projection after you change `left/right/top/bottom/near/far`. Call `shadow.camera.updateProjectionMatrix()` after setting bounds.

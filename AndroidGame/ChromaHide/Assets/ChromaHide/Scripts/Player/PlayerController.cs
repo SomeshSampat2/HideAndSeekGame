@@ -13,8 +13,8 @@ namespace ChromaHide
         public Vector3 Position = new Vector3(0f, 0f, -3.2f);
         public Vector3 Velocity;
         public float Yaw;
-        public float Pitch = 0.18f;
-        public float CameraDistance = 2.8f;
+        public float Pitch = 0f;
+        public float CameraDistance = 3.0f;
         public bool PaintMode;
         public bool Eyedropper;
         public float Speed;
@@ -28,6 +28,7 @@ namespace ChromaHide
 
         private readonly WorldQuery query;
         private readonly List<BoxCollider3D> colliders;
+        private readonly Func<float, float, string> surfaceLookup;
         private readonly BakedBody baked = new BakedBody();
         private bool bakedValid;
         private float bakeTimer;
@@ -55,13 +56,14 @@ namespace ChromaHide
         private readonly GameObject ring;
         private readonly LineRenderer ringLine;
 
-        public PlayerController(Camera camera, Character character, TouchInput input, WorldQuery query, List<BoxCollider3D> colliders)
+        public PlayerController(Camera camera, Character character, TouchInput input, WorldQuery query, List<BoxCollider3D> colliders, Func<float, float, string> surfaceLookup)
         {
             Camera = camera;
             Character = character;
             Input = input;
             this.query = query;
             this.colliders = colliders;
+            this.surfaceLookup = surfaceLookup;
 
             ring = new GameObject("Brush Ring");
             ringLine = ring.AddComponent<LineRenderer>();
@@ -93,7 +95,7 @@ namespace ChromaHide
         {
             currentCam = Vector3.zero;
             smoothPivot = Vector3.zero;
-            CameraDistance = 2.8f;
+            CameraDistance = 3.0f;
             shake = 0f;
             Velocity = Vector3.zero;
         }
@@ -172,7 +174,7 @@ namespace ChromaHide
             dragMode = 0;
             Yaw = paintYaw;
             Pitch = paintPitch;
-            CameraDistance = 2.8f;
+            CameraDistance = 3.0f;
         }
 
         public void AddShake(float amount)
@@ -264,7 +266,7 @@ namespace ChromaHide
 
         private string SurfaceAt(float x, float z)
         {
-            return Surfaces.At(x, z);
+            return surfaceLookup != null ? surfaceLookup(x, z) : "wood";
         }
 
         private void UpdatePaintMode(float dt)

@@ -145,10 +145,10 @@ namespace ChromaHide.EditorTools
             SerializedProperty settings = ssaoObject.FindProperty("m_Settings");
             if (settings != null)
             {
-                SetFloat(settings, "Intensity", 1.45f);
-                SetFloat(settings, "DirectLightingStrength", 0.42f);
-                SetFloat(settings, "Radius", 0.22f);
-                SetFloat(settings, "Falloff", 30f);
+                SetFloat(settings, "Intensity", 0.58f);
+                SetFloat(settings, "DirectLightingStrength", 0.12f);
+                SetFloat(settings, "Radius", 0.16f);
+                SetFloat(settings, "Falloff", 4f);
                 SetInt(settings, "Samples", 0);
                 SetInt(settings, "BlurQuality", 0);
                 SetInt(settings, "NormalSamples", 2);
@@ -335,6 +335,7 @@ namespace ChromaHide.EditorTools
                 importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 importer.sRGBTexture = !normal;
                 importer.mipmapEnabled = true;
+                importer.wrapMode = TextureWrapMode.Repeat;
                 importer.filterMode = FilterMode.Trilinear;
                 importer.anisoLevel = 4;
                 importer.maxTextureSize = path.Contains("/portrait_") ? 512 : 1024;
@@ -348,6 +349,7 @@ namespace ChromaHide.EditorTools
                 if (generated && (path.EndsWith("soft_circle.png") || path.EndsWith("shaft.png") || path.EndsWith("flame.png")))
                 {
                     importer.alphaIsTransparency = true;
+                    importer.wrapMode = TextureWrapMode.Clamp;
                     importer.textureCompression = TextureImporterCompression.Uncompressed;
                     android.overridden = false;
                     importer.SetPlatformTextureSettings(android);

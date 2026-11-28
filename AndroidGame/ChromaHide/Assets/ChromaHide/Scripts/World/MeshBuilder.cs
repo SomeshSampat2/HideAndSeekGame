@@ -463,6 +463,7 @@ namespace ChromaHide
 
         public void Sphere(Vector3 center, float radius, int segments, int rings, Color color)
         {
+            int baseIndex = Vertices.Count;
             for (int r = 0; r <= rings; r++)
             {
                 float v = r / (float)rings;
@@ -482,7 +483,7 @@ namespace ChromaHide
             {
                 for (int s = 0; s < segments; s++)
                 {
-                    int a = r * cols + s;
+                    int a = baseIndex + r * cols + s;
                     int b = a + 1;
                     int c = a + cols + 1;
                     int d = a + cols;
@@ -505,6 +506,7 @@ namespace ChromaHide
 
         public void Ellipsoid(Vector3 center, Vector3 radii, int segments, int rings, Color color)
         {
+            int baseIndex = Vertices.Count;
             for (int r = 0; r <= rings; r++)
             {
                 float v = r / (float)rings;
@@ -526,7 +528,7 @@ namespace ChromaHide
             {
                 for (int s = 0; s < segments; s++)
                 {
-                    int a = r * cols + s;
+                    int a = baseIndex + r * cols + s;
                     int b = a + 1;
                     int c = a + cols + 1;
                     int d = a + cols;
@@ -622,6 +624,7 @@ namespace ChromaHide
             mesh.SetColors(Colors);
             mesh.SetTriangles(Triangles, 0, true);
             mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
             return mesh;
         }
     }

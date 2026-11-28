@@ -17,6 +17,7 @@ namespace ChromaHide
         public Action OnRetry;
         public Action OnMenu;
         public Action<PlayerRole> OnRole;
+        public Action<LevelId> OnMap;
         public Action<QualityLevel> OnQuality;
         public Action<float> OnVolume;
         public Action<float> OnSensitivity;
@@ -42,6 +43,7 @@ namespace ChromaHide
         public TouchInput Touch;
         public GameState State = GameState.Boot;
         public PlayerRole Role = PlayerRole.Hider;
+        public LevelId Level = LevelId.Mansion;
 
         private Canvas canvas;
         private RectTransform content;
@@ -116,6 +118,7 @@ namespace ChromaHide
             if (howToScreen != null) howToScreen.SetActive(false);
             if (settingsScreen != null) settingsScreen.SetActive(false);
             if (poseWheelScreen != null) poseWheelScreen.SetActive(false);
+            UpdateRoleControls();
         }
 
         public void SetRole(PlayerRole role)
@@ -123,6 +126,14 @@ namespace ChromaHide
             Role = role;
             UpdateRoleButtons();
             UpdateRoleControls();
+        }
+
+        public void SetLevel(LevelId level)
+        {
+            Level = LevelCatalog.Sanitize((int)level);
+            SetMapName(LevelCatalog.Get(Level).Name);
+            UpdateMapButtons();
+            UpdateRoleButtons();
         }
 
         public void ShowHowTo()

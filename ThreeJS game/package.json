@@ -11,8 +11,7 @@
     "typecheck": "tsc --noEmit",
     "verify": "node scripts/verify.mjs",
     "verify:gameplay": "node scripts/gameplay-test.mjs",
-    "verify:hunter": "node scripts/hunter-verify.mjs",
-    "verify:vale": "node scripts/vale-verify.mjs"
+    "verify:hunter": "node scripts/hunter-verify.mjs"
   },
   "dependencies": {
     "postprocessing": "6.39.6",

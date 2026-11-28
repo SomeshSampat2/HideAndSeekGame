@@ -4,10 +4,13 @@ A single-player paint-and-hide stealth game for Android, built in Unity 6 with a
 mansion, character rig, paint studio and AI. This is the Unity port of the Three.js demo in
 `../ThreeJS game`.
 
-You are a blank white figure in the Grand Mansion. Sample the room with the eyedropper, paint your
-body to match the wall, fold yourself into a silhouette that does not belong, and hold still while
-the Curator searches with a lantern and a rifle. Or turn the house around: play the Curator, find
-three painted hiders, and clear the mansion with a six-round rifle.
+You are a blank white figure in a hostile little world. Sample the room with the eyedropper, paint
+your body to match the wall, fold yourself into a silhouette that does not belong, and hold still
+while the seeker searches with a lantern and a rifle. Or turn the hunt around: play the seeker,
+find three painted hiders, and clear the map with a six-round rifle.
+
+The Android game currently includes two procedural environments: the candlelit Grand Mansion and
+the cluttered Toymaker's Workshop.
 
 ![The Grand Mansion](Docs/menu.png)
 
@@ -97,8 +100,8 @@ The APK is written to `ChromaHide/Builds/ChromaHide.apk`.
   and survive the Curator. The paint studio stays open when the hunt begins, so a late brush stroke is
   a real risk: the world keeps moving while you paint. The HUD **BLEND** gauge estimates how well the
   paint matches the surface behind you from your own camera; the Curator judges you from his eyes.
-- **Hunter** — 20 s preparation, 150 s hunt. Three hiders scatter into the library, dining room and
-  parlor, sample the walls and floor, paint themselves, and curl up. Find all three with six rounds.
+- **Hunter** — 20 s preparation, 150 s hunt. Three hiders scatter through the active map, sample
+  nearby surfaces, paint themselves, and curl up. Find all three with six rounds.
 
 ## Visual language
 
@@ -122,7 +125,9 @@ Assets/ChromaHide/Scripts/
     AudioEngine.cs          procedural waltz, drone, footsteps, rifle, stingers
     Shaders.cs              build-safe shader lookup (URP proxies)
   World/
+    LevelDefinition.cs        level metadata, catalog and the shared ILevelWorld contract
     Mansion.cs              six-room floor plan, walls, openings, props, lights, dust
+    ToymakerWorkshop.cs     open attic workshop, toy zones, workbenches, rope barrier, lights
     Props.cs                procedural furniture library
     MeshBuilder.cs          boxes, cylinders, spheres, cones, tori, lofts, shared transforms
     Builder.cs              material batches, static meshes, AABB colliders
@@ -172,15 +177,12 @@ The desktop smoke build supports `-autocapture`, which writes screenshots to `/t
 exercises menu → prep → paint → hunt → caught → results → hunter prep → hunter shot. Logs include
 `[ChromaHide]` markers for setup steps, AI state and hider paint colours.
 
-The APK builds, installs and launches on the Pixel 8 API 37 arm64 emulator, but that emulator only
-exposes OpenGL ES 3.0 and its Vulkan translation does not satisfy Unity 6.3's renderer, so the game
-cannot render there. Full gameplay is verified in the desktop player; on-device rendering needs a
-physical GLES 3.2/Vulkan phone. See `ANDROID-VERIFICATION.md` for the exact status and the device
-checklist.
+The APK builds, installs and renders on the Pixel 8 API 37 arm64 emulator when the emulator is
+started with SwiftShader/Vulkan using the command above. The menu, map switching and active gameplay
+have been smoke-tested there; full fast-iteration capture remains easier in the desktop player.
 
 ## Known limitations
 
-- One map (the Grand Mansion). Sakura Vale is not ported yet.
 - Single-player only; no multiplayer, wall-sticking, glow paint or character creator.
 - Hider auto-paint samples the wall behind the spot, the wainscot and the floor; it does not perform
   a full visibility solve.
@@ -194,5 +196,5 @@ checklist.
 - Lato and Cinzel (SIL Open Font License), Luckiest Guy (Apache License 2.0) and Bebas Neue
   (SIL Open Font License) from Google Fonts.
 - Everything else is generated in code: damask, checker marble, rugs, portraits, normals, furniture,
-  the character, the mansion and the audio.
+  the character, both maps and the audio.
 - Inspired by the paint-and-hide genre, especially MECCHA CHAMELEON by lemorion_1224.

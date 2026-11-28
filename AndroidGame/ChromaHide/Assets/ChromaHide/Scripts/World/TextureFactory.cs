@@ -582,6 +582,24 @@ namespace ChromaHide
             return c;
         }
 
+
+        public static PixelCanvas DaySky(int width = 512, int height = 512)
+        {
+            PixelCanvas c = new PixelCanvas(width, height, new Color(0.56f, 0.78f, 0.98f));
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float v = y / (float)(height - 1);
+                Color col = Color.Lerp(new Color(0.38f, 0.65f, 0.96f), new Color(0.82f, 0.93f, 1f), v);
+                float cloud = Mathf.PerlinNoise(x * 0.018f + 13f, y * 0.028f + 7f);
+                cloud = Mathf.SmoothStep(0.46f, 0.78f, cloud);
+                float wisp = Mathf.PerlinNoise(x * 0.045f + 4f, y * 0.018f + 19f) * 0.22f;
+                col = Color.Lerp(col, Color.white, Mathf.Clamp01(cloud * 0.72f + wisp * v));
+                c.Set(x, y, col);
+            }
+            return c;
+        }
+
         public static PixelCanvas NightSky(int width = 512, int height = 512)
         {
             PixelCanvas c = new PixelCanvas(width, height, new Color(0.02f, 0.03f, 0.06f));
@@ -688,6 +706,7 @@ namespace ChromaHide
             BrushedMetalNormal().SavePng(Path.Combine(folder, "brushed_normal.png"));
             SoftCircle(64).SavePng(Path.Combine(folder, "soft_circle.png"));
             NightSky().SavePng(Path.Combine(folder, "night_sky.png"));
+            DaySky().SavePng(Path.Combine(folder, "day_sky.png"));
             MirrorSheen().SavePng(Path.Combine(folder, "mirror_sheen.png"));
             Flame().SavePng(Path.Combine(folder, "flame.png"));
         }

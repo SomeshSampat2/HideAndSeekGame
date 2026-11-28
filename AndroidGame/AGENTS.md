@@ -79,8 +79,11 @@ The screenshot harness writes to `/tmp/chroma-shots`; audio samples to `/tmp/chr
 
 ## Current scope
 
-One map, two roles, full round loop, paint studio, pose wheel, seeker AI, three auto-painting hiders,
-procedural audio, mobile UI, settings and results. See `README.md` for details.
+Two selectable maps (the Grand Mansion and Toymaker's Workshop), two roles, full round loop,
+paint studio, pose wheel, seeker AI, three auto-painting hiders, procedural audio, mobile UI,
+settings and results. Map selection is menu-driven and reloads the generated scene with the chosen
+level id. Shared level data goes through `ILevelWorld`/`LevelCatalog`; do not hardcode spawns,
+waypoints, hider plans, footstep surfaces or zone labels in `GameManager`. See `README.md` for details.
 
 The paint studio is available to the hider in both preparation and hunt: the studio does not close
 when the doors open, and the hunt clock keeps running while the player paints. Poses stay prep-only.

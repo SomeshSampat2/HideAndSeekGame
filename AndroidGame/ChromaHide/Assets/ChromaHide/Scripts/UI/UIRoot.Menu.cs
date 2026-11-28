@@ -19,6 +19,8 @@ namespace ChromaHide
 
         private RoleCardRefs roleHiderCard;
         private RoleCardRefs roleHunterCard;
+        private RoleCardRefs mapMansionCard;
+        private RoleCardRefs mapToymakerCard;
         private Text playLabel;
 
         private void BuildMenu()
@@ -77,30 +79,11 @@ namespace ChromaHide
             roleHunterCard = BuildRoleCard(column, "role hunter", "02", "HUNTER", "Track  ·  aim  ·  fire", PlayerRole.Hunter, UITheme.Crimson);
             UITheme.Place(roleHunterCard.Fill.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(410f, -542f), new Vector2(390f, 118f));
 
-            // map card
-            Image card = UITheme.NewImage("map card", column, UITheme.PanelSprite, UITheme.PanelDeep);
-            card.type = Image.Type.Sliced;
-            UITheme.Place(card.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -682f), new Vector2(800f, 104f));
-            UITheme.AddShadow(card, new Color(0f, 0.01f, 0.025f, 0.55f), new Vector2(0f, -10f));
-            Image cardEdge = UITheme.NewImage("edge", card.transform, UITheme.PanelSprite, UITheme.Edge);
-            UITheme.Stretch(cardEdge.rectTransform, -1f, -1f, -1f, -1f);
-            cardEdge.type = Image.Type.Sliced;
-            cardEdge.fillCenter = false;
-            cardEdge.transform.SetAsFirstSibling();
+            mapMansionCard = BuildMapCard(column, "map mansion", LevelCatalog.Mansion, UITheme.Violet);
+            UITheme.Place(mapMansionCard.Fill.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -682f), new Vector2(390f, 104f));
 
-            Image diamond = UITheme.NewImage("diamond", card.transform, UITheme.DiamondSprite, UITheme.Emerald);
-            UITheme.Place(diamond.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -24f), new Vector2(10f, 10f));
-
-            Text mapTag = UITheme.NewText("map tag", card.transform, "THE GRAND MANSION", 40, UITheme.Cream, UITheme.Display, TextAnchor.UpperLeft);
-            UITheme.Place(mapTag.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(48f, -10f), new Vector2(600f, 50f));
-
-            Text mapSub = UITheme.NewText("map sub", card.transform, "Six rooms  ·  one Curator  ·  90 seconds to prepare  ·  120 to survive", 15,
-                UITheme.Muted, UITheme.Body, TextAnchor.UpperLeft);
-            UITheme.Place(mapSub.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(50f, -62f), new Vector2(600f, 24f));
-
-            Image mapPill = UITheme.NewPill("map pill", card.transform, "MAP 01", 11,
-                new Color(UITheme.Violet.r, UITheme.Violet.g, UITheme.Violet.b, 0.9f), UITheme.Ink, Color.clear);
-            UITheme.Place(mapPill.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -20f), new Vector2(104f, 30f));
+            mapToymakerCard = BuildMapCard(column, "map toymaker", LevelCatalog.Toymaker, UITheme.Alert);
+            UITheme.Place(mapToymakerCard.Fill.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(410f, -682f), new Vector2(390f, 104f));
 
             Button play = UITheme.NewButton("play", column, "ENTER THE MANSION", 42, new Vector2(800f, 96f),
                 UITheme.Primary, UITheme.Ink, UITheme.PrimaryBright, false, UITheme.Logo);
@@ -128,6 +111,7 @@ namespace ChromaHide
             UITheme.Place(footer.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(2f, 32f), new Vector2(700f, 22f));
 
             BuildFieldNotes();
+            UpdateMapButtons();
             UpdateRoleButtons();
         }
 
@@ -153,7 +137,7 @@ namespace ChromaHide
             {
                 "Sample the wall behind you, not the floor under your feet.",
                 "Colour is half the disguise. The silhouette is the other half.",
-                "The Curator judges you from his eyes. A perfect match can still fail in the light."
+                "The seeker judges you from eye height. A perfect colour can still fail in the light."
             };
             Color[] noteColors = { UITheme.Primary, UITheme.Emerald, UITheme.Magenta };
             for (int i = 0; i < tips.Length; i++)
@@ -215,13 +199,80 @@ namespace ChromaHide
             return card;
         }
 
+        private RoleCardRefs BuildMapCard(Transform parent, string name, LevelDefinition level, Color accent)
+        {
+            RectTransform rect = UITheme.NewRect(name, parent);
+            Image fill = rect.gameObject.AddComponent<Image>();
+            fill.sprite = UITheme.ButtonSprite;
+            fill.type = Image.Type.Sliced;
+            fill.color = UITheme.PanelDeep;
+            fill.raycastTarget = true;
+
+            Button button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = fill;
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.05f, 1.05f, 1.05f, 1f);
+            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
+            colors.selectedColor = Color.white;
+            colors.fadeDuration = 0.08f;
+            button.colors = colors;
+            button.onClick.AddListener(() => OnMap?.Invoke(level.Id));
+
+            Shadow shadow = fill.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = UITheme.Deep(accent);
+            shadow.effectDistance = new Vector2(0f, -7f);
+            shadow.useGraphicAlpha = true;
+
+            Image accentBar = UITheme.NewImage("accent", rect, UITheme.LineSprite, accent);
+            UITheme.Place(accentBar.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5f, -22f));
+
+            RoleCardRefs card = new RoleCardRefs
+            {
+                Fill = fill,
+                Accent = accentBar,
+                Shadow = shadow,
+                AccentColor = accent,
+                Kicker = UITheme.NewText("kicker", rect, level.MapNumber, 11, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft),
+                Title = UITheme.NewText("title", rect, level.MenuTitle, 24, UITheme.Cream, UITheme.Display, TextAnchor.UpperLeft),
+                Sub = UITheme.NewText("sub", rect, level.MenuSubtitle, 12, UITheme.Muted, UITheme.Body, TextAnchor.UpperLeft),
+                Index = UITheme.NewText("index", rect, level.Id == LevelId.Mansion ? "01" : "02", 22, new Color(accent.r, accent.g, accent.b, 0.72f), UITheme.Display, TextAnchor.UpperRight)
+            };
+            card.Title.horizontalOverflow = HorizontalWrapMode.Overflow;
+            card.Sub.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            UITheme.Place(card.Kicker.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -12f), new Vector2(120f, 18f));
+            UITheme.Place(card.Title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(21f, -30f), new Vector2(326f, 34f));
+            UITheme.Place(card.Sub.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(23f, -68f), new Vector2(335f, 30f));
+            UITheme.Place(card.Index.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -10f), new Vector2(58f, 28f));
+            return card;
+        }
+
         private void UpdateRoleButtons()
         {
             if (roleHiderCard == null) return;
             ApplyRoleCard(roleHiderCard, Role == PlayerRole.Hider);
             ApplyRoleCard(roleHunterCard, Role == PlayerRole.Hunter);
+            LevelDefinition level = LevelCatalog.Get(Level);
             if (playLabel != null)
-                playLabel.text = Role == PlayerRole.Hider ? "ENTER THE MANSION" : "BEGIN THE HUNT";
+                playLabel.text = Role == PlayerRole.Hider ? level.PlayHider : level.PlayHunter;
+        }
+
+        private void UpdateMapButtons()
+        {
+            if (mapMansionCard == null) return;
+            ApplyMapCard(mapMansionCard, Level == LevelId.Mansion);
+            ApplyMapCard(mapToymakerCard, Level == LevelId.Toymaker);
+        }
+
+        private void ApplyMapCard(RoleCardRefs card, bool selected)
+        {
+            card.Fill.color = selected ? card.AccentColor : UITheme.PanelDeep;
+            card.Accent.color = selected ? new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.82f) : new Color(card.AccentColor.r, card.AccentColor.g, card.AccentColor.b, 0.65f);
+            card.Kicker.color = selected ? new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.62f) : UITheme.Muted;
+            card.Title.color = selected ? UITheme.Ink : UITheme.Cream;
+            card.Sub.color = selected ? new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.72f) : new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.9f);
+            card.Index.color = selected ? new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.45f) : new Color(card.AccentColor.r, card.AccentColor.g, card.AccentColor.b, 0.85f);
         }
 
         private void ApplyRoleCard(RoleCardRefs card, bool selected)

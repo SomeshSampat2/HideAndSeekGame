@@ -7,16 +7,16 @@ namespace ChromaHide
     {
         private static readonly Dictionary<Material, Color> BaseColors = new Dictionary<Material, Color>();
 
-        public Material WoodDark, WoodPanel, WoodWalnut, WoodOak, WoodFloor, WoodBlack;
+        public Material WoodDark, WoodPanel, WoodWalnut, WoodOak, WoodOakLight, WoodToyFloor, WoodPlywood, WoodFloor, WoodBlack;
         public Material Brass, Gold, Iron, Silver, ChandelierGold;
         public Material MarbleCream, MarbleDark, MarbleChecker, MarbleInlay, MarbleGreen;
         public Material WallpaperGreen, WallpaperBlue, WallpaperRed;
-        public Material PlasterCream, PlasterWarm, CeilingCream;
+        public Material PlasterCream, PlasterWarm, CeilingCream, PlasterToy, ToyPaintSage;
         public Material VelvetRed, VelvetGreen, VelvetBlue, VelvetCream;
         public Material LeatherBrown, LeatherGreen;
         public Material RugRed, RugGreen, RugBlue;
         public Material CeramicWhite, CeramicBlue;
-        public Material Glass, WindowGlass, Mirror, Paper, WhiteStatue, BlackFabric, Sheer, NightSky;
+        public Material Glass, WindowGlass, Mirror, Paper, WhiteStatue, BlackFabric, Sheer, NightSky, DaySky;
         public Material Flame, FlameOuter, FlameInner, FlameCore, FlameCoreInner, FlameShell, Ember, Candle, LanternGlow, MuzzleGlow;
         public Material BookRed, BookGreen, BookBlue, BookGold, BookBrown, BookCream, BookNavy, BookOchre;
         public Material[] Paintings;
@@ -26,6 +26,8 @@ namespace ChromaHide
         public Material Dust;
         public Material Shaft;
         public Material VertexColored;
+        public Material ToyModel;
+        public Material TrainModel;
 
         public readonly List<Material> All = new List<Material>();
         public Texture2D WeaveNormal;
@@ -52,6 +54,14 @@ namespace ChromaHide
             Texture2D oakN = Load("oak_wood_planks/nor");
             Texture2D parquet = Load("herringbone_parquet/diff");
             Texture2D parquetN = Load("herringbone_parquet/nor");
+            Texture2D toyFloor = Load("wood_floor/diff");
+            Texture2D toyFloorN = Load("wood_floor/nor");
+            Texture2D plywood = Load("plywood/diff");
+            Texture2D plywoodN = Load("plywood/nor");
+            Texture2D toyPlaster = Load("painted_plaster_wall/diff");
+            Texture2D toyPlasterN = Load("painted_plaster_wall/nor");
+            Texture2D toyAtlas = Resources.Load<Texture2D>("Models/KenneyToyCar/Textures/colormap");
+            Texture2D trainAtlas = Resources.Load<Texture2D>("Models/KenneyTrain/Textures/colormap");
             Texture2D marble = Load("marble_01/diff");
             Texture2D marbleN = Load("marble_01/nor");
             Texture2D marbleTiles = Load("marble_tiles/diff");
@@ -69,6 +79,7 @@ namespace ChromaHide
             Texture2D checker = LoadGenerated("checker", () => TextureFactory.CheckerMarble().ToTexture("checker", true));
             Texture2D inlay = LoadGenerated("marble_inlay", () => TextureFactory.MarbleInlay().ToTexture("marble_inlay", false));
             Texture2D night = LoadGenerated("night_sky", () => TextureFactory.NightSky().ToTexture("night_sky", false));
+            Texture2D day = LoadGenerated("day_sky", () => TextureFactory.DaySky().ToTexture("day_sky", false));
             Texture2D mirrorTex = LoadGenerated("mirror_sheen", () => TextureFactory.MirrorSheen().ToTexture("mirror_sheen", false));
             Texture2D flameTex = LoadGenerated("flame", () => TextureFactory.Flame().ToTexture("flame", false));
             Texture2D rugRedTex = LoadGenerated("rug_red", () => TextureFactory.Rug(MathX.Hex("#8c2636"), MathX.Hex("#1d3f68"), MathX.Hex("#e5b95e"), MathX.Hex("#f2dfb8"), 4).ToTexture("rug_red", false));
@@ -85,6 +96,11 @@ namespace ChromaHide
             WoodPanel = Lit("paneled wood", panel, panelN, MathX.Hex("#a97855"), 0.52f, 0f, MathX.Hex("#573525"), 1f);
             WoodWalnut = Lit("walnut", walnut, walnutN, MathX.Hex("#c08a5f"), 0.48f, 0f, MathX.Hex("#74462c"), 1f);
             WoodOak = Lit("oak floor", oak, oakN, MathX.Hex("#c99f70"), 0.52f, 0f, MathX.Hex("#93683e"), 1f);
+            WoodOakLight = Lit("sunlit pine floor", null, null, MathX.Hex("#f6dfae"), 0.28f, 0f, MathX.Hex("#d8b77e"), 0f);
+            WoodOakLight.EnableKeyword("_EMISSION");
+            WoodOakLight.SetColor("_EmissionColor", new Color(0.14f, 0.1f, 0.045f));
+            WoodToyFloor = Lit("toy workshop oak floor", toyFloor, null, Color.white, 0.14f, 0f, MathX.Hex("#d3b283"), 0f);
+            WoodPlywood = Lit("toy workshop plywood", plywood, plywoodN, MathX.Hex("#f4ddb8"), 0.38f, 0f, MathX.Hex("#c59662"), 0.48f);
             WoodFloor = Lit("parquet", parquet, parquetN, MathX.Hex("#bd8658"), 0.42f, 0f, MathX.Hex("#805532"), 1f);
             WoodBlack = Lit("ebony", null, brushed, MathX.Hex("#12100e"), 0.82f, 0.1f, MathX.Hex("#0c0b0a"), 0.35f);
             SetOcclusion(WoodDark, "dark_wood/ao", 0.78f);
@@ -92,6 +108,8 @@ namespace ChromaHide
             SetOcclusion(WoodWalnut, "american_walnut_veneer/ao", 0.76f);
             SetOcclusion(WoodOak, "oak_wood_planks/ao", 0.76f);
             SetOcclusion(WoodFloor, "herringbone_parquet/ao", 0.8f);
+            SetOcclusion(WoodToyFloor, "wood_floor/ao", 0.5f);
+            SetOcclusion(WoodPlywood, "plywood/ao", 0.52f);
 
             Brass = Lit("brass", metal, metalN, MathX.Hex("#b08a3e"), 0.72f, 1f, MathX.Hex("#8a6a2c"), 0.8f);
             Gold = Lit("gold", null, brushed, MathX.Hex("#d8b25a"), 0.78f, 1f, MathX.Hex("#c9a24a"), 0.4f);
@@ -116,7 +134,12 @@ namespace ChromaHide
 
             PlasterCream = Lit("plaster", null, WeaveNormal, MathX.Hex("#e2d5b8"), 0.2f, 0f, MathX.Hex("#d8cbae"), 0.3f);
             PlasterWarm = Lit("warm plaster", null, WeaveNormal, MathX.Hex("#dabd94"), 0.24f, 0f, MathX.Hex("#d0b48a"), 0.3f);
-            CeilingCream = Lit("ceiling", null, WeaveNormal, MathX.Hex("#eadfc8"), 0.18f, 0f, MathX.Hex("#e0d5be"), 0.25f);
+            CeilingCream = Lit("ceiling", null, null, MathX.Hex("#fff8ea"), 0.02f, 0f, MathX.Hex("#f3ead8"), 0f);
+            PlasterToy = Lit("toyroom painted plaster", toyPlaster, toyPlasterN, MathX.Hex("#fff1d6"), 0.18f, 0f, MathX.Hex("#ead9ba"), 0.48f);
+            SetOcclusion(PlasterToy, "painted_plaster_wall/ao", 0.54f);
+            ToyPaintSage = Lit("toyroom sage paint", fabric, WeaveNormal, MathX.Hex("#9fc8b5"), 0.16f, 0f, MathX.Hex("#8fb8a5"), 0.35f);
+            ToyModel = Lit("kenney toy color atlas", toyAtlas, null, Color.white, 0.48f, 0f, Color.white, 0f);
+            TrainModel = Lit("kenney train color atlas", trainAtlas, null, Color.white, 0.42f, 0f, Color.white, 0f);
 
             VelvetRed = Lit("red velvet", velour, velourN, new Color(0.85f, 0.78f, 0.78f), 0.15f, 0f, MathX.Hex("#7a1f26"), 0.45f);
             VelvetGreen = Lit("green velvet", fabric, WeaveNormal, MathX.Hex("#347a50"), 0.15f, 0f, MathX.Hex("#2a5a3c"), 0.45f);
@@ -150,6 +173,9 @@ namespace ChromaHide
             NightSky = Unlit("night sky", Color.white);
             NightSky.SetTexture("_BaseMap", night);
             NightSky.SetTexture("_MainTex", night);
+            DaySky = Unlit("day sky", Color.white);
+            DaySky.SetTexture("_BaseMap", day);
+            DaySky.SetTexture("_MainTex", day);
 
             Flame = Unlit("flame", new Color(1f, 0.66f, 0.32f) * 3.2f);
             FlameOuter = UnlitTransparent("flame outer", new Color(2.8f, 0.72f, 0.05f, 0.92f), flameTex);
@@ -217,11 +243,11 @@ namespace ChromaHide
 
             All.AddRange(new[]
             {
-                WoodDark, WoodPanel, WoodWalnut, WoodOak, WoodFloor, WoodBlack, Brass, Gold, Iron, Silver, ChandelierGold,
+                WoodDark, WoodPanel, WoodWalnut, WoodOak, WoodOakLight, WoodToyFloor, WoodPlywood, WoodFloor, WoodBlack, Brass, Gold, Iron, Silver, ChandelierGold,
                 MarbleCream, MarbleDark, MarbleChecker, MarbleInlay, MarbleGreen, WallpaperGreen, WallpaperBlue, WallpaperRed,
-                PlasterCream, PlasterWarm, CeilingCream, VelvetRed, VelvetGreen, VelvetBlue, VelvetCream,
+                PlasterCream, PlasterWarm, CeilingCream, PlasterToy, ToyPaintSage, VelvetRed, VelvetGreen, VelvetBlue, VelvetCream,
                 LeatherBrown, LeatherGreen, RugRed, RugGreen, RugBlue, CeramicWhite, CeramicBlue, Glass, WindowGlass, Mirror,
-                Paper, WhiteStatue, BlackFabric, Sheer, NightSky, Flame, Ember, Candle, LanternGlow, MuzzleGlow, Dust, Shaft
+                Paper, WhiteStatue, BlackFabric, Sheer, NightSky, DaySky, ToyModel, TrainModel, Flame, Ember, Candle, LanternGlow, MuzzleGlow, Dust, Shaft
             });
             All.AddRange(new[] { BookRed, BookGreen, BookBlue, BookGold, BookBrown, BookCream, BookNavy, BookOchre });
             All.AddRange(Paintings);
