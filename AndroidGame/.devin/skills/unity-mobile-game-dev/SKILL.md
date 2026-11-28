@@ -8,6 +8,26 @@ description: Build and debug real-time games in this Unity 6 project. Covers URP
 Use this skill whenever you touch rendering, scene construction, characters, painting, AI or the
 Android build.
 
+## Official Unity workflow skills
+
+This project also carries a curated copy of Unity's workflow skills. Use them with this file, not
+instead of it: this file wins for Chroma Hide-specific architecture and constraints.
+
+- Editor/project automation: `unity-cli`, `unity-pipeline`, `unity-package-management`,
+  `generate-editor-search-query`, `project-auditor-fixes`.
+- Gameplay and polish: `craft-game-floors`, `create-ui`, `fix-3d-physics-collisions`,
+  `initialize-ai-navigation`.
+- Rendering, audio and performance: `urp-postprocessing`,
+  `validate-urp-render-graph-renderer-feature`, `shader-graph-create-custom-node`,
+  `optimize-text-mesh-pro`, `optimize-audio`, `route-audio-to-mixer-groups`.
+- Future live, multiplayer and mobile services: `build-multiplayer-game`, `build-live-game`,
+  `setup-vivox-voice-chat`, `instrument-game-telemetry`, `localize-unity-project`,
+  `implement-in-app-purchases`, `levelplay-unity-integration`, `manage-cloud-build`.
+
+Do not install packages, deploy cloud resources, add monetization, add multiplayer, or run other
+editor-mutating workflows merely because a skill exists; use those skills only when the user asks
+for that kind of work.
+
 ## Stack
 
 | Piece | Version / choice |

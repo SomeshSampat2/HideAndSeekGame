@@ -1,0 +1,5 @@
+repository: https://github.com/Unity-Technologies/skills
+commit: 3e285ba9f31edd296d1da992d5d7cf1aa2f3ab7b
+installed_skills: 23
+selection: curated for the existing Unity 6 Android URP game; 2D, sprite, XR, CAD, WebGL, new-project, built-in-pipeline migration, and Graph Toolkit skills were not installed
+license: .devin/licenses/UNITY_SKILLS_LICENSE.md
