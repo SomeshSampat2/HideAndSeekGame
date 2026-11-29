@@ -85,9 +85,9 @@ namespace ChromaHide
             mapToymakerCard = BuildMapCard(column, "map toymaker", LevelCatalog.Toymaker, UITheme.Alert);
             UITheme.Place(mapToymakerCard.Fill.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(410f, -682f), new Vector2(390f, 104f));
 
-            Button play = UITheme.NewButton("play", column, "ENTER THE MANSION", 42, new Vector2(800f, 96f),
+            Button play = UITheme.NewButton("play", column, "ENTER THE MANSION", 34, new Vector2(520f, 96f),
                 UITheme.Primary, UITheme.Ink, UITheme.PrimaryBright, false, UITheme.Logo);
-            UITheme.Place(play.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -802f), new Vector2(800f, 96f));
+            UITheme.Place(play.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -802f), new Vector2(520f, 96f));
             play.onClick.AddListener(() => OnPlay?.Invoke());
             playLabel = play.GetComponentInChildren<Text>();
             UITheme.AddShadow(play.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.45f), new Vector2(0f, -6f));
@@ -96,24 +96,24 @@ namespace ChromaHide
             UITheme.Stretch(shine.rectTransform);
             shine.transform.SetSiblingIndex(1);
 
-            Button howTo = UITheme.NewButton("how to", column, "HOW TO PLAY", 16, new Vector2(240f, 58f),
-                UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(howTo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -918f), new Vector2(240f, 58f));
-            howTo.onClick.AddListener(ShowHowTo);
-
-            Button settings = UITheme.NewButton("settings", column, "SETTINGS", 16, new Vector2(240f, 58f),
-                UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(settings.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(255f, -918f), new Vector2(240f, 58f));
-            settings.onClick.AddListener(ShowSettings);
-
-            Button multiplayer = UITheme.NewButton("multiplayer", column, "WITH FRIENDS", 16, new Vector2(270f, 58f),
-                UITheme.ButtonGhost, UITheme.Magenta, Color.clear);
-            UITheme.Place(multiplayer.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(510f, -918f), new Vector2(270f, 58f));
+            Button multiplayer = UITheme.NewButton("multiplayer", column, "WITH FRIENDS", 22, new Vector2(260f, 96f),
+                UITheme.Magenta, UITheme.Ink, Color.clear, false, UITheme.Logo);
+            UITheme.Place(multiplayer.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(540f, -802f), new Vector2(260f, 96f));
             multiplayer.onClick.AddListener(() =>
             {
                 mpMenuLevel = (int)Level;
                 ShowMultiplayerHome();
             });
+
+            Button howTo = UITheme.NewButton("how to", column, "HOW TO PLAY", 16, new Vector2(390f, 58f),
+                UITheme.ButtonGhost, UITheme.Cream, Color.clear);
+            UITheme.Place(howTo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -918f), new Vector2(390f, 58f));
+            howTo.onClick.AddListener(ShowHowTo);
+
+            Button settings = UITheme.NewButton("settings", column, "SETTINGS", 16, new Vector2(390f, 58f),
+                UITheme.ButtonGhost, UITheme.Cream, Color.clear);
+            UITheme.Place(settings.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(410f, -918f), new Vector2(390f, 58f));
+            settings.onClick.AddListener(ShowSettings);
 
             Text footer = UITheme.NewText("footer", column, "v0.9   ·   SINGLE PLAYER   ·   NO SECOND CHANCES", 12,
                 new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.6f), UITheme.Body, TextAnchor.LowerLeft);
@@ -161,6 +161,36 @@ namespace ChromaHide
             }
         }
 
+        private void BuildRoleGlyph(RectTransform parent, PlayerRole role, Color accent)
+        {
+            Image backing = UITheme.NewImage("glyph backing", parent, UITheme.CircleSprite, new Color(accent.r, accent.g, accent.b, 0.13f));
+            UITheme.Place(backing.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-56f, -30f), new Vector2(54f, 54f));
+            Image rim = UITheme.NewImage("glyph rim", backing.transform, UITheme.RingSprite, new Color(accent.r, accent.g, accent.b, 0.48f));
+            UITheme.Stretch(rim.rectTransform, -1f, -1f, -1f, -1f);
+            if (role == PlayerRole.Hider)
+            {
+                Image drop = UITheme.NewImage("paint drop", backing.transform, UITheme.CircleSprite, new Color(accent.r, accent.g, accent.b, 0.9f));
+                UITheme.Place(drop.rectTransform, new Vector2(0.5f, 0.43f), new Vector2(0.5f, 0.43f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
+                Image tip = UITheme.NewImage("paint tip", backing.transform, UITheme.DiamondSprite, new Color(accent.r, accent.g, accent.b, 0.9f));
+                UITheme.Place(tip.rectTransform, new Vector2(0.5f, 0.78f), new Vector2(0.5f, 0.78f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(17f, 17f));
+                Image shine = UITheme.NewImage("paint shine", backing.transform, UITheme.CircleSprite, new Color(1f, 1f, 1f, 0.48f));
+                UITheme.Place(shine.rectTransform, new Vector2(0.41f, 0.51f), new Vector2(0.41f, 0.51f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7f, 7f));
+            }
+            else
+            {
+                Image ring = UITheme.NewImage("scope ring", backing.transform, UITheme.RingSprite, new Color(accent.r, accent.g, accent.b, 0.92f));
+                UITheme.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(29f, 29f));
+                for (int i = 0; i < 4; i++)
+                {
+                    Image tick = UITheme.NewImage("scope tick", backing.transform, UITheme.LineSprite, new Color(accent.r, accent.g, accent.b, 0.82f));
+                    Vector2 center = i == 0 ? new Vector2(0f, 15f) : i == 1 ? new Vector2(0f, -15f) : i == 2 ? new Vector2(15f, 0f) : new Vector2(-15f, 0f);
+                    UITheme.Place(tick.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), center, i < 2 ? new Vector2(2f, 9f) : new Vector2(9f, 2f));
+                }
+                Image core = UITheme.NewImage("scope core", backing.transform, UITheme.CircleSprite, new Color(1f, 1f, 1f, 0.72f));
+                UITheme.Place(core.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(5f, 5f));
+            }
+        }
+
         private RoleCardRefs BuildRoleCard(Transform parent, string name, string index, string title, string sub, PlayerRole role, Color accent)
         {
             RectTransform rect = UITheme.NewRect(name, parent);
@@ -188,6 +218,7 @@ namespace ChromaHide
 
             Image accentBar = UITheme.NewImage("accent", rect, UITheme.LineSprite, accent);
             UITheme.Place(accentBar.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5f, -26f));
+            BuildRoleGlyph(rect, role, accent);
 
             RoleCardRefs card = new RoleCardRefs
             {
@@ -274,9 +305,16 @@ namespace ChromaHide
             ApplyMapCard(mapToymakerCard, Level == LevelId.Toymaker);
         }
 
+        private Color SelectedAccent(Color accent)
+        {
+            Color c = Color.Lerp(accent, UITheme.PanelLight, 0.14f);
+            c.a = 1f;
+            return c;
+        }
+
         private void ApplyMapCard(RoleCardRefs card, bool selected)
         {
-            card.Fill.color = selected ? card.AccentColor : UITheme.PanelDeep;
+            card.Fill.color = selected ? SelectedAccent(card.AccentColor) : UITheme.PanelDeep;
             card.Accent.color = selected ? new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.82f) : new Color(card.AccentColor.r, card.AccentColor.g, card.AccentColor.b, 0.65f);
             card.Kicker.color = selected ? new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.62f) : UITheme.Muted;
             card.Title.color = selected ? UITheme.Ink : UITheme.Cream;
@@ -286,7 +324,7 @@ namespace ChromaHide
 
         private void ApplyRoleCard(RoleCardRefs card, bool selected)
         {
-            card.Fill.color = selected ? card.AccentColor : UITheme.PanelLight;
+            card.Fill.color = selected ? SelectedAccent(card.AccentColor) : UITheme.PanelLight;
             card.Shadow.effectColor = UITheme.Deep(card.AccentColor);
             card.Accent.color = selected ? new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.8f) : new Color(card.AccentColor.r, card.AccentColor.g, card.AccentColor.b, 0.65f);
             card.Kicker.color = selected ? new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.6f) : UITheme.Muted;

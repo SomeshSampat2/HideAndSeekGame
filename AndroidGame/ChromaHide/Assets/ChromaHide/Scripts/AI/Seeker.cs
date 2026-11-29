@@ -108,22 +108,29 @@ namespace ChromaHide
             MakeTransparent(glass, 0.25f);
             Material glow = Unlit(MathX.Hex("#ffb45c") * 3.4f);
             Shader paintShader = Shader.Find("ChromaHide/CharacterPaint");
-            Material cloth;
-            if (paintShader != null)
+            System.Func<string, string, Material> playerSurface = (name, hex) =>
             {
-                cloth = new Material(paintShader) { name = "hunter cloth" };
-                cloth.SetColor("_BaseColor", MathX.Hex(GameConfig.CharacterBaseHex));
-                cloth.SetFloat("_Shade", 0.42f);
-                cloth.SetFloat("_Rim", 0.025f);
-            }
-            else
-            {
-                cloth = Lit(lit, "hunter cloth", MathX.Hex(GameConfig.CharacterBaseHex), 0.45f, 0f, library.WeaveNormal);
-            }
+                if (paintShader != null)
+                {
+                    Material mat = new Material(paintShader) { name = name };
+                    mat.SetColor("_BaseColor", MathX.Hex(hex));
+                    mat.SetFloat("_Shade", 0.36f);
+                    mat.SetFloat("_Rim", 0.045f);
+                    mat.SetColor("_ShadowTint", MathX.Hex("#536383"));
+                    mat.SetColor("_LightTint", MathX.Hex("#FFE7C8"));
+                    mat.SetColor("_RimColor", MathX.Hex("#FF7E8E"));
+                    return mat;
+                }
+                return Lit(lit, name, MathX.Hex(hex), 0.45f, 0f, library.WeaveNormal);
+            };
+            Material playerSkin = playerSurface("hunter porcelain", "#D8CEC0");
+            Material playerCoat = playerSurface("hunter burgundy coat", "#3A1620");
+            Material playerTrousers = playerSurface("hunter trousers", "#151A24");
+            Material playerBoots = playerSurface("hunter boots", "#090B10");
             Material flower = Lit(lit, "carnation", MathX.Hex("#8c1f24"), 0.35f, 0f, null);
 
             curatorMaterials = new[] { porcelain, coat, trousers, boots };
-            playerMaterials = new[] { cloth, cloth, cloth, cloth };
+            playerMaterials = new[] { playerSkin, playerCoat, playerTrousers, playerBoots };
 
             Rig = new CharacterRig(curatorMaterials, 0.88f, 1024, PartMaterial);
             Animator = new PoseAnimator(Rig);
@@ -132,6 +139,11 @@ namespace ChromaHide
             Root.transform.SetParent(parent, false);
             armL = Rig.Bone(4);
             armR = Rig.Bone(5);
+
+            Material faceInk = Lit(lit, "curator face ink", MathX.Hex("#111018"), 0.32f, 0f, null);
+            Primitive(Rig.HeadPivot, PrimitiveType.Sphere, "eye L", new Vector3(-0.056f, 0.13f, 0.158f), new Vector3(0.022f, 0.032f, 0.008f), faceInk, Quaternion.identity);
+            Primitive(Rig.HeadPivot, PrimitiveType.Sphere, "eye R", new Vector3(0.056f, 0.13f, 0.158f), new Vector3(0.022f, 0.032f, 0.008f), faceInk, Quaternion.identity);
+            Primitive(Rig.HeadPivot, PrimitiveType.Cube, "mouth", new Vector3(0f, 0.066f, 0.151f), new Vector3(0.05f, 0.007f, 0.006f), faceInk, Quaternion.identity);
 
             // top hat
             GameObject hat = new GameObject("Top Hat");

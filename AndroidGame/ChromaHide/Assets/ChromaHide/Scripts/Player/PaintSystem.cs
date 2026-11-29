@@ -88,8 +88,11 @@ namespace ChromaHide
             Material = new Material(shader) { name = "hider paint" };
             Material.SetColor("_BaseColor", Color.white);
             Material.SetTexture("_BaseMap", ColorTexture);
-            Material.SetFloat("_Shade", 0.42f);
-            Material.SetFloat("_Rim", 0.025f);
+            Material.SetFloat("_Shade", 0.34f);
+            Material.SetFloat("_Rim", 0.055f);
+            Material.SetColor("_ShadowTint", MathX.Hex("#5F7196"));
+            Material.SetColor("_LightTint", MathX.Hex("#FFF0D2"));
+            Material.SetColor("_RimColor", MathX.Hex("#74D8FF"));
             // The lofted body has a hard UV seam down the spine; a tangent-space normal
             // map flips there and draws a dark stripe. Keep the paint surface smooth.
             Material.SetFloat("_BumpScale", 0f);

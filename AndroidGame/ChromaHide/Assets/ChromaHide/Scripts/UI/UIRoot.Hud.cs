@@ -168,16 +168,34 @@ namespace ChromaHide
             hudCrosshair.SetActive(false);
 
             // objective
-            hudObjective = UITheme.NewText("objective", hudScreen.transform, "", 17, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.72f), UITheme.Body);
-            UITheme.Place(hudObjective.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(1100f, 30f));
+            Image objectiveChip = UITheme.NewImage("objective chip", hudScreen.transform, UITheme.PanelSoftSprite, new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.58f));
+            UITheme.Place(objectiveChip.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(930f, 46f));
+            objectiveChip.raycastTarget = false;
+            Image objectiveAccent = UITheme.NewImage("objective accent", objectiveChip.transform, UITheme.LineSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.36f));
+            UITheme.Place(objectiveAccent.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(3f, -18f));
+            hudObjective = UITheme.NewText("objective", objectiveChip.transform, "", 17, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.86f), UITheme.Body);
+            UITheme.Place(hudObjective.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-34f, 0f));
+            hudObjective.raycastTarget = false;
 
             // joystick
-            hudJoystick = UITheme.NewImage("joystick", hudScreen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.05f)).gameObject;
+            hudJoystick = UITheme.NewImage("joystick", hudScreen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.045f)).gameObject;
             hudJoystickRect = hudJoystick.GetComponent<RectTransform>();
             UITheme.Place(hudJoystickRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(190f, 190f), new Vector2(210f, 210f));
-            Image knob = UITheme.NewImage("knob", hudJoystick.transform, UITheme.SoftCircleSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.16f));
+            Image joystickRing = UITheme.NewImage("outer ring", hudJoystick.transform, UITheme.RingSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.32f));
+            UITheme.Stretch(joystickRing.rectTransform, 5f, 5f, 5f, 5f);
+            for (int i = 0; i < 4; i++)
+            {
+                Image tick = UITheme.NewImage("direction tick " + i, hudJoystick.transform, UITheme.CircleSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.24f));
+                Vector2 dir = i == 0 ? new Vector2(0f, 72f) : i == 1 ? new Vector2(0f, -72f) : i == 2 ? new Vector2(72f, 0f) : new Vector2(-72f, 0f);
+                UITheme.Place(tick.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dir, new Vector2(7f, 7f));
+            }
+            Image knobShadow = UITheme.NewImage("knob shadow", hudJoystick.transform, UITheme.SoftCircleSprite, new Color(0f, 0f, 0f, 0.24f));
+            UITheme.Place(knobShadow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -4f), new Vector2(78f, 78f));
+            Image knob = UITheme.NewImage("knob", hudJoystick.transform, UITheme.SoftCircleSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.18f));
             hudJoystickKnob = knob.rectTransform;
             UITheme.Place(hudJoystickKnob, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(70f, 70f));
+            Image knobRing = UITheme.NewImage("knob ring", knob.transform, UITheme.RingSprite, new Color(UITheme.PrimaryBright.r, UITheme.PrimaryBright.g, UITheme.PrimaryBright.b, 0.34f));
+            UITheme.Stretch(knobRing.rectTransform, -1f, -1f, -1f, -1f);
 
             // hider controls
             hudHiderControls = UITheme.NewImage("hider controls", hudScreen.transform, null, Color.clear).gameObject;
@@ -206,16 +224,31 @@ namespace ChromaHide
 
             Button fire = UITheme.NewButton("fire", hudHunterControls.transform, "FIRE", 22, new Vector2(126f, 126f), new Color(0.42f, 0.12f, 0.11f, 0.92f), UITheme.Cream, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.55f));
             UITheme.Place(fire.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-64f, 64f), new Vector2(126f, 126f));
+            Image fireImage = fire.GetComponent<Image>();
+            fireImage.sprite = UITheme.CircleSprite;
+            fireImage.type = Image.Type.Simple;
+            Image fireRing = UITheme.NewImage("ring", fire.transform, UITheme.RingSprite, new Color(1f, 0.62f, 0.52f, 0.45f));
+            UITheme.Stretch(fireRing.rectTransform, -3f, -3f, -3f, -3f);
             fire.onClick.AddListener(() => OnFire?.Invoke());
 
             Button aim = UITheme.NewButton("aim", hudHunterControls.transform, "AIM", 17, new Vector2(96f, 96f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
             UITheme.Place(aim.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-214f, 78f), new Vector2(96f, 96f));
+            Image aimImage = aim.GetComponent<Image>();
+            aimImage.sprite = UITheme.CircleSprite;
+            aimImage.type = Image.Type.Simple;
+            Image aimRing = UITheme.NewImage("ring", aim.transform, UITheme.RingSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.38f));
+            UITheme.Stretch(aimRing.rectTransform, -3f, -3f, -3f, -3f);
             aim.onClick.AddListener(() => OnAim?.Invoke(!aimHeld));
             aimButton = aim;
             aimLabel = aim.GetComponentInChildren<Text>();
 
             Button reload = UITheme.NewButton("reload", hudHunterControls.transform, "RELOAD", 15, new Vector2(96f, 96f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
             UITheme.Place(reload.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-64f, 206f), new Vector2(96f, 96f));
+            Image reloadImage = reload.GetComponent<Image>();
+            reloadImage.sprite = UITheme.CircleSprite;
+            reloadImage.type = Image.Type.Simple;
+            Image reloadRing = UITheme.NewImage("ring", reload.transform, UITheme.RingSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.28f));
+            UITheme.Stretch(reloadRing.rectTransform, -3f, -3f, -3f, -3f);
             reload.onClick.AddListener(() => OnReload?.Invoke());
             hudReloadButton = reload.gameObject;
 
@@ -230,8 +263,9 @@ namespace ChromaHide
             UITheme.Place(hudAmmoText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -6f), new Vector2(100f, 32f));
             for (int i = 0; i < 6; i++)
             {
-                ammoPips[i] = UITheme.NewImage("pip" + i, hudAmmoPanel.transform, UITheme.PanelSoftSprite, UITheme.Primary);
+                ammoPips[i] = UITheme.NewImage("pip" + i, hudAmmoPanel.transform, UITheme.SliderTrackSprite, UITheme.Primary);
                 UITheme.Place(ammoPips[i].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f + i * 33f, 14f), new Vector2(26f, 10f));
+                ammoPips[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f);
             }
             hudHidersText = UITheme.NewText("hiders", hudAmmoPanel.transform, "3 HIDERS REMAIN", 12, UITheme.Muted, UITheme.BodyBold, TextAnchor.LowerLeft);
             UITheme.Place(hudHidersText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(18f, 30f), new Vector2(180f, 18f));

@@ -119,7 +119,16 @@ namespace ChromaHide
 
         private void Start()
         {
+            if (HasArg("-bootcapture")) StartCoroutine(BootCaptureRoutine());
             StartCoroutine(SetupRoutine());
+        }
+
+        private IEnumerator BootCaptureRoutine()
+        {
+            yield return new WaitForSecondsRealtime(0.8f);
+            ScreenCapture.CaptureScreenshot("/tmp/chroma-loading-boot.png");
+            yield return new WaitForSecondsRealtime(0.8f);
+            Application.Quit();
         }
 
         private IEnumerator SetupRoutine()
@@ -388,9 +397,9 @@ namespace ChromaHide
             grain.response.Override(0.8f);
 
             colorAdjustments = profile.Add<ColorAdjustments>(true);
-            colorAdjustments.postExposure.Override(brightWorkshop ? 0.48f : 0.08f);
-            colorAdjustments.contrast.Override(brightWorkshop ? 7f : 18f);
-            colorAdjustments.saturation.Override(brightWorkshop ? 8f : 12f);
+            colorAdjustments.postExposure.Override(brightWorkshop ? 0.28f : 0.08f);
+            colorAdjustments.contrast.Override(brightWorkshop ? 13f : 18f);
+            colorAdjustments.saturation.Override(brightWorkshop ? 4f : 12f);
 
             whiteBalance = profile.Add<WhiteBalance>(true);
             whiteBalance.temperature.Override(brightWorkshop ? -4f : 3f);
@@ -768,16 +777,26 @@ namespace ChromaHide
 
         private void UpdateMenu(float dt)
         {
-            menuAngle += dt * 0.055f;
+            menuAngle += dt * 0.22f;
             Vector3 center = Level == LevelId.Toymaker ? new Vector3(0f, 1.35f, -0.8f) : new Vector3(0f, 1.5f, -4.0f);
             float radius = Level == LevelId.Toymaker ? 6.4f : 5.4f;
-            Vector3 pos = center + new Vector3(Mathf.Sin(menuAngle) * radius, 1.0f, Mathf.Cos(menuAngle) * radius);
+            float orbit = Mathf.Sin(menuAngle) * 0.42f;
+            Vector3 pos = center + new Vector3(Mathf.Sin(orbit) * radius, 1.0f, Mathf.Cos(orbit) * radius);
             cam.transform.position = MathX.Damp(cam.transform.position, pos, 6f, dt);
             cam.transform.rotation = Quaternion.LookRotation(center - cam.transform.position);
             cam.fieldOfView = MathX.Damp(cam.fieldOfView, 50f, 4f, dt);
             playerCharacter.Update(dt, 0f, Time.time);
-            playerCharacter.Root.transform.position = world.GetPlayerSpawn();
-            playerCharacter.Root.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            Vector3 viewForward = center - cam.transform.position;
+            viewForward.y = 0f;
+            if (viewForward.sqrMagnitude < 0.001f) viewForward = Vector3.forward;
+            viewForward.Normalize();
+            Vector3 screenRight = Vector3.Cross(viewForward, Vector3.up).normalized;
+            Vector3 hero = center - viewForward * 1.35f + screenRight * (Level == LevelId.Toymaker ? 1.75f : 1.9f);
+            hero.y = 0f;
+            playerCharacter.Root.transform.position = hero;
+            Vector3 look = cam.transform.position - hero;
+            float yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
+            playerCharacter.Root.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             if (seeker != null) seeker.UpdateVisualOnly(dt, 0f);
             audio.SetHeartbeat(0f);
         }

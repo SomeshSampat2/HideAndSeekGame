@@ -32,6 +32,15 @@ namespace ChromaHide
             UITheme.Stretch(rect);
             Image bg = screen.AddComponent<Image>();
             bg.color = new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.96f);
+            Image vignette = UITheme.NewImage("cinema vignette", screen.transform, UITheme.VignetteSprite, new Color(1f, 1f, 1f, 0.72f));
+            UITheme.Stretch(vignette.rectTransform);
+            Image cyanGlow = UITheme.NewImage("cyan glow", screen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.13f));
+            UITheme.Place(cyanGlow.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(180f, -80f), new Vector2(720f, 720f));
+            Image magentaGlow = UITheme.NewImage("magenta glow", screen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Magenta.r, UITheme.Magenta.g, UITheme.Magenta.b, 0.1f));
+            UITheme.Place(magentaGlow.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-160f, 80f), new Vector2(760f, 760f));
+            cyanGlow.raycastTarget = false;
+            magentaGlow.raycastTarget = false;
+            vignette.raycastTarget = false;
             return screen;
         }
 
@@ -40,6 +49,12 @@ namespace ChromaHide
             Image panel = UITheme.NewPanel("panel", screen.transform, UITheme.Panel);
             RectTransform rect = panel.rectTransform;
             UITheme.Place(rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w, h));
+            Image topRule = UITheme.NewImage("top accent", rect, UITheme.LineSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.55f));
+            UITheme.Place(topRule.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(-72f, 2f));
+            Image magentaRule = UITheme.NewImage("magenta accent", rect, UITheme.LineSprite, new Color(UITheme.Magenta.r, UITheme.Magenta.g, UITheme.Magenta.b, 0.42f));
+            UITheme.Place(magentaRule.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(36f, -3f), new Vector2(-72f, 2f));
+            topRule.raycastTarget = false;
+            magentaRule.raycastTarget = false;
             return rect;
         }
 
@@ -239,8 +254,14 @@ namespace ChromaHide
             mpLobbyScreen = MpScreen("MP Lobby");
             RectTransform lobby = MpPanel(mpLobbyScreen, 840f, 960f);
             MpText(lobby, "title", "LOBBY", 42, UITheme.Cream, UITheme.Logo, 0f, 24f, 840f, 52f);
-            mpLobbyCode = MpText(lobby, "code", "", 32, UITheme.Primary, UITheme.Display, 0f, 76f, 840f, 40f);
-            mpLobbyMap = MpText(lobby, "map", "", 18, UITheme.Muted, UITheme.Body, 30f, 116f, 780f, 28f);
+            Image codePill = UITheme.NewImage("code pill", lobby, UITheme.PanelSoftSprite, new Color(UITheme.PrimaryDeep.r, UITheme.PrimaryDeep.g, UITheme.PrimaryDeep.b, 0.62f));
+            MpPlace(codePill.rectTransform, 250f, 74f, 340f, 50f);
+            Image codeRing = UITheme.NewImage("code rim", codePill.transform, UITheme.PanelSoftSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.28f));
+            UITheme.Stretch(codeRing.rectTransform, -1.5f, -1.5f, -1.5f, -1.5f);
+            codeRing.type = Image.Type.Sliced;
+            codeRing.fillCenter = false;
+            mpLobbyCode = MpText(lobby, "code", "", 32, UITheme.PrimaryBright, UITheme.Display, 0f, 76f, 840f, 40f);
+            mpLobbyMap = MpText(lobby, "map", "", 18, UITheme.Muted, UITheme.Body, 30f, 126f, 780f, 28f);
             RectTransform listRoot = UITheme.NewRect("players", lobby);
             MpPlace(listRoot, 60f, 158f, 720f, 372f);
             mpPlayerListContent = listRoot;
@@ -402,6 +423,12 @@ namespace ChromaHide
                 int rowIndex = mpPlayerRows.Count;
                 Button row = UITheme.NewButton("player " + rowIndex, mpPlayerListContent, "", 17, new Vector2(720f, 54f), UITheme.ButtonGhost, UITheme.Cream, Color.clear, false);
                 MpPlace(row.GetComponent<RectTransform>(), 0f, rowIndex * 62f, 720f, 54f);
+                Text rowLabel = row.GetComponentInChildren<Text>();
+                rowLabel.alignment = TextAnchor.MiddleLeft;
+                rowLabel.fontSize = 16;
+                UITheme.Stretch(rowLabel.rectTransform, 54f, 18f, 3f, 3f);
+                Image roleDot = UITheme.NewImage("role dot", row.transform, UITheme.CircleSprite, UITheme.Emerald);
+                UITheme.Place(roleDot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(18f, 18f));
                 row.onClick.AddListener(() =>
                 {
                     MultiplayerSessionManager m = MultiplayerSessionManager.Instance;
@@ -423,6 +450,18 @@ namespace ChromaHide
                 string want = p.WantsHunter && !p.IsHunter ? " · wants hunter" : "";
                 label.text = p.Name + host + " — " + role + ready + want + map;
                 label.color = p.IsHunter ? UITheme.Crimson : (p.Level != mgr.HostLevelId ? UITheme.Crimson : UITheme.Cream);
+                Image rowFill = mpPlayerRows[i].GetComponent<Image>();
+                rowFill.color = p.IsHunter
+                    ? new Color(UITheme.Crimson.r, UITheme.Crimson.g, UITheme.Crimson.b, 0.18f)
+                    : p.Ready
+                        ? new Color(UITheme.Emerald.r, UITheme.Emerald.g, UITheme.Emerald.b, 0.14f)
+                        : UITheme.ButtonGhost;
+                Transform dotTransform = mpPlayerRows[i].transform.Find("role dot");
+                if (dotTransform != null)
+                {
+                    Image dot = dotTransform.GetComponent<Image>();
+                    dot.color = p.IsHunter ? UITheme.Crimson : p.Ready ? UITheme.Emerald : UITheme.Muted;
+                }
                 mpPlayerRows[i].GetComponent<Button>().interactable = mgr.IsHost && !p.IsHunter;
             }
         }

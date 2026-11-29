@@ -187,11 +187,29 @@ namespace ChromaHide
         private void BuildLoading()
         {
             loadingScreen = MakeScreen("Loading");
-            Image bg = UITheme.NewImage("bg", loadingScreen.transform, null, UITheme.Ink);
-            UITheme.Stretch(bg.rectTransform);
-            bg.raycastTarget = true;
 
-            Text title = UITheme.NewText("title", loadingScreen.transform, "CHROMA HIDE", 78, UITheme.Primary, UITheme.Logo);
+            GameObject bgGo = new GameObject("painted mansion backdrop", typeof(RectTransform), typeof(RawImage), typeof(CoverTexture));
+            bgGo.transform.SetParent(loadingScreen.transform, false);
+            RawImage bg = bgGo.GetComponent<RawImage>();
+            bgGo.GetComponent<CoverTexture>().cropBias = new Vector2(0.66f, 0.5f);
+            bg.texture = Resources.Load<Texture2D>("UI/loading-mansion");
+            bg.color = Color.white;
+            bg.raycastTarget = true;
+            UITheme.Stretch((RectTransform)bgGo.transform);
+
+            Image shade = UITheme.NewImage("readability shade", loadingScreen.transform, null, new Color(0.004f, 0.008f, 0.022f, 0.30f));
+            UITheme.Stretch(shade.rectTransform);
+            shade.raycastTarget = false;
+
+            Image floorShade = UITheme.NewImage("lower vignette", loadingScreen.transform, UITheme.SoftCircleSprite, new Color(0f, 0f, 0f, 0.24f));
+            UITheme.Place(floorShade.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -160f), new Vector2(1900f, 720f));
+            floorShade.raycastTarget = false;
+
+            Image titleGlow = UITheme.NewImage("title glow", loadingScreen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.12f));
+            UITheme.Place(titleGlow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 52f), new Vector2(900f, 360f));
+            titleGlow.raycastTarget = false;
+
+            Text title = UITheme.NewText("title", loadingScreen.transform, "CHROMA HIDE", 78, UITheme.Cream, UITheme.Logo);
             UITheme.Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 74f), new Vector2(1000f, 110f));
             UITheme.AddShadow(title, new Color(0f, 0f, 0f, 0.5f), new Vector2(0f, -5f));
 
@@ -199,16 +217,20 @@ namespace ChromaHide
             UITheme.Place(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(600f, 40f));
             loadingLabel = sub;
 
-            Image barBg = UITheme.NewImage("bar bg", loadingScreen.transform, UITheme.PanelSoftSprite, UITheme.SliderTrack);
-            UITheme.Place(barBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(420f, 8f));
-            loadingFill = UITheme.NewImage("bar fill", barBg.transform, UITheme.LineSprite, UITheme.Primary);
+            Image barGlow = UITheme.NewImage("bar glow", loadingScreen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.16f));
+            UITheme.Place(barGlow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(560f, 92f));
+            barGlow.raycastTarget = false;
+
+            Image barBg = UITheme.NewImage("bar bg", loadingScreen.transform, UITheme.SliderTrackSprite, new Color(0.035f, 0.07f, 0.12f, 0.88f));
+            UITheme.Place(barBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(460f, 10f));
+            loadingFill = UITheme.NewImage("bar fill", barBg.transform, UITheme.SliderTrackSprite, UITheme.Primary);
             UITheme.Place(loadingFill.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 8f));
             loadingFill.type = Image.Type.Filled;
             loadingFill.fillMethod = Image.FillMethod.Horizontal;
             loadingFill.fillOrigin = 0;
             loadingFill.fillAmount = 0f;
 
-            Text footer = UITheme.NewText("footer", loadingScreen.transform, "A single-player paint-and-hide story", 16, new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.7f), UITheme.Body);
+            Text footer = UITheme.NewText("footer", loadingScreen.transform, "Paint. Hide. Survive.", 16, new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.76f), UITheme.Body);
             UITheme.Place(footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(800f, 30f));
         }
 
@@ -232,6 +254,51 @@ namespace ChromaHide
         {
             if (!built) return;
             UpdateHudLive();
+        }
+    }
+
+    public sealed class CoverTexture : MonoBehaviour
+    {
+        public Vector2 cropBias = new Vector2(0.5f, 0.5f);
+        private RawImage image;
+        private RectTransform rect;
+
+        private void Awake()
+        {
+            image = GetComponent<RawImage>();
+            rect = (RectTransform)transform;
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            Apply();
+        }
+
+        private void LateUpdate()
+        {
+            Apply();
+        }
+
+        private void Apply()
+        {
+            if (image == null || image.texture == null || rect == null) return;
+            float width = rect.rect.width;
+            float height = rect.rect.height;
+            if (width <= 1f || height <= 1f) return;
+            float targetAspect = width / height;
+            float textureAspect = (float)image.texture.width / image.texture.height;
+            Rect uv = new Rect(0f, 0f, 1f, 1f);
+            if (targetAspect > textureAspect)
+            {
+                uv.height = textureAspect / targetAspect;
+                uv.y = (1f - uv.height) * Mathf.Clamp01(cropBias.y);
+            }
+            else
+            {
+                uv.width = targetAspect / textureAspect;
+                uv.x = (1f - uv.width) * Mathf.Clamp01(cropBias.x);
+            }
+            image.uvRect = uv;
         }
     }
 }

@@ -331,6 +331,11 @@ namespace ChromaHide
             for (int i = 0; i < 5; i++)
             {
                 float y = -152f - i * 46f;
+                Image statCard = UITheme.NewImage("stat card" + i, panel.transform, UITheme.PanelSoftSprite, new Color(UITheme.InkSoft.r, UITheme.InkSoft.g, UITheme.InkSoft.b, 0.62f));
+                UITheme.Place(statCard.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(296f, y - 4f), new Vector2(500f, 38f));
+                statCard.raycastTarget = false;
+                Image statAccent = UITheme.NewImage("stat accent" + i, statCard.transform, UITheme.LineSprite, i == 0 ? UITheme.Gold : UITheme.Primary);
+                UITheme.Place(statAccent.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(2f, -12f));
                 resultLabels[i] = UITheme.NewText("label" + i, panel.transform, "", 14, UITheme.Muted, UITheme.BodyBold, TextAnchor.MiddleLeft);
                 UITheme.Place(resultLabels[i].rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(320f, y), new Vector2(300f, 30f));
                 resultValues[i] = UITheme.NewText("value" + i, panel.transform, "", 26, UITheme.Cream, UITheme.Display, TextAnchor.MiddleRight);

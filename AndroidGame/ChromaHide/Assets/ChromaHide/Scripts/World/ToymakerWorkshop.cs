@@ -186,22 +186,24 @@ namespace ChromaHide
 
         private void BuildFloorDetails()
         {
-            PatchworkRug(-7.7f, -5.8f, 4.2f, 3.3f, 101u);
-            PatchworkRug(7.8f, -5.7f, 4.4f, 3.1f, 202u);
-            PatchworkRug(0f, 4.95f, 9.2f, 5.6f, 303u);
-            PatchworkRug(-5.2f, 3.0f, 3.1f, 1.9f, 404u);
-            PatchworkRug(5.25f, 3.0f, 3.1f, 1.9f, 505u);
-            PatchworkRug(0f, -0.8f, 5.8f, 5.6f, 606u);
+            PatchworkRug(-7.7f, -5.8f, 3.8f, 2.8f, 101u);
+            PatchworkRug(7.8f, -5.7f, 3.9f, 2.7f, 202u);
+            PatchworkRug(0f, 5.25f, 7.6f, 4.3f, 303u);
+            PatchworkRug(-5.2f, 3.0f, 2.8f, 1.7f, 404u);
+            PatchworkRug(5.25f, 3.0f, 2.8f, 1.7f, 505u);
+            PatchworkRug(0f, -1.1f, 4.2f, 3.5f, 606u);
 
-            // Paint-splattered cutting paper around the central benches.
-            Box(m.Paper, new Vector3(0f, 0.012f, -0.35f), new Vector3(8.2f, 0.018f, 6.5f), 0.7f);
+            // Paint-splattered cutting paper around the central benches, deliberately
+            // framed by wood so it reads as one large work surface rather than floor noise.
+            Box(m.WoodPlywood, new Vector3(0f, 0.009f, -0.35f), new Vector3(8.7f, 0.014f, 7.0f), 0.7f);
+            Box(m.Paper, new Vector3(0f, 0.018f, -0.35f), new Vector3(8.2f, 0.018f, 6.5f), 0.7f);
             Material[] paint = { m.Balloons[0], m.Balloons[1], m.Balloons[2], m.Balloons[3], m.Balloons[5] };
             Rng rng = new Rng(1729);
-            for (int i = 0; i < 42; i++)
+            for (int i = 0; i < 26; i++)
             {
                 float x = rng.Range(-3.3f, 3.3f);
                 float z = rng.Range(-3.2f, 2.35f);
-                float r = rng.Range(0.025f, 0.085f);
+                float r = rng.Range(0.022f, 0.064f);
                 Cyl(paint[i % paint.Length], new Vector3(x, 0.026f, z), r, r * 0.85f, 0.008f, 10);
             }
         }
@@ -216,8 +218,9 @@ namespace ChromaHide
             float tileD = depth / rows;
             Material[] fabrics =
             {
-                m.Bunting[0], m.Bunting[2], m.Bunting[3], m.Bunting[1],
-                m.VelvetCream, m.BookGold, m.Paper, m.Bunting[4]
+                m.ToyPaintSage, m.VelvetCream, m.BookGold, m.Paper,
+                m.ToyPaintSage, m.VelvetCream, m.Paper, m.BookGold,
+                m.Paper, m.ToyPaintSage, m.VelvetCream, m.Paper
             };
             Rng rng = new Rng(seed);
             for (int row = 0; row < rows; row++)
@@ -799,13 +802,13 @@ namespace ChromaHide
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.00125f;
-            RenderSettings.fogColor = new Color(0.58f, 0.66f, 0.76f);
+            RenderSettings.fogDensity = 0.00165f;
+            RenderSettings.fogColor = new Color(0.52f, 0.61f, 0.73f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.9f, 0.93f, 1f);
-            RenderSettings.ambientEquatorColor = new Color(0.95f, 0.86f, 0.7f);
-            RenderSettings.ambientGroundColor = new Color(0.86f, 0.82f, 0.74f);
-            RenderSettings.ambientIntensity = 1.38f;
+            RenderSettings.ambientSkyColor = new Color(0.76f, 0.84f, 0.97f);
+            RenderSettings.ambientEquatorColor = new Color(0.9f, 0.79f, 0.62f);
+            RenderSettings.ambientGroundColor = new Color(0.48f, 0.39f, 0.31f);
+            RenderSettings.ambientIntensity = 1.1f;
             DynamicGI.UpdateEnvironment();
 
             GameObject moonGo = new GameObject("Workshop Daylight");
@@ -825,7 +828,7 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = new Color(1f, 0.94f, 0.82f);
-            fill.intensity = 1.15f;
+            fill.intensity = 0.68f;
             fill.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.LookRotation((new Vector3(0f, 1.1f, 1.2f) - new Vector3(-2.5f, 5.5f, -9f)).normalized);
 
@@ -834,7 +837,7 @@ namespace ChromaHide
             keySpot = spotGo.AddComponent<Light>();
             keySpot.type = LightType.Spot;
             keySpot.color = new Color(1f, 0.82f, 0.58f);
-            keySpot.intensity = 13f;
+            keySpot.intensity = 17f;
             keySpot.range = 22f;
             keySpot.spotAngle = 112f;
             keySpot.innerSpotAngle = 60f;

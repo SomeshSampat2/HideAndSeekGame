@@ -6,6 +6,9 @@ Shader "ChromaHide/CharacterPaint"
         _BaseColor ("Tint", Color) = (1,1,1,1)
         _Shade ("Shade", Range(0,1)) = 0.55
         _Rim ("Rim", Range(0,1)) = 0.12
+        _ShadowTint ("Shadow Tint", Color) = (0.42,0.52,0.72,1)
+        _LightTint ("Light Tint", Color) = (1.0,0.92,0.78,1)
+        _RimColor ("Rim Color", Color) = (0.45,0.82,1,1)
     }
 
     SubShader
@@ -24,6 +27,7 @@ Shader "ChromaHide/CharacterPaint"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             struct Attributes
@@ -39,6 +43,7 @@ Shader "ChromaHide/CharacterPaint"
                 float3 normalWS : TEXCOORD0;
                 float2 uv : TEXCOORD1;
                 float3 positionWS : TEXCOORD2;
+                float fogFactor : TEXCOORD3;
             };
 
             TEXTURE2D(_BaseMap);
@@ -49,6 +54,9 @@ Shader "ChromaHide/CharacterPaint"
                 float4 _BaseColor;
                 float _Shade;
                 float _Rim;
+                float4 _ShadowTint;
+                float4 _LightTint;
+                float4 _RimColor;
             CBUFFER_END
 
             Varyings vert(Attributes input)
@@ -59,13 +67,27 @@ Shader "ChromaHide/CharacterPaint"
                 output.positionWS = positions.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                output.fogFactor = ComputeFogFactor(positions.positionCS.z);
                 return output;
             }
 
             half4 frag(Varyings input) : SV_Target
             {
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
-                return half4(albedo, 1.0h);
+                float3 normalWS = normalize(input.normalWS);
+                float3 keyDir = normalize(float3(-0.38f, 0.78f, 0.5f));
+                float wrap = saturate(dot(normalWS, keyDir) * 0.5f + 0.5f);
+                float shaped = pow(wrap, 1.35f);
+                float3 tint = lerp(_ShadowTint.rgb, _LightTint.rgb, shaped);
+                float shade = lerp(1.0f - _Shade, 1.08f, shaped);
+                float3 viewDir = normalize(GetWorldSpaceViewDir(input.positionWS));
+                float rim = pow(1.0f - saturate(dot(normalWS, viewDir)), 2.35f) * _Rim;
+                float topLight = saturate(normalWS.y * 0.5f + 0.5f) * 0.08f;
+                half3 color = albedo * tint * shade;
+                color += albedo * topLight;
+                color += _RimColor.rgb * rim;
+                color = MixFog(color, input.fogFactor);
+                return half4(color, 1.0h);
             }
             ENDHLSL
         }

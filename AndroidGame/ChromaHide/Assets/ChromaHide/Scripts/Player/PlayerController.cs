@@ -52,9 +52,11 @@ namespace ChromaHide
         private bool painting;
         private float dripTimer;
         private float dripSound;
+        private float moteTimer;
         private float baseFov = 60f;
         private readonly GameObject ring;
         private readonly LineRenderer ringLine;
+        private readonly ParticleSystem paintMotes;
 
         public PlayerController(Camera camera, Character character, TouchInput input, WorldQuery query, List<BoxCollider3D> colliders, Func<float, float, string> surfaceLookup)
         {
@@ -87,6 +89,36 @@ namespace ChromaHide
                 ringLine.SetPosition(i, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f));
             }
             ring.SetActive(false);
+
+            GameObject motes = new GameObject("Paint Motes");
+            paintMotes = motes.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = paintMotes.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.22f, 0.42f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.12f, 0.34f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.034f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, MathX.Tau);
+            main.gravityModifier = 0.18f;
+            main.maxParticles = 96;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            ParticleSystem.EmissionModule emission = paintMotes.emission;
+            emission.enabled = false;
+            ParticleSystem.ShapeModule shape = paintMotes.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 34f;
+            shape.radius = 0.018f;
+            ParticleSystemRenderer renderer = paintMotes.GetComponent<ParticleSystemRenderer>();
+            renderer.material = new Material(Shaders.Unlit);
+            renderer.material.SetTexture("_BaseMap", CreateDotTexture());
+            renderer.material.SetFloat("_Surface", 1f);
+            renderer.material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            renderer.material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            renderer.material.SetFloat("_ZWrite", 0f);
+            renderer.material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            renderer.material.renderQueue = 3050;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
 
             Character.Root.transform.rotation = Quaternion.Euler(0f, Yaw * Mathf.Rad2Deg, 0f);
         }
@@ -352,12 +384,20 @@ namespace ChromaHide
                     SetPainting(true);
                     lastHitPart = part;
                     dripTimer = 0f;
+                    moteTimer = 0f;
+                    EmitPaintMotes(point, normal, 5);
                 }
                 else
                 {
                     Character.Paint.Stroke(part, lastUV, uv, 1f);
                     dripTimer += dt;
+                    moteTimer += dt;
                     if (dripTimer > 0.045f) dripTimer = 0f;
+                    if (moteTimer > 0.04f)
+                    {
+                        moteTimer = 0f;
+                        EmitPaintMotes(point, normal, 2);
+                    }
                 }
                 lastUV = uv;
                 SpreadAcrossJoints(point, normal, part);
@@ -394,6 +434,35 @@ namespace ChromaHide
                 SetPainting(false);
                 lastHitPart = null;
             }
+        }
+
+        private static Texture2D CreateDotTexture()
+        {
+            const int size = 32;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + 0.5f) / size * 2f - 1f;
+                float dy = (y + 0.5f) / size * 2f - 1f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(1f - d);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a * a));
+            }
+            tex.Apply(false, false);
+            return tex;
+        }
+
+        private void EmitPaintMotes(Vector3 point, Vector3 normal, int count)
+        {
+            if (paintMotes == null) return;
+            paintMotes.transform.position = point + normal * 0.018f;
+            paintMotes.transform.rotation = Quaternion.LookRotation(normal);
+            ParticleSystem.MainModule main = paintMotes.main;
+            Color c = Character.Paint.BrushColor;
+            c.a = 0.78f;
+            main.startColor = new ParticleSystem.MinMaxGradient(c);
+            paintMotes.Emit(count);
         }
 
         private bool TryPaintRay(Vector2 screenPosition, out Vector3 point, out Vector2 uv, out string part)

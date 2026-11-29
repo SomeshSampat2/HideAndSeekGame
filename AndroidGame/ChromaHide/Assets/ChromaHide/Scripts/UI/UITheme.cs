@@ -311,11 +311,26 @@ namespace ChromaHide
             shadow.effectDistance = new Vector2(0f, -7f);
             shadow.useGraphicAlpha = true;
 
+            Image bottomEdge = NewImage("bottom edge", rect, LineSprite, Deep(fill, 0.72f));
+            bottomEdge.rectTransform.anchorMin = new Vector2(0f, 0f);
+            bottomEdge.rectTransform.anchorMax = new Vector2(1f, 0f);
+            bottomEdge.rectTransform.pivot = new Vector2(0.5f, 0f);
+            bottomEdge.rectTransform.anchoredPosition = new Vector2(0f, 3f);
+            bottomEdge.rectTransform.sizeDelta = new Vector2(-14f, 3f);
+
             Image gloss = NewImage("gloss", rect, GradientSprite, new Color(1f, 1f, 1f, 0.09f));
             Stretch(gloss.rectTransform, 2f, 2f, 2f, 2f);
+            Image topGlint = NewImage("top glint", rect, LineSprite, new Color(1f, 1f, 1f, 0.18f));
+            topGlint.rectTransform.anchorMin = new Vector2(0f, 1f);
+            topGlint.rectTransform.anchorMax = new Vector2(1f, 1f);
+            topGlint.rectTransform.pivot = new Vector2(0.5f, 1f);
+            topGlint.rectTransform.anchoredPosition = new Vector2(0f, -3f);
+            topGlint.rectTransform.sizeDelta = new Vector2(-18f, 2f);
 
             Text text = NewText("label", rect, label, fontSize, textColor, font != null ? font : (bold ? BodyBold : Body), labelAnchor);
             Stretch(text.rectTransform, 10f, 10f, 2f, 2f);
+            UIButtonFeel feel = rect.gameObject.AddComponent<UIButtonFeel>();
+            feel.Configure(rect, fill);
             return button;
         }
 
@@ -351,6 +366,8 @@ namespace ChromaHide
 
             Text text = NewText("label", rect, label, fontSize, textColor, font != null ? font : (bold ? BodyBold : Body), labelAnchor);
             Stretch(text.rectTransform, 10f, 10f, 2f, 2f);
+            UIButtonFeel feel = rect.gameObject.AddComponent<UIButtonFeel>();
+            feel.Configure(rect, fill);
             return button;
         }
 
@@ -520,6 +537,52 @@ namespace ChromaHide
                 if (i < text.Length - 1) chars[i * 2 + 1] = '\u2009';
             }
             return new string(chars);
+        }
+    }
+
+    public class UIButtonFeel : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
+    {
+        private RectTransform rect;
+        private Color baseColor;
+        private bool hover;
+        private bool down;
+        private float amount;
+        private float clickPulse;
+
+        public void Configure(RectTransform target, Color color)
+        {
+            rect = target;
+            baseColor = color;
+        }
+
+        public void OnPointerEnter(PointerEventData eventData) { hover = true; }
+        public void OnPointerExit(PointerEventData eventData) { hover = false; down = false; }
+        public void OnPointerDown(PointerEventData eventData) { down = true; clickPulse = 1f; }
+        public void OnPointerUp(PointerEventData eventData) { down = false; }
+
+        private void Update()
+        {
+            if (rect == null) return;
+            float target = down ? 1f : hover ? 0.58f : 0f;
+            amount = Mathf.MoveTowards(amount, target, Time.unscaledDeltaTime * 8.5f);
+            clickPulse = Mathf.MoveTowards(clickPulse, 0f, Time.unscaledDeltaTime * 5.5f);
+            float scale = 1f + amount * 0.018f - (down ? 0.025f : 0f) + Mathf.Sin(clickPulse * Mathf.PI) * 0.018f;
+            rect.localScale = Vector3.one * scale;
+            float tilt = down ? -0.4f : hover ? 0.35f : 0f;
+            rect.localRotation = Quaternion.Euler(0f, 0f, tilt * amount);
+        }
+
+        private void OnDisable()
+        {
+            if (rect != null)
+            {
+                rect.localScale = Vector3.one;
+                rect.localRotation = Quaternion.identity;
+            }
+            hover = false;
+            down = false;
+            amount = 0f;
+            clickPulse = 0f;
         }
     }
 
