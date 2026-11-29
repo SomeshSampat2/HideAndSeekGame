@@ -34,6 +34,7 @@ namespace ChromaHide
 
         public Action<string> OnFootstep;
         public Action<HunterShot> OnShot;
+        public Action OnFireRequest;
         public Action OnReload;
         public Action OnReloaded;
         public Action OnEmpty;
@@ -184,7 +185,11 @@ namespace ChromaHide
             UpdateCamera(dt, false);
             UpdateRifleAimTarget();
 
-            if (CanFire && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile) TryFire(hiders);
+            if (CanFire && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile)
+            {
+                if (OnFireRequest != null) OnFireRequest();
+                else TryFire(hiders);
+            }
         }
 
         public bool TouchAimLock { get; set; }

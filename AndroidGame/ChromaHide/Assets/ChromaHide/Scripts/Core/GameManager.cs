@@ -28,6 +28,39 @@ namespace ChromaHide
         private UIRoot ui;
         private TouchInput touch;
         private AudioEngine audio;
+
+        // ---- Multiplayer wiring ----
+        private MultiplayerGameMode mp;
+        public bool MultiplayerActive => mp != null && mp.Active;
+
+        /// <summary>
+        /// Hands the scene's live objects to the multiplayer orchestrator. Solo state is left
+        /// intact; while the mode is active the solo round simulation is bypassed in Update.
+        /// </summary>
+        public MultiplayerGameMode EnableMultiplayer()
+        {
+            if (mp == null) mp = gameObject.AddComponent<MultiplayerGameMode>();
+            mp.Cam = cam;
+            mp.World = world;
+            mp.Query = query;
+            mp.Materials = materials;
+            mp.WorldRoot = worldRoot;
+            mp.PlayerCharacter = playerCharacter;
+            mp.LocalPlayer = player;
+            mp.SeekerVisual = seeker;
+            mp.LocalHunter = hunter;
+            mp.Ui = ui;
+            mp.Touch = touch;
+            mp.Audio = audio;
+            mp.Active = true;
+            return mp;
+        }
+
+        public void DisableMultiplayer()
+        {
+            if (mp != null) mp.Teardown();
+            if (State != GameState.Menu) ToMenu();
+        }
         private Volume volume;
         private Bloom bloom;
         private Vignette vignette;
@@ -386,6 +419,17 @@ namespace ChromaHide
             probe.RenderProbe();
         }
 
+        private bool LocalIsHunter()
+        {
+            return MultiplayerActive ? mp.IsHunter : Role == PlayerRole.Hunter;
+        }
+
+        private bool HunterControlsActive()
+        {
+            if (MultiplayerActive) return mp.IsHunter && mp.Phase == RoundState.PhaseHunt;
+            return Role == PlayerRole.Hunter && State == GameState.Hunt;
+        }
+
         private void WireUi()
         {
             ui.Touch = touch;
@@ -414,11 +458,21 @@ namespace ChromaHide
             ui.OnRetry = () =>
             {
                 ui.HideModals();
+                if (MultiplayerActive)
+                {
+                    if (MultiplayerSessionManager.Instance != null) MultiplayerSessionManager.Instance.Leave();
+                    return;
+                }
                 StartRound();
             };
             ui.OnMenu = () =>
             {
                 ui.HideModals();
+                if (MultiplayerActive)
+                {
+                    if (MultiplayerSessionManager.Instance != null) MultiplayerSessionManager.Instance.Leave();
+                    return;
+                }
                 ToMenu();
             };
             ui.OnMap = selected =>
@@ -501,17 +555,18 @@ namespace ChromaHide
             ui.OnCrouch = ToggleCrouch;
             ui.OnFire = () =>
             {
-                if (Role != PlayerRole.Hunter || State != GameState.Hunt) return;
-                hunter.FireNow(hiders);
+                if (!HunterControlsActive()) return;
+                if (MultiplayerActive) mp.RequestFire();
+                else hunter.FireNow(hiders);
             };
             ui.OnReload = () =>
             {
-                if (Role != PlayerRole.Hunter || State != GameState.Hunt) return;
-                hunter.Reload();
+                if (!HunterControlsActive()) return;
+                if (!MultiplayerActive) hunter.Reload();
             };
             ui.OnAim = aiming =>
             {
-                if (Role != PlayerRole.Hunter) return;
+                if (!LocalIsHunter()) return;
                 hunter.TouchAimLock = aiming;
                 hunter.SetAiming(aiming);
                 ui.SetAiming(aiming);
@@ -644,6 +699,17 @@ namespace ChromaHide
         {
             float dt = Time.deltaTime;
             alertCooldown = Mathf.Max(0f, alertCooldown - dt);
+
+            if (MultiplayerActive)
+            {
+                // The network round owns pacing, hits and results; solo simulation is bypassed.
+                world.Update(dt);
+                Role = mp.IsHunter ? PlayerRole.Hunter : PlayerRole.Hider;
+                if (ui.Role != Role) ui.SetRole(Role);
+                if (ui.State != State) State = ui.State;
+                if (!mp.IsHunter && player.PaintMode) ui.SetPaintTime(mp.CurrentPhaseRemaining);
+                return;
+            }
 
             if (State == GameState.Menu)
             {

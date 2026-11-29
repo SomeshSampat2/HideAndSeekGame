@@ -24,6 +24,7 @@ namespace ChromaHide
         private GameObject hudHiderControls;
         private GameObject hudHunterControls;
         private GameObject hudPaintButton;
+        private GameObject hudReloadButton;
         private GameObject hudAmmoPanel;
         private GameObject hudDetection;
         private GameObject hudJoystick;
@@ -216,6 +217,7 @@ namespace ChromaHide
             Button reload = UITheme.NewButton("reload", hudHunterControls.transform, "RELOAD", 15, new Vector2(96f, 96f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
             UITheme.Place(reload.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-64f, 206f), new Vector2(96f, 96f));
             reload.onClick.AddListener(() => OnReload?.Invoke());
+            hudReloadButton = reload.gameObject;
 
             // ammo panel
             hudAmmoPanel = UITheme.NewImage("ammo panel", hudScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep).gameObject;
@@ -334,10 +336,12 @@ namespace ChromaHide
         public void SetAmmo(int ammo, int max, bool reloading)
         {
             if (hudAmmoText == null) return;
-            hudAmmoText.text = reloading ? "RELOADING" : ammo + " / " + max;
+            bool unlimited = ammo < 0 || max < 0;
+            if (hudReloadButton != null) hudReloadButton.SetActive(!unlimited);
+            hudAmmoText.text = unlimited ? "∞" : reloading ? "RELOADING" : ammo + " / " + max;
             for (int i = 0; i < ammoPips.Length; i++)
             {
-                ammoPips[i].color = i < ammo ? UITheme.Primary : new Color(0.18f, 0.25f, 0.35f, 0.8f);
+                ammoPips[i].color = unlimited || i < ammo ? UITheme.Primary : new Color(0.18f, 0.25f, 0.35f, 0.8f);
             }
         }
 

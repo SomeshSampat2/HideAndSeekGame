@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
@@ -25,6 +26,7 @@ namespace ChromaHide.EditorTools
             GenerateTextures();
             CreateShaderProxies();
             ApplyTextureSettings();
+            CreateNetworkPrefabs();
             CreateBootScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -193,7 +195,7 @@ namespace ChromaHide.EditorTools
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
             PlayerSettings.Android.bundleVersionCode = 1;
             PlayerSettings.Android.useCustomKeystore = false;
-            PlayerSettings.Android.forceInternetPermission = false;
+            PlayerSettings.Android.forceInternetPermission = true;
             PlayerSettings.Android.forceSDCardPermission = false;
             PlayerSettings.Android.blitType = AndroidBlitType.Always;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -356,6 +358,63 @@ namespace ChromaHide.EditorTools
                 }
                 importer.SaveAndReimport();
             }
+        }
+
+        private static void CreateNetworkPrefabs()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Resources/NetworkPrefabs"))
+                AssetDatabase.CreateFolder("Assets/Resources", "NetworkPrefabs");
+            CreateNetworkPrefab<PlayerAvatar>("Assets/Resources/NetworkPrefabs/PlayerAvatar.prefab", "PlayerAvatar");
+            CreateNetworkPrefab<RoundState>("Assets/Resources/NetworkPrefabs/RoundState.prefab", "RoundState");
+        }
+
+        private static void CreateNetworkPrefab<T>(string path, string objectName) where T : Component
+        {
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing == null)
+            {
+                GameObject instance = new GameObject(objectName);
+                instance.AddComponent<Unity.Netcode.NetworkObject>();
+                instance.AddComponent<T>();
+                PrefabUtility.SaveAsPrefabAsset(instance, path);
+                UnityEngine.Object.DestroyImmediate(instance);
+                existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            }
+            EnsureNetworkObjectHash(existing, path);
+        }
+
+        private static void EnsureNetworkObjectHash(GameObject prefab, string path)
+        {
+            if (prefab == null) return;
+            uint hash = 2166136261;
+            string key = AssetDatabase.AssetPathToGUID(path) + ":" + prefab.name;
+            foreach (byte b in Encoding.UTF8.GetBytes(key))
+            {
+                hash ^= b;
+                hash *= 16777619;
+            }
+            if (hash == 0) hash = 1;
+
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            Unity.Netcode.NetworkObject networkObject = contents.GetComponent<Unity.Netcode.NetworkObject>();
+            if (networkObject != null)
+            {
+                FieldInfo field = typeof(Unity.Netcode.NetworkObject).GetField("GlobalObjectIdHash", BindingFlags.Instance | BindingFlags.NonPublic);
+                uint current = field != null ? (uint)field.GetValue(networkObject) : 0u;
+                if (current == 0)
+                {
+                    if (field != null) field.SetValue(networkObject, hash);
+                    SerializedObject serialized = new SerializedObject(networkObject);
+                    SerializedProperty hashProperty = serialized.FindProperty("GlobalObjectIdHash");
+                    if (hashProperty != null)
+                    {
+                        hashProperty.longValue = hash;
+                        serialized.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                    PrefabUtility.SaveAsPrefabAsset(contents, path);
+                }
+            }
+            PrefabUtility.UnloadPrefabContents(contents);
         }
 
         private static void CreateBootScene()

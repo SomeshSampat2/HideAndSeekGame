@@ -416,8 +416,16 @@ namespace ChromaHide
         private void SpreadAcrossJoints(Vector3 point, Vector3 normal, string directPart)
         {
             Matrix4x4 localToWorld = Character.Rig.Renderer.transform.localToWorldMatrix;
-            baked.StampAdjacentParts(point, normal, directPart, Character.Paint.BrushSize,
-                localToWorld, Character.Paint, 0.38f);
+            Character.Paint.MuteCapture();
+            try
+            {
+                baked.StampAdjacentParts(point, normal, directPart, Character.Paint.BrushSize,
+                    localToWorld, Character.Paint, 0.38f);
+            }
+            finally
+            {
+                Character.Paint.UnmuteCapture();
+            }
         }
 
         private void ShowRing(Vector3 point, Vector2 uv, string part)

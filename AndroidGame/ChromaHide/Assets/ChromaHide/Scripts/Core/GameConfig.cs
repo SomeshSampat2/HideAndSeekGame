@@ -36,6 +36,15 @@ namespace ChromaHide
         public const int WorldLayer = 8;
         public const int CharacterLayer = 9;
 
+        public const int MpMaxPlayers = 5;
+        public const int MpMaxHiders = 4;
+        public const int MpHunterAmmo = -1;
+        public const float MpPrepTime = 90f;
+        public const float MpHuntTime = 150f;
+        public const float MpAvatarSendRate = 12f;
+        public const float MpPaintSendRate = 8f;
+        public const int MpMaxPaintBatch = 1100;
+
         public const string RoleKey = "chroma-hide-role";
         public const string LevelKey = "chroma-hide-level";
         public const string SettingsKey = "chroma-hide-settings-v3";

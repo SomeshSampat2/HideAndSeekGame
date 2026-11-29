@@ -96,15 +96,24 @@ namespace ChromaHide
             UITheme.Stretch(shine.rectTransform);
             shine.transform.SetSiblingIndex(1);
 
-            Button howTo = UITheme.NewButton("how to", column, "HOW TO PLAY", 16, new Vector2(390f, 58f),
+            Button howTo = UITheme.NewButton("how to", column, "HOW TO PLAY", 16, new Vector2(240f, 58f),
                 UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(howTo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -918f), new Vector2(390f, 58f));
+            UITheme.Place(howTo.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -918f), new Vector2(240f, 58f));
             howTo.onClick.AddListener(ShowHowTo);
 
-            Button settings = UITheme.NewButton("settings", column, "SETTINGS", 16, new Vector2(390f, 58f),
+            Button settings = UITheme.NewButton("settings", column, "SETTINGS", 16, new Vector2(240f, 58f),
                 UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(settings.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(410f, -918f), new Vector2(390f, 58f));
+            UITheme.Place(settings.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(255f, -918f), new Vector2(240f, 58f));
             settings.onClick.AddListener(ShowSettings);
+
+            Button multiplayer = UITheme.NewButton("multiplayer", column, "WITH FRIENDS", 16, new Vector2(270f, 58f),
+                UITheme.ButtonGhost, UITheme.Magenta, Color.clear);
+            UITheme.Place(multiplayer.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(510f, -918f), new Vector2(270f, 58f));
+            multiplayer.onClick.AddListener(() =>
+            {
+                mpMenuLevel = (int)Level;
+                ShowMultiplayerHome();
+            });
 
             Text footer = UITheme.NewText("footer", column, "v0.9   ·   SINGLE PLAYER   ·   NO SECOND CHANCES", 12,
                 new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.6f), UITheme.Body, TextAnchor.LowerLeft);

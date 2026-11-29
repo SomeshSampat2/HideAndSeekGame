@@ -30,6 +30,17 @@ namespace ChromaHide
         private float lastUpload = -1f;
         private float lastStamp = -1f;
 
+        /// <summary>Logical-op capture hook for multiplayer replication. Null in solo play.</summary>
+        public System.Action<PaintMutation> OnPaintOp;
+        private int captureMuteDepth;
+        public bool CaptureMuted => captureMuteDepth > 0;
+        public void MuteCapture() { captureMuteDepth++; }
+        public void UnmuteCapture() { captureMuteDepth = Mathf.Max(0, captureMuteDepth - 1); }
+        private void Emit(PaintMutation op)
+        {
+            if (captureMuteDepth == 0) OnPaintOp?.Invoke(op);
+        }
+
         public PaintSystem(int atlas, Texture2D weaveNormal)
         {
             Atlas = atlas;
@@ -139,6 +150,7 @@ namespace ChromaHide
         public void Stamp(string partName, Vector2 uv, float alphaMul = 1f)
         {
             if (!BodyAtlas.Parts.TryGetValue(partName, out PartDef part)) return;
+            Emit(PaintMutation.Stamp(partName, uv, alphaMul));
             float x = uv.x * Atlas;
             float y = uv.y * Atlas;
             float r = RadiusPx(partName);
@@ -154,6 +166,10 @@ namespace ChromaHide
         public void Stroke(string partName, Vector2 from, Vector2 to, float alphaMul = 1f)
         {
             if (!BodyAtlas.Parts.TryGetValue(partName, out PartDef part)) return;
+            Emit(PaintMutation.Stroke(partName, from, to, alphaMul));
+            MuteCapture();
+            try
+            {
             float r = RadiusPx(partName);
             float ax = from.x * Atlas;
             float ay = from.y * Atlas;
@@ -172,6 +188,11 @@ namespace ChromaHide
                 float t = count == 0 ? 0f : i / (float)count;
                 Vector2 uv = new Vector2((ax + (bx - ax) * t) / Atlas, (ay + (by - ay) * t) / Atlas);
                 Stamp(partName, uv, alphaMul);
+            }
+            }
+            finally
+            {
+                UnmuteCapture();
             }
         }
 
@@ -295,6 +316,7 @@ namespace ChromaHide
 
         public void FillBody(string hex)
         {
+            Emit(PaintMutation.FillBody(MathX.ToColor32(MathX.Hex(hex))));
             SetColor(hex);
             Color32 c = MathX.ToColor32(BrushColor);
             for (int i = 0; i < color.Length; i++) color[i] = c;
@@ -309,6 +331,7 @@ namespace ChromaHide
         public void FillPart(string partName, string hex)
         {
             if (!BodyAtlas.Parts.TryGetValue(partName, out PartDef part)) return;
+            Emit(PaintMutation.FillPart(partName, MathX.ToColor32(MathX.Hex(hex))));
             Color32 c = MathX.ToColor32(MathX.Hex(hex));
             int tile = Atlas / BodyAtlas.Grid;
             int pad = Mathf.RoundToInt(Mathf.Max(2f, Mathf.Round(BodyAtlas.Pad * Atlas / 2048f)));
@@ -341,6 +364,7 @@ namespace ChromaHide
 
         public void Reset()
         {
+            Emit(PaintMutation.Reset());
             Color32 baseColor = MathX.ToColor32(MathX.Hex(GameConfig.CharacterBaseHex));
             Rng rng = new Rng(19);
             for (int i = 0; i < color.Length; i++)
