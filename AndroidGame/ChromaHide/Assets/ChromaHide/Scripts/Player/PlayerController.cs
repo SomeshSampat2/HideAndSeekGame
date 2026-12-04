@@ -42,6 +42,8 @@ namespace ChromaHide
         private float paintYaw;
         private float paintPitch = 0.24f;
         private float paintDist = 2.05f;
+        private float paintTurnGoal;
+        private bool paintTurning;
         private bool orbiting;
         private int dragMode; // 0 none, 1 paint, 2 orbit
         private bool pressMoved;
@@ -176,10 +178,10 @@ namespace ChromaHide
         {
             PaintMode = true;
             Input.SetPaintMode(true);
-            // Face the body from the front: the orbit camera looks along +dir and sits behind it.
-            paintYaw = Yaw + Mathf.PI;
+            paintYaw = Yaw;
             paintPitch = Pitch;
             paintDist = CameraDistance;
+            paintTurning = false;
             Velocity = Vector3.zero;
             dragMode = 0;
             pressMoved = false;
@@ -194,7 +196,15 @@ namespace ChromaHide
             paintYaw = yaw;
             paintPitch = pitch;
             paintDist = Mathf.Clamp(dist, 0.8f, 4f);
+            paintTurning = false;
             currentCam = Vector3.zero;
+        }
+
+        public void TurnPaintCamera(float radians)
+        {
+            if (!PaintMode) return;
+            paintTurnGoal = (paintTurning ? paintTurnGoal : paintYaw) + radians;
+            paintTurning = true;
         }
 
         public void ExitPaintMode()
@@ -353,10 +363,20 @@ namespace ChromaHide
             if (orbit)
             {
                 Vector2 delta = Input.PrimaryDown && dragMode == 2 ? Input.PrimaryDelta : Input.LookDelta;
+                if (delta.sqrMagnitude > 0.01f) paintTurning = false;
                 paintYaw -= delta.x * 0.004f;
                 paintPitch += delta.y * 0.003f;
                 paintPitch = Mathf.Clamp(paintPitch, -1.15f, 1.35f);
                 orbitAccum += Mathf.Abs(delta.x) + Mathf.Abs(delta.y);
+            }
+            if (paintTurning)
+            {
+                paintYaw = Mathf.Lerp(paintYaw, paintTurnGoal, 1f - Mathf.Exp(-9f * dt));
+                if (Mathf.Abs(paintTurnGoal - paintYaw) < 0.002f)
+                {
+                    paintYaw = paintTurnGoal;
+                    paintTurning = false;
+                }
             }
             if (Mathf.Abs(Input.PinchDelta) > 0.01f)
             {
@@ -516,27 +536,9 @@ namespace ChromaHide
 
         private void UpdateCamera(float dt, float height)
         {
-            if (PaintMode)
-            {
-                float targetY = height * 0.62f;
-                pivot = new Vector3(Position.x, targetY, Position.z);
-                Vector3 paintDir = new Vector3(
-                    Mathf.Sin(paintYaw) * Mathf.Cos(paintPitch),
-                    -Mathf.Sin(paintPitch),
-                    Mathf.Cos(paintYaw) * Mathf.Cos(paintPitch));
-                desiredCam = pivot - paintDir * paintDist;
-                if (query.FirstHit(pivot, (desiredCam - pivot).normalized, paintDist + 0.2f, out RaycastHit paintHit))
-                {
-                    float dist = Mathf.Max(0.9f, paintHit.distance - 0.18f);
-                    desiredCam = pivot - paintDir * dist;
-                }
-                currentCam = MathX.Damp(currentCam, desiredCam, 14f, dt);
-                Camera.transform.position = currentCam;
-                Camera.transform.rotation = Quaternion.LookRotation(pivot - currentCam);
-                Camera.fieldOfView = MathX.Damp(Camera.fieldOfView, baseFov, 8f, dt);
-                ApplyShake(dt);
-                return;
-            }
+            float camYaw = PaintMode ? paintYaw : Yaw;
+            float camPitch = PaintMode ? paintPitch : Pitch;
+            float camDistance = PaintMode ? paintDist : CameraDistance;
 
             float pivotY = height * 0.66f;
             pivot = new Vector3(Position.x, pivotY, Position.z);
@@ -546,10 +548,10 @@ namespace ChromaHide
             smoothPivot.z = MathX.Damp(smoothPivot.z, pivot.z, 18f, dt);
 
             Vector3 dir = new Vector3(
-                Mathf.Sin(Yaw) * Mathf.Cos(Pitch),
-                -Mathf.Sin(Pitch),
-                Mathf.Cos(Yaw) * Mathf.Cos(Pitch));
-            desiredCam = smoothPivot - dir * CameraDistance;
+                Mathf.Sin(camYaw) * Mathf.Cos(camPitch),
+                -Mathf.Sin(camPitch),
+                Mathf.Cos(camYaw) * Mathf.Cos(camPitch));
+            desiredCam = smoothPivot - dir * camDistance;
             Vector3 toCam = desiredCam - smoothPivot;
             float len = toCam.magnitude;
             if (len > 0.001f && query.FirstHit(smoothPivot, toCam / len, len + 0.2f, out RaycastHit hit))
@@ -558,11 +560,14 @@ namespace ChromaHide
                 desiredCam = smoothPivot - dir * dist;
             }
             if (currentCam.sqrMagnitude < 0.0001f) currentCam = desiredCam;
-            currentCam = MathX.Damp(currentCam, desiredCam, 20f, dt);
+            currentCam = MathX.Damp(currentCam, desiredCam, PaintMode ? 14f : 20f, dt);
             Camera.transform.position = currentCam;
             Camera.transform.rotation = Quaternion.LookRotation(smoothPivot - currentCam);
-            float speedFov = baseFov + Mathf.Clamp01(Speed / GameConfig.WalkSpeed) * 2.8f;
-            Camera.fieldOfView = MathX.Damp(Camera.fieldOfView, speedFov, 7f, dt);
+            if (!PaintMode)
+            {
+                float speedFov = baseFov + Mathf.Clamp01(Speed / GameConfig.WalkSpeed) * 2.8f;
+                Camera.fieldOfView = MathX.Damp(Camera.fieldOfView, speedFov, 7f, dt);
+            }
             ApplyShake(dt);
         }
 

@@ -8,161 +8,115 @@ namespace ChromaHide
         private void BuildPause()
         {
             pauseScreen = MakeScreen("Pause");
-            Image overlay = UITheme.NewImage("overlay", pauseScreen.transform, null, UITheme.Scrim(0.8f));
-            UITheme.Stretch(overlay.rectTransform);
-            overlay.raycastTarget = true;
+            RectTransform card = NewModal(pauseScreen, "pause modal", new Vector2(760f, 800f), "PAUSED", UITheme.Purple, 0.78f);
 
-            Image panel = UITheme.NewImage("panel", pauseScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep);
-            panel.type = Image.Type.Sliced;
-            UITheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600f, 680f));
-            panel.raycastTarget = true;
-            UITheme.AddShadow(panel, new Color(0f, 0.01f, 0.025f, 0.6f), new Vector2(0f, -12f));
-            Image edge = UITheme.NewImage("edge", panel.transform, UITheme.PanelSprite, UITheme.Edge);
-            UITheme.Stretch(edge.rectTransform, -1.5f, -1.5f, -1.5f, -1.5f);
-            edge.type = Image.Type.Sliced;
-            edge.fillCenter = false;
-            edge.transform.SetAsFirstSibling();
+            Text sub = UITheme.Copy("sub", card, "The room is holding its breath.", 31, UITheme.InkSoft);
+            UITheme.At(sub.rectTransform, TextAnchor.UpperCenter, 0f, 98f, 660f, 42f);
 
-            Text title = UITheme.NewText("title", panel.transform, "PAUSED", 54, UITheme.Primary, UITheme.Logo);
-            UITheme.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(0f, 72f));
-            UITheme.AddShadow(title, new Color(0f, 0f, 0f, 0.45f), new Vector2(0f, -4f));
-            Text sub = UITheme.NewText("sub", panel.transform, "The room is holding its breath.", 17, UITheme.Muted, UITheme.Body);
-            UITheme.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(0f, 26f));
-
-            Image rule = UITheme.NewImage("rule", panel.transform, UITheme.LineSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.3f));
-            UITheme.Place(rule.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -146f), new Vector2(420f, 1f));
-
-            Button resume = UITheme.NewButton("resume", panel.transform, "RESUME", 28, new Vector2(400f, 72f),
-                UITheme.Primary, UITheme.Ink, UITheme.PrimaryBright, false, UITheme.Logo);
-            UITheme.Place(resume.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -180f), new Vector2(400f, 72f));
+            Button resume = UITheme.NewCandyButton("resume", card, "RESUME", 56, new Vector2(620f, 118f), UITheme.Green, UIIcon.Play, 12f, true, true);
+            UITheme.At(resume.GetComponent<RectTransform>(), TextAnchor.UpperCenter, 0f, 164f, 620f, 118f);
             resume.onClick.AddListener(() => OnResume?.Invoke());
-            UITheme.AddShadow(resume.GetComponent<Image>(), new Color(0f, 0f, 0f, 0.4f), new Vector2(0f, -5f));
 
-            Button settings = UITheme.NewButton("settings", panel.transform, "SETTINGS", 17, new Vector2(400f, 56f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(settings.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -276f), new Vector2(400f, 56f));
+            Button settings = UITheme.NewCandyButton("settings", card, "SETTINGS", 42, new Vector2(620f, 98f), UITheme.Purple, UIIcon.Gear);
+            UITheme.At(settings.GetComponent<RectTransform>(), TextAnchor.UpperCenter, 0f, 316f, 620f, 98f);
             settings.onClick.AddListener(ShowSettings);
 
-            Button restart = UITheme.NewButton("restart", panel.transform, "RESTART ROUND", 17, new Vector2(400f, 56f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(restart.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -348f), new Vector2(400f, 56f));
+            Button restart = UITheme.NewCandyButton("restart", card, "RESTART ROUND", 42, new Vector2(620f, 98f), UITheme.Orange, UIIcon.Reload);
+            UITheme.At(restart.GetComponent<RectTransform>(), TextAnchor.UpperCenter, 0f, 438f, 620f, 98f);
             restart.onClick.AddListener(() => OnRestart?.Invoke());
 
-            Button quit = UITheme.NewButton("quit", panel.transform, "QUIT TO MENU", 17, new Vector2(400f, 56f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(quit.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -420f), new Vector2(400f, 56f));
+            Button quit = UITheme.NewCandyButton("quit", card, "QUIT TO MENU", 42, new Vector2(620f, 98f), UITheme.Red, UIIcon.Back);
+            UITheme.At(quit.GetComponent<RectTransform>(), TextAnchor.UpperCenter, 0f, 560f, 620f, 98f);
             quit.onClick.AddListener(() => OnQuit?.Invoke());
 
-            Text hint = UITheme.NewText("hint", panel.transform, "Tip: a boring silhouette is a safe silhouette.", 14,
-                new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.7f), UITheme.Body);
-            UITheme.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(480f, 24f));
+            Text hint = UITheme.Copy("hint", card, "Tip: a boring silhouette is a safe silhouette.", 27, UITheme.InkSoft);
+            UITheme.At(hint.rectTransform, TextAnchor.LowerCenter, 0f, 34f, 660f, 36f);
         }
 
-        private Image[] qualityImages;
-        private Text[] qualityLabels;
+        private UISegmented qualitySegment;
         private Slider volumeSlider;
         private Slider sensitivitySlider;
-        private Text invertLabel;
-        private Image invertImage;
-        private Text atmosphereLabel;
-        private Image atmosphereImage;
-        private bool invertState;
-        private bool atmosphereState = true;
+        private Text volumeValue;
+        private Text sensitivityValue;
+        private UIToggle invertToggle;
+        private UIToggle atmosphereToggle;
+
+        private RectTransform ToggleRow(Transform parent, string label, string sub, UIIcon icon, CandyStyle style, float y, out UIToggle toggle)
+        {
+            RectTransform row = UITheme.NewRect("row " + label, parent);
+            UITheme.At(row, TextAnchor.UpperLeft, 56f, y, 868f, 92f);
+            Image back = UITheme.NewRoundedGradient("back", row, 34f, MathX.Hex("#EFE8FF"), MathX.Hex("#E1D6FF"));
+            UITheme.Stretch(back.rectTransform);
+            Image rim = UITheme.NewImage("rim", row, UISprites.RoundedOutline(34f, 3f), new Color(1f, 1f, 1f, 0.8f));
+            rim.type = Image.Type.Sliced;
+            UITheme.Stretch(rim.rectTransform);
+            Image badge = UITheme.NewImage("badge", row, UISprites.Circle(), style.Bottom);
+            UITheme.At(badge.rectTransform, TextAnchor.MiddleLeft, 18f, 0f, 62f, 62f);
+            Image glyph = UITheme.NewImage("glyph", badge.transform, UISprites.Icon(icon), Color.white);
+            UITheme.At(glyph.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 38f, 38f);
+            Text title = UITheme.Heading("label", row, label, 36, UITheme.Ink, Color.clear, TextAnchor.MiddleLeft, 0f, false);
+            UITheme.At(title.rectTransform, TextAnchor.UpperLeft, 98f, 10f, 480f, 42f);
+            Text caption = UITheme.Caption("sub", row, sub, 24, UITheme.InkSoft, TextAnchor.MiddleLeft);
+            UITheme.At(caption.rectTransform, TextAnchor.LowerLeft, 100f, 12f, 480f, 30f);
+            toggle = UIToggle.Create("toggle", row, new Vector2(132f, 68f), style);
+            UITheme.At((RectTransform)toggle.transform, TextAnchor.MiddleRight, 22f, 0f, 132f, 68f);
+            return row;
+        }
 
         private void BuildSettings()
         {
             settingsScreen = MakeScreen("Settings");
-            Image overlay = UITheme.NewImage("overlay", settingsScreen.transform, null, UITheme.Scrim(0.84f));
-            UITheme.Stretch(overlay.rectTransform);
-            overlay.raycastTarget = true;
+            RectTransform card = NewModal(settingsScreen, "settings modal", new Vector2(980f, 930f), "SETTINGS", UITheme.Blue, 0.84f);
 
-            Image panel = UITheme.NewImage("panel", settingsScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep);
-            panel.type = Image.Type.Sliced;
-            UITheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 800f));
-            panel.raycastTarget = true;
-            UITheme.AddShadow(panel, new Color(0f, 0.01f, 0.025f, 0.6f), new Vector2(0f, -12f));
-            Image edge = UITheme.NewImage("edge", panel.transform, UITheme.PanelSprite, UITheme.Edge);
-            UITheme.Stretch(edge.rectTransform, -1.5f, -1.5f, -1.5f, -1.5f);
-            edge.type = Image.Type.Sliced;
-            edge.fillCenter = false;
-            edge.transform.SetAsFirstSibling();
+            SectionLabel(card, "VISUAL QUALITY", TextAnchor.UpperLeft, 60f, 96f, 500f);
+            qualitySegment = UISegmented.Create("quality", card, new Vector2(868f, 84f), new[] { "LOW", "BALANCED", "HIGH" }, UITheme.Green, 34);
+            UITheme.At((RectTransform)qualitySegment.transform, TextAnchor.UpperLeft, 56f, 136f, 868f, 84f);
+            qualitySegment.Changed = index => OnQuality?.Invoke((QualityLevel)index);
 
-            Text title = UITheme.NewText("title", panel.transform, "SETTINGS", 42, UITheme.Primary, UITheme.Logo);
-            UITheme.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(0f, 56f));
-            UITheme.AddShadow(title, new Color(0f, 0f, 0f, 0.45f), new Vector2(0f, -4f));
-            Text sub = UITheme.NewText("sub", panel.transform, "Tune the game to your phone.", 16, UITheme.Muted, UITheme.Body);
-            UITheme.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -72f), new Vector2(0f, 24f));
-
-            Text qualityLabel = UITheme.NewText("quality label", panel.transform, "VISUAL QUALITY", 13, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(qualityLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -120f), new Vector2(300f, 20f));
-            qualityImages = new Image[3];
-            qualityLabels = new Text[3];
-            string[] names = { "LOW", "BALANCED", "HIGH" };
-            for (int i = 0; i < 3; i++)
-            {
-                int index = i;
-                Button button = UITheme.NewButton("quality " + i, panel.transform, names[i], 17, new Vector2(200f, 54f),
-                    UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-                UITheme.Place(button.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(56f + i * 216f, -148f), new Vector2(200f, 54f));
-                button.onClick.AddListener(() => OnQuality?.Invoke((QualityLevel)index));
-                qualityImages[i] = button.GetComponent<Image>();
-                qualityLabels[i] = button.GetComponentInChildren<Text>();
-            }
-
-            Text volumeLabel = UITheme.NewText("volume label", panel.transform, "MASTER VOLUME", 13, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(volumeLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -238f), new Vector2(300f, 20f));
-            volumeSlider = UITheme.NewSlider("volume", panel.transform, new Vector2(648f, 34f), UITheme.Primary);
-            UITheme.Place(volumeSlider.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -262f), new Vector2(648f, 34f));
+            SectionLabel(card, "MASTER VOLUME", TextAnchor.UpperLeft, 60f, 240f, 500f);
+            volumeValue = UITheme.Heading("value", card, "80%", 34, UITheme.Ink, Color.clear, TextAnchor.MiddleRight, 0f, false);
+            UITheme.At(volumeValue.rectTransform, TextAnchor.UpperRight, 60f, 236f, 200f, 40f);
+            volumeSlider = UITheme.NewSlider("volume", card, new Vector2(868f, 64f), UITheme.Pink);
+            UITheme.At(volumeSlider.GetComponent<RectTransform>(), TextAnchor.UpperLeft, 56f, 278f, 868f, 64f);
             volumeSlider.SetValueWithoutNotify(0.8f);
-            volumeSlider.onValueChanged.AddListener(v => OnVolume?.Invoke(v));
+            volumeSlider.onValueChanged.AddListener(v =>
+            {
+                volumeValue.text = Mathf.RoundToInt(v * 100f) + "%";
+                OnVolume?.Invoke(v);
+            });
 
-            Text sensLabel = UITheme.NewText("sens label", panel.transform, "LOOK SENSITIVITY", 13, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(sensLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -322f), new Vector2(300f, 20f));
-            sensitivitySlider = UITheme.NewSlider("sensitivity", panel.transform, new Vector2(648f, 34f), UITheme.Primary);
-            UITheme.Place(sensitivitySlider.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -346f), new Vector2(648f, 34f));
+            SectionLabel(card, "LOOK SENSITIVITY", TextAnchor.UpperLeft, 60f, 360f, 500f);
+            sensitivityValue = UITheme.Heading("value", card, "1.0x", 34, UITheme.Ink, Color.clear, TextAnchor.MiddleRight, 0f, false);
+            UITheme.At(sensitivityValue.rectTransform, TextAnchor.UpperRight, 60f, 356f, 200f, 40f);
+            sensitivitySlider = UITheme.NewSlider("sensitivity", card, new Vector2(868f, 64f), UITheme.Orange);
+            UITheme.At(sensitivitySlider.GetComponent<RectTransform>(), TextAnchor.UpperLeft, 56f, 398f, 868f, 64f);
             sensitivitySlider.minValue = 0.4f;
             sensitivitySlider.maxValue = 2.2f;
             sensitivitySlider.SetValueWithoutNotify(1f);
-            sensitivitySlider.onValueChanged.AddListener(v => OnSensitivity?.Invoke(v));
-
-            Button invert = UITheme.NewButton("invert", panel.transform, "INVERT LOOK", 17, new Vector2(310f, 54f),
-                UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(invert.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -414f), new Vector2(310f, 54f));
-            invert.onClick.AddListener(() =>
+            sensitivitySlider.onValueChanged.AddListener(v =>
             {
-                invertState = !invertState;
-                SetInvert(invertState);
-                OnInvert?.Invoke(invertState);
+                sensitivityValue.text = v.ToString("0.0") + "x";
+                OnSensitivity?.Invoke(v);
             });
-            invertImage = invert.GetComponent<Image>();
-            invertLabel = invert.GetComponentInChildren<Text>();
 
-            Button atmosphere = UITheme.NewButton("atmosphere", panel.transform, "ATMOSPHERE", 17, new Vector2(310f, 54f),
-                UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(atmosphere.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(394f, -414f), new Vector2(310f, 54f));
-            atmosphere.onClick.AddListener(() =>
+            ToggleRow(card, "Invert look", "Flip the vertical drag", UIIcon.Swap, UITheme.Purple, 490f, out invertToggle);
+            invertToggle.Changed = on =>
             {
-                atmosphereState = !atmosphereState;
-                SetAtmosphere(atmosphereState);
-                OnAtmosphere?.Invoke(atmosphereState);
-            });
-            atmosphereImage = atmosphere.GetComponent<Image>();
-            atmosphereLabel = atmosphere.GetComponentInChildren<Text>();
+                invertState = on;
+                OnInvert?.Invoke(on);
+            };
+            ToggleRow(card, "Atmosphere", "Dust, light shafts and fog", UIIcon.Sparkle, UITheme.Teal, 598f, out atmosphereToggle);
+            atmosphereToggle.Changed = on =>
+            {
+                atmosphereState = on;
+                OnAtmosphere?.Invoke(on);
+            };
 
-            Text notes = UITheme.NewText("notes", panel.transform,
-                "Low removes shadows and post effects. Balanced is the mobile default. High adds 2048 shadows and film grain.",
-                14, new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.75f), UITheme.Body, TextAnchor.UpperLeft);
-            notes.horizontalOverflow = HorizontalWrapMode.Wrap;
-            notes.verticalOverflow = VerticalWrapMode.Overflow;
-            UITheme.Place(notes.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -492f), new Vector2(648f, 56f));
+            Text notes = UITheme.Copy("notes", card, "Low removes shadows and post effects. Balanced is the mobile default. High adds 2048 shadows and film grain.", 25, UITheme.InkSoft, TextAnchor.UpperLeft, true);
+            UITheme.At(notes.rectTransform, TextAnchor.UpperLeft, 60f, 712f, 860f, 70f);
 
-            Image settingsRule = UITheme.NewImage("rule", panel.transform, UITheme.LineSprite, UITheme.Rule);
-            UITheme.Place(settingsRule.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -568f), new Vector2(648f, 1f));
-
-            Text saved = UITheme.NewText("saved", panel.transform, "Audio, look and atmosphere are saved automatically.", 13,
-                new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.6f), UITheme.Body);
-            UITheme.Place(saved.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -584f), new Vector2(648f, 22f));
-
-            Button close = UITheme.NewButton("close", panel.transform, "CLOSE", 24, new Vector2(280f, 60f), UITheme.Primary, UITheme.Ink, UITheme.PrimaryBright, false, UITheme.Logo);
-            UITheme.Place(close.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 32f), new Vector2(280f, 60f));
+            Button close = UITheme.NewCandyButton("close", card, "DONE", 52, new Vector2(380f, 104f), UITheme.Green, UIIcon.Check, -1f, true, true);
+            UITheme.At(close.GetComponent<RectTransform>(), TextAnchor.LowerCenter, 0f, 40f, 380f, 104f);
             close.onClick.AddListener(HideModals);
 
             SetQuality(QualityLevel.Balanced);
@@ -171,186 +125,168 @@ namespace ChromaHide
             settingsScreen.SetActive(false);
         }
 
+        private bool invertState;
+        private bool atmosphereState = true;
+
         public void SetQuality(QualityLevel quality)
         {
-            if (qualityImages == null) return;
-            for (int i = 0; i < qualityImages.Length; i++)
-            {
-                bool active = (int)quality == i;
-                qualityImages[i].color = active ? UITheme.Emerald : UITheme.ButtonGhost;
-                qualityLabels[i].color = active ? UITheme.Ink : UITheme.Cream;
-            }
+            if (qualitySegment != null) qualitySegment.Set((int)quality);
         }
 
         public void SetVolume(float value)
         {
-            if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(Mathf.Clamp01(value));
+            float v = Mathf.Clamp01(value);
+            if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(v);
+            if (volumeValue != null) volumeValue.text = Mathf.RoundToInt(v * 100f) + "%";
         }
 
         public void SetSensitivity(float value)
         {
-            if (sensitivitySlider != null) sensitivitySlider.SetValueWithoutNotify(Mathf.Clamp(value, 0.4f, 2.2f));
+            float v = Mathf.Clamp(value, 0.4f, 2.2f);
+            if (sensitivitySlider != null) sensitivitySlider.SetValueWithoutNotify(v);
+            if (sensitivityValue != null) sensitivityValue.text = v.ToString("0.0") + "x";
         }
 
         public void SetInvert(bool on)
         {
             invertState = on;
-            if (invertLabel == null) return;
-            invertLabel.text = on ? "INVERT LOOK  ·  ON" : "INVERT LOOK  ·  OFF";
-            invertImage.color = on ? new Color(UITheme.Violet.r, UITheme.Violet.g, UITheme.Violet.b, 0.95f) : UITheme.ButtonGhost;
+            if (invertToggle != null) invertToggle.Set(on);
         }
 
         public void SetAtmosphere(bool on)
         {
             atmosphereState = on;
-            if (atmosphereLabel == null) return;
-            atmosphereLabel.text = on ? "ATMOSPHERE  ·  ON" : "ATMOSPHERE  ·  OFF";
-            atmosphereImage.color = on ? new Color(UITheme.Emerald.r, UITheme.Emerald.g, UITheme.Emerald.b, 0.95f) : UITheme.ButtonGhost;
+            if (atmosphereToggle != null) atmosphereToggle.Set(on);
         }
 
         private void BuildHowTo()
         {
             howToScreen = MakeScreen("How To");
-            Image overlay = UITheme.NewImage("overlay", howToScreen.transform, null, UITheme.Scrim(0.84f));
-            UITheme.Stretch(overlay.rectTransform);
-            overlay.raycastTarget = true;
+            RectTransform card = NewModal(howToScreen, "howto modal", new Vector2(1480f, 840f), "HOW TO PLAY", UITheme.Pink, 0.84f);
 
-            Image panel = UITheme.NewImage("panel", howToScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep);
-            panel.type = Image.Type.Sliced;
-            UITheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1080f, 760f));
-            panel.raycastTarget = true;
-            UITheme.AddShadow(panel, new Color(0f, 0.01f, 0.025f, 0.6f), new Vector2(0f, -12f));
-            Image edge = UITheme.NewImage("edge", panel.transform, UITheme.PanelSprite, UITheme.Edge);
-            UITheme.Stretch(edge.rectTransform, -1.5f, -1.5f, -1.5f, -1.5f);
-            edge.type = Image.Type.Sliced;
-            edge.fillCenter = false;
-            edge.transform.SetAsFirstSibling();
-
-            Text title = UITheme.NewText("title", panel.transform, "HOW TO PLAY", 42, UITheme.Primary, UITheme.Logo);
-            UITheme.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(0f, 56f));
-            UITheme.AddShadow(title, new Color(0f, 0.015f, 0.04f, 0.6f), new Vector2(0f, -4f));
-            Text sub = UITheme.NewText("sub", panel.transform, "Three acts: prepare, paint, survive.", 17, UITheme.Muted, UITheme.Body);
-            UITheme.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(0f, 26f));
+            Text sub = UITheme.Copy("sub", card, "Three acts: prepare, paint, survive.", 32, UITheme.InkSoft);
+            UITheme.At(sub.rectTransform, TextAnchor.UpperCenter, 0f, 88f, 1200f, 42f);
 
             string[] heads = { "PREPARE", "PAINT", "SURVIVE" };
-            Color[] accents = { UITheme.Primary, UITheme.Magenta, UITheme.Emerald };
+            CandyStyle[] styles = { UITheme.Blue, UITheme.Pink, UITheme.Green };
+            UIIcon[] icons = { UIIcon.Stand, UIIcon.Brush, UIIcon.Eye };
             string[] bodies =
             {
-                "You have 90 seconds. Walk the six rooms. Find a surface you can disappear into. The clock does not stop while you paint.",
-                "Open the Paint Studio. Tap EYEDROPPER and touch the room to sample its lit colour. Drag the body to paint. Match the wall behind you, not the floor.",
-                "Pick a pose that breaks your outline. When the seeker enters, hold still. Movement, bright light and a bad silhouette give you away. Survive 120 seconds."
+                "You have 90 seconds. Walk the rooms and find a surface you can disappear into. The clock does not stop while you paint.",
+                "Open the Paint Studio and tap PICK FROM ROOM to copy a colour. Drag on the body to paint, and match the wall behind you.",
+                "Pick a pose that breaks your outline. When the seeker enters, hold still. Movement, bright light and a bad silhouette give you away."
             };
+            string[] stats = { "90 s", "MATCH", "120 s" };
+            string[] statLabels = { "TIME TO PREPARE", "COLOUR + SILHOUETTE", "TIME TO SURVIVE" };
             for (int i = 0; i < 3; i++)
             {
-                float x = -340f + i * 340f;
-                Image card = UITheme.NewImage("card" + i, panel.transform, UITheme.PanelSprite, UITheme.PanelLight);
-                card.type = Image.Type.Sliced;
-                UITheme.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, 24f), new Vector2(310f, 300f));
-
-                Image accent = UITheme.NewImage("accent", card.transform, UITheme.LineSprite, accents[i]);
-                UITheme.Place(accent.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 4f));
-
-                Text index = UITheme.NewText("index", card.transform, "0" + (i + 1), 22, new Color(accents[i].r, accents[i].g, accents[i].b, 0.9f), UITheme.Display, TextAnchor.UpperRight);
-                UITheme.Place(index.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -12f), new Vector2(60f, 28f));
-
-                Text head = UITheme.NewText("head", card.transform, heads[i], 24, accents[i], UITheme.Display, TextAnchor.UpperLeft);
-                UITheme.Place(head.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(18f, -18f), new Vector2(-60f, 30f));
-
-                Text body = UITheme.NewText("body", card.transform, bodies[i], 15, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.82f), UITheme.Body, TextAnchor.UpperLeft);
-                body.horizontalOverflow = HorizontalWrapMode.Wrap;
-                body.verticalOverflow = VerticalWrapMode.Overflow;
-                UITheme.Place(body.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f), new Vector2(18f, -58f), new Vector2(-36f, 150f));
-
-                string[] stats = { "90 s", "MATCH", "120 s" };
-                string[] statLabels = { "TIME TO PREPARE", "COLOUR + SILHOUETTE", "TIME TO SURVIVE" };
-                Text stat = UITheme.NewText("stat", card.transform, stats[i], 42, accents[i], UITheme.Display, TextAnchor.MiddleCenter);
-                UITheme.Place(stat.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(0f, 46f));
-                Text statLabel = UITheme.NewText("stat label", card.transform, statLabels[i], 11, UITheme.Muted, UITheme.BodyBold, TextAnchor.MiddleCenter);
-                UITheme.Place(statLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(0f, 18f));
+                RectTransform step = UITheme.NewRect("step " + i, card);
+                UITheme.At(step, TextAnchor.UpperLeft, 50f, 176f, 430f, 420f);
+                step.anchoredPosition = new Vector2(50f + i * 466f, step.anchoredPosition.y);
+                Image shadow = UITheme.NewSoftShadow("shadow", step, 36f, 14f, 0.22f, new Vector2(0f, -8f));
+                Image border = UITheme.NewRounded("border", step, 38f, styles[i].Deep);
+                UITheme.Stretch(border.rectTransform);
+                Image fill = UITheme.NewRoundedGradient("fill", step, 34f, Color.white, MathX.Hex("#F0E9FF"));
+                UITheme.Stretch(fill.rectTransform, 5f, 5f, 5f, 5f);
+                RectTransform head = UITheme.NewPlate("head", step, (i + 1) + "  " + heads[i], 42, new Vector2(340f, 88f), styles[i], icons[i]);
+                UITheme.At(head, TextAnchor.UpperCenter, 0f, -28f, 340f, 88f);
+                Text body = UITheme.Copy("body", step, bodies[i], 28, UITheme.Ink, TextAnchor.UpperCenter, true);
+                UITheme.At(body.rectTransform, TextAnchor.UpperCenter, 0f, 84f, 380f, 220f);
+                Text stat = UITheme.Heading("stat", step, stats[i], 56, styles[i].Bottom, styles[i].Deep, TextAnchor.MiddleCenter, 5f, false);
+                UITheme.At(stat.rectTransform, TextAnchor.LowerCenter, 0f, 54f, 400f, 66f);
+                Text statLabel = UITheme.Caption("stat label", step, statLabels[i], 22, UITheme.InkSoft);
+                UITheme.At(statLabel.rectTransform, TextAnchor.LowerCenter, 0f, 20f, 400f, 28f);
+                PopIn(step, 0.12f + i * 0.1f, new Vector2(0f, -50f), 0.55f, 0.8f);
             }
 
-            Text controls = UITheme.NewText("controls", panel.transform,
-                "Touch: left thumb moves  ·  right thumb looks  ·  CROUCH / POSE / PAINT on the right  ·  pinch to zoom in the studio\nDesktop: WASD  ·  mouse  ·  Ctrl crouch  ·  F paint  ·  E eyedropper  ·  Esc pause",
-                14, new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.8f), UITheme.Body);
-            UITheme.Place(controls.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 104f), new Vector2(980f, 52f));
+            Text controls = UITheme.Copy("controls", card,
+                "Touch: left thumb moves · right thumb looks · PAINT, POSE and CROUCH on the right · pinch to zoom in the studio\nDesktop: WASD · mouse · Ctrl crouch · F paint · E eyedropper · Esc pause",
+                24, UITheme.InkSoft, TextAnchor.MiddleCenter, true);
+            UITheme.At(controls.rectTransform, TextAnchor.LowerCenter, 0f, 150f, 1360f, 64f);
 
-            Button close = UITheme.NewButton("close", panel.transform, "GOT IT", 24, new Vector2(260f, 60f), UITheme.Primary, UITheme.Ink, UITheme.PrimaryBright, false, UITheme.Logo);
-            UITheme.Place(close.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(260f, 60f));
+            Button close = UITheme.NewCandyButton("close", card, "GOT IT!", 52, new Vector2(380f, 104f), UITheme.Green, UIIcon.Check, -1f, true, true);
+            UITheme.At(close.GetComponent<RectTransform>(), TextAnchor.LowerCenter, 0f, 36f, 380f, 104f);
             close.onClick.AddListener(HideModals);
             howToScreen.SetActive(false);
         }
 
-        private Text resultTitle;
+        private CandyButton resultRibbon;
         private Text resultSubtitle;
         private Text resultRating;
+        private Text resultScale;
+        private Image resultBadge;
+        private Image resultBurst;
+        private Image resultBadgeRing;
+        private RectTransform resultBadgeRect;
         private readonly Text[] resultLabels = new Text[5];
         private readonly Text[] resultValues = new Text[5];
-        private Text resultScale;
-        private Image resultGlow;
+        private readonly GameObject[] resultRows = new GameObject[5];
 
         private void BuildResults()
         {
             resultsScreen = MakeScreen("Results");
-            Image overlay = UITheme.NewImage("overlay", resultsScreen.transform, null, UITheme.Scrim(0.9f));
-            UITheme.Stretch(overlay.rectTransform);
-            overlay.raycastTarget = true;
+            Dimmer(resultsScreen.transform, 0.82f);
+            RectTransform pop = UITheme.NewRect("results modal", resultsScreen.transform);
+            UITheme.At(pop, TextAnchor.MiddleCenter, 0f, 0f, 1180f, 760f);
+            RectTransform card = UITheme.NewCard("card", pop, new Vector2(1180f, 760f));
+            UITheme.Stretch(card);
+            PopIn(pop, 0f, new Vector2(0f, -60f), 0.6f, 0.78f);
 
-            resultGlow = UITheme.NewImage("glow", resultsScreen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.12f));
-            UITheme.Place(resultGlow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(820f, 820f));
+            RectTransform ribbon = UITheme.NewPlate("ribbon", card, "UNSEEN", 76, new Vector2(820f, 124f), UITheme.Green);
+            UITheme.At(ribbon, TextAnchor.UpperCenter, 0f, -62f, 820f, 124f);
+            resultRibbon = ribbon.GetComponent<CandyButton>();
 
-            Image panel = UITheme.NewImage("panel", resultsScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep);
-            panel.type = Image.Type.Sliced;
-            UITheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860f, 560f));
-            panel.raycastTarget = true;
-            UITheme.AddShadow(panel, new Color(0f, 0.01f, 0.025f, 0.6f), new Vector2(0f, -12f));
-            Image edge = UITheme.NewImage("edge", panel.transform, UITheme.PanelSprite, UITheme.Edge);
-            UITheme.Stretch(edge.rectTransform, -1.5f, -1.5f, -1.5f, -1.5f);
-            edge.type = Image.Type.Sliced;
-            edge.fillCenter = false;
-            edge.transform.SetAsFirstSibling();
+            resultSubtitle = UITheme.Copy("sub", card, "The Curator walked past you twice.", 32, UITheme.InkSoft, TextAnchor.MiddleCenter, true);
+            UITheme.At(resultSubtitle.rectTransform, TextAnchor.UpperCenter, 0f, 110f, 1000f, 48f);
 
-            Text kicker = UITheme.NewText("kicker", panel.transform, "THE HOUSE REMEMBERS", 18, UITheme.Primary, UITheme.Display);
-            UITheme.Place(kicker.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(0f, 24f));
+            resultBadgeRect = UITheme.NewRect("badge", card);
+            UITheme.At(resultBadgeRect, TextAnchor.UpperLeft, 70f, 176f, 300f, 300f);
+            resultBurst = UITheme.NewImage("burst", resultBadgeRect, UISprites.Star(), UITheme.WithAlpha(UITheme.Sun, 0.55f));
+            UITheme.At(resultBurst.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 360f, 360f);
+            resultBurst.gameObject.AddComponent<UISpin>().DegreesPerSecond = 14f;
+            resultBadgeRing = UITheme.NewImage("ring", resultBadgeRect, UISprites.Circle(), UITheme.Yellow.Deep);
+            UITheme.At(resultBadgeRing.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 250f, 250f);
+            resultBadge = UITheme.NewImage("face", resultBadgeRect, UISprites.Circle(), Color.white);
+            UITheme.At(resultBadge.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 234f, 234f);
+            resultBadge.gameObject.AddComponent<UIGradient>().Set(UITheme.Yellow.Top, UITheme.Yellow.Bottom);
+            Image badgeGloss = UITheme.NewImage("gloss", resultBadgeRect, UISprites.Circle(), new Color(1f, 1f, 1f, 0.5f));
+            UITheme.At(badgeGloss.rectTransform, TextAnchor.MiddleCenter, 0f, 68f, 150f, 66f);
+            resultRating = UITheme.Heading("rating", resultBadgeRect, "S", 172, Color.white, UITheme.Yellow.Stroke, TextAnchor.MiddleCenter, 10f, true);
+            UITheme.At(resultRating.rectTransform, TextAnchor.MiddleCenter, 0f, 4f, 234f, 226f);
+            UIIdle badgeBob = resultBadgeRect.gameObject.AddComponent<UIIdle>();
+            badgeBob.Move = new Vector2(0f, 8f);
+            badgeBob.Rotate = 3f;
+            badgeBob.ScaleAmount = 0.03f;
+            badgeBob.Speed = 0.6f;
+            badgeBob.Rebase();
 
-            resultTitle = UITheme.NewText("title", panel.transform, "UNSEEN", 66, UITheme.Cream, UITheme.Logo);
-            UITheme.Place(resultTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(0f, 78f));
-            UITheme.AddShadow(resultTitle, new Color(0f, 0.015f, 0.04f, 0.6f), new Vector2(0f, -5f));
-
-            Image rule = UITheme.NewImage("rule", panel.transform, UITheme.LineSprite, UITheme.Rule);
-            UITheme.Place(rule.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(520f, 1f));
-
-            resultSubtitle = UITheme.NewText("sub", panel.transform, "The Curator walked past you twice.", 17, UITheme.Muted, UITheme.Body);
-            UITheme.Place(resultSubtitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -122f), new Vector2(0f, 26f));
-
-            resultRating = UITheme.NewText("rating", panel.transform, "S", 104, UITheme.Primary, UITheme.Logo);
-            UITheme.Place(resultRating.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(150f, -144f), new Vector2(170f, 110f));
-            UITheme.AddShadow(resultRating, new Color(0f, 0.015f, 0.04f, 0.55f), new Vector2(0f, -4f));
-            Text ratingLabel = UITheme.NewText("rating label", panel.transform, "HUNT RATING", 12, UITheme.Muted, UITheme.BodyBold);
-            UITheme.Place(ratingLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(150f, -250f), new Vector2(190f, 20f));
+            Text ratingLabel = UITheme.Caption("rating label", card, "RATING", 26, UITheme.InkSoft);
+            UITheme.At(ratingLabel.rectTransform, TextAnchor.UpperLeft, 70f, 486f, 300f, 30f);
+            resultScale = UITheme.Heading("scale", card, "", 40, UITheme.InkSoft, Color.clear, TextAnchor.MiddleCenter, 0f, false);
+            UITheme.At(resultScale.rectTransform, TextAnchor.UpperLeft, 70f, 516f, 300f, 54f);
 
             for (int i = 0; i < 5; i++)
             {
-                float y = -152f - i * 46f;
-                Image statCard = UITheme.NewImage("stat card" + i, panel.transform, UITheme.PanelSoftSprite, new Color(UITheme.InkSoft.r, UITheme.InkSoft.g, UITheme.InkSoft.b, 0.62f));
-                UITheme.Place(statCard.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(296f, y - 4f), new Vector2(500f, 38f));
-                statCard.raycastTarget = false;
-                Image statAccent = UITheme.NewImage("stat accent" + i, statCard.transform, UITheme.LineSprite, i == 0 ? UITheme.Gold : UITheme.Primary);
-                UITheme.Place(statAccent.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(2f, -12f));
-                resultLabels[i] = UITheme.NewText("label" + i, panel.transform, "", 14, UITheme.Muted, UITheme.BodyBold, TextAnchor.MiddleLeft);
-                UITheme.Place(resultLabels[i].rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(320f, y), new Vector2(300f, 30f));
-                resultValues[i] = UITheme.NewText("value" + i, panel.transform, "", 26, UITheme.Cream, UITheme.Display, TextAnchor.MiddleRight);
-                UITheme.Place(resultValues[i].rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-64f, y), new Vector2(300f, 30f));
+                RectTransform row = UITheme.NewRect("stat " + i, card);
+                UITheme.At(row, TextAnchor.UpperLeft, 450f, 190f + i * 76f, 660f, 66f);
+                Image back = UITheme.NewRoundedGradient("back", row, 30f, MathX.Hex("#EFE8FF"), MathX.Hex("#DFD3FF"));
+                UITheme.Stretch(back.rectTransform);
+                Image dot = UITheme.NewImage("dot", row, UISprites.Circle(), i == 0 ? UITheme.Sun : UITheme.Grape);
+                UITheme.At(dot.rectTransform, TextAnchor.MiddleLeft, 20f, 0f, 22f, 22f);
+                resultLabels[i] = UITheme.Caption("label", row, "", 27, UITheme.InkSoft, TextAnchor.MiddleLeft);
+                UITheme.At(resultLabels[i].rectTransform, TextAnchor.MiddleLeft, 58f, 0f, 340f, 40f);
+                resultValues[i] = UITheme.Heading("value", row, "", 42, UITheme.Ink, Color.clear, TextAnchor.MiddleRight, 0f, false);
+                UITheme.At(resultValues[i].rectTransform, TextAnchor.MiddleRight, 28f, 0f, 260f, 56f);
+                resultRows[i] = row.gameObject;
+                PopIn(row, 0.2f + i * 0.07f, new Vector2(60f, 0f), 0.45f, 0.9f);
             }
 
-            resultScale = UITheme.NewText("scale", panel.transform, "", 20, UITheme.Muted, UITheme.Display);
-            UITheme.Place(resultScale.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(560f, 26f));
-
-            Button retry = UITheme.NewButton("retry", panel.transform, "PLAY AGAIN", 26, new Vector2(330f, 62f), UITheme.Primary, UITheme.Ink, Color.clear, false, UITheme.Logo);
-            UITheme.Place(retry.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-180f, 26f), new Vector2(330f, 62f));
+            Button retry = UITheme.NewCandyButton("retry", card, "PLAY AGAIN", 48, new Vector2(460f, 106f), UITheme.Yellow, UIIcon.Reload, -1f, true, true);
+            UITheme.At(retry.GetComponent<RectTransform>(), TextAnchor.LowerCenter, -250f, 40f, 460f, 106f);
             retry.onClick.AddListener(() => OnRetry?.Invoke());
 
-            Button menu = UITheme.NewButton("menu", panel.transform, "BACK TO MENU", 17, new Vector2(330f, 62f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(menu.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 26f), new Vector2(330f, 62f));
+            Button menu = UITheme.NewCandyButton("menu", card, "MENU", 48, new Vector2(400f, 106f), UITheme.Glass, UIIcon.Back, -1f, false, false);
+            UITheme.At(menu.GetComponent<RectTransform>(), TextAnchor.LowerCenter, 250f, 40f, 400f, 106f);
             menu.onClick.AddListener(() => OnMenu?.Invoke());
             resultsScreen.SetActive(false);
         }
@@ -358,36 +294,38 @@ namespace ChromaHide
         public void ShowResults(bool win, string title, string subtitle, string rating, string[] labels, string[] values)
         {
             if (resultsScreen == null) return;
-            resultTitle.text = title;
-            resultTitle.color = win ? UITheme.Primary : UITheme.Crimson;
+            CandyStyle ribbonStyle = win ? UITheme.Green : UITheme.Red;
+            resultRibbon.Apply(ribbonStyle);
+            resultRibbon.SetLabel(title);
             resultSubtitle.text = subtitle;
             resultRating.text = rating;
-            resultRating.color = win ? UITheme.Primary : UITheme.Crimson;
-            if (resultScale != null)
+            CandyStyle badgeStyle = win ? UITheme.Yellow : UITheme.Purple;
+            resultBadge.GetComponent<UIGradient>().Set(badgeStyle.Top, badgeStyle.Bottom);
+            resultBadgeRing.color = badgeStyle.Deep;
+            resultBurst.color = UITheme.WithAlpha(win ? UITheme.Sun : UITheme.Grape, 0.5f);
+            UIStroke ratingStroke = resultRating.GetComponent<UIStroke>();
+            ratingStroke.StrokeColor = badgeStyle.Stroke;
+            ratingStroke.Apply();
+
+            string hot = MathX.ToHex(win ? UITheme.Tangerine : UITheme.Grape);
+            string cold = MathX.ToHex(MathX.Hex("#B8ACDF"));
+            string[] grades = { "S", "A", "B", "C", "D" };
+            string scale = "";
+            for (int i = 0; i < grades.Length; i++)
             {
-                string hot = win ? MathX.ToHex(UITheme.Primary) : MathX.ToHex(UITheme.Crimson);
-                string cold = MathX.ToHex(new Color(0.38f, 0.47f, 0.58f, 1f));
-                string[] grades = { "S", "A", "B", "C", "D" };
-                string scale = "";
-                for (int i = 0; i < grades.Length; i++)
-                {
-                    if (i > 0) scale += "      ";
-                    scale += grades[i] == rating
-                        ? "<color=" + hot + ">" + grades[i] + "</color>"
-                        : "<color=" + cold + ">" + grades[i] + "</color>";
-                }
-                resultScale.text = scale;
+                if (i > 0) scale += "  ";
+                scale += grades[i] == rating ? "<color=" + hot + "><size=54>" + grades[i] + "</size></color>" : "<color=" + cold + ">" + grades[i] + "</color>";
             }
-            if (resultGlow != null) resultGlow.color = win ? new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.12f) : new Color(UITheme.Crimson.r, UITheme.Crimson.g, UITheme.Crimson.b, 0.14f);
+            resultScale.text = scale;
+
             for (int i = 0; i < resultLabels.Length; i++)
             {
                 bool has = labels != null && i < labels.Length;
                 resultLabels[i].text = has ? labels[i] : "";
                 resultValues[i].text = values != null && i < values.Length ? values[i] : "";
-                resultLabels[i].transform.parent.gameObject.SetActive(true);
-                resultLabels[i].gameObject.SetActive(has);
-                resultValues[i].gameObject.SetActive(has);
+                resultRows[i].SetActive(has);
             }
+            if (win) UIFx.ConfettiRain(UITheme.Confetti, 110);
         }
     }
 }

@@ -1,58 +1,89 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace ChromaHide
 {
+    /// <summary>A glossy candy colour ramp: lit top, saturated bottom, a deep lip and an outline for text.</summary>
+    [System.Serializable]
+    public struct CandyStyle
+    {
+        public Color Top;
+        public Color Bottom;
+        public Color Deep;
+        public Color Stroke;
+        public Color Text;
+
+        public CandyStyle(string top, string bottom, string deep, string stroke, string text = "#FFFFFF")
+        {
+            Top = MathX.Hex(top);
+            Bottom = MathX.Hex(bottom);
+            Deep = MathX.Hex(deep);
+            Stroke = MathX.Hex(stroke);
+            Text = MathX.Hex(text);
+        }
+
+        public Color Mid
+        {
+            get { return Color.Lerp(Top, Bottom, 0.5f); }
+        }
+
+        public CandyStyle WithText(Color text, Color stroke)
+        {
+            CandyStyle copy = this;
+            copy.Text = text;
+            copy.Stroke = stroke;
+            return copy;
+        }
+    }
+
     public static class UITheme
     {
-        public static readonly Color Ink = MathX.Hex("#060B14");
-        public static readonly Color InkSoft = MathX.Hex("#0D1624");
-        public static readonly Color Cream = MathX.Hex("#F3F7FB");
-        public static readonly Color Muted = MathX.Hex("#94A5BA");
-        public static readonly Color Primary = MathX.Hex("#42E8FF");
-        public static readonly Color PrimaryBright = MathX.Hex("#A7F6FF");
-        public static readonly Color PrimaryDeep = MathX.Hex("#075F72");
-        public static readonly Color Gold = MathX.Hex("#FFC95A");
-        public static readonly Color GoldBright = MathX.Hex("#FFE59A");
-        public static readonly Color GoldDeep = MathX.Hex("#8F5E10");
-        public static readonly Color Emerald = MathX.Hex("#2EE6A7");
-        public static readonly Color Crimson = MathX.Hex("#FF5F7E");
-        public static readonly Color Alert = MathX.Hex("#FF9F5A");
-        public static readonly Color Violet = MathX.Hex("#8B5CF6");
-        public static readonly Color Magenta = MathX.Hex("#F452C4");
-        public static readonly Color Sky = MathX.Hex("#45C6FF");
-        public static readonly Color Lime = MathX.Hex("#C4F35B");
-        public static readonly Color Panel = new Color(0.04f, 0.075f, 0.13f, 0.9f);
-        public static readonly Color PanelLight = new Color(0.07f, 0.115f, 0.19f, 0.92f);
-        public static readonly Color PanelDeep = new Color(0.018f, 0.038f, 0.07f, 0.94f);
-        public static readonly Color ButtonGhost = new Color(0.09f, 0.14f, 0.22f, 0.94f);
-        public static readonly Color Edge = new Color(0.26f, 0.91f, 1f, 0.13f);
-        public static readonly Color Rule = new Color(1f, 1f, 1f, 0.12f);
-        public static readonly Color Shadow = new Color(0f, 0f, 0f, 0.55f);
-        public static readonly Color SliderTrack = new Color(0.11f, 0.17f, 0.26f, 0.96f);
+        // Structure: deep indigo for pills and dimmers, lavender cards, ink text on light.
+        public static readonly Color Night = MathX.Hex("#1D1050");
+        public static readonly Color NightSoft = MathX.Hex("#2D1A76");
+        public static readonly Color Plum = MathX.Hex("#3B2191");
+        public static readonly Color Lavender = MathX.Hex("#F6F1FF");
+        public static readonly Color LavenderDeep = MathX.Hex("#E2D8FF");
+        public static readonly Color LavenderEdge = MathX.Hex("#C9BAF7");
+        public static readonly Color Ink = MathX.Hex("#2B1A6B");
+        public static readonly Color InkSoft = MathX.Hex("#7466B0");
+        public static readonly Color Cream = Color.white;
+        public static readonly Color Muted = MathX.Hex("#BBAEF2");
+
+        // Candy hues.
+        public static readonly Color Sun = MathX.Hex("#FFD23F");
+        public static readonly Color Tangerine = MathX.Hex("#FF8A1F");
+        public static readonly Color Cherry = MathX.Hex("#FF4D6D");
+        public static readonly Color Bubblegum = MathX.Hex("#FF4FB3");
+        public static readonly Color Grape = MathX.Hex("#8B5CFF");
+        public static readonly Color Ocean = MathX.Hex("#2FA8FF");
+        public static readonly Color Aqua = MathX.Hex("#19D3C5");
+        public static readonly Color Mint = MathX.Hex("#38E07D");
+        public static readonly Color Lime = MathX.Hex("#B6F23B");
+
+        public static readonly Color[] Confetti =
+        {
+            MathX.Hex("#FFD23F"), MathX.Hex("#FF4FB3"), MathX.Hex("#2FA8FF"), MathX.Hex("#38E07D"),
+            MathX.Hex("#8B5CFF"), MathX.Hex("#FF8A1F"), MathX.Hex("#19D3C5"), MathX.Hex("#FF4D6D")
+        };
+
+        public static readonly CandyStyle Yellow = new CandyStyle("#FFE766", "#FFB400", "#C46A00", "#8A3F00");
+        public static readonly CandyStyle Orange = new CandyStyle("#FFB04A", "#FF7A12", "#B94700", "#7D2A00");
+        public static readonly CandyStyle Pink = new CandyStyle("#FF8AD1", "#FF3FA6", "#B3146F", "#6E0A44");
+        public static readonly CandyStyle Purple = new CandyStyle("#B08CFF", "#7442F5", "#4A22B8", "#2B0F72");
+        public static readonly CandyStyle Blue = new CandyStyle("#6FCBFF", "#2491F5", "#0F5DB8", "#093B78");
+        public static readonly CandyStyle Teal = new CandyStyle("#6FF0E0", "#12BDB0", "#07857C", "#04524C");
+        public static readonly CandyStyle Green = new CandyStyle("#8DF5AE", "#25CF63", "#11803C", "#0A4F25");
+        public static readonly CandyStyle Red = new CandyStyle("#FF8FA3", "#F23A5C", "#A8102F", "#650719");
+        public static readonly CandyStyle Glass = new CandyStyle("#FFFFFF", "#E9E0FF", "#B7A8EE", "#00000000", "#2B1A6B");
+        public static readonly CandyStyle Dark = new CandyStyle("#5B3CD6", "#351E94", "#1A0D55", "#1A0D55");
+        public static readonly CandyStyle Locked = new CandyStyle("#D8D0F0", "#BDB2E2", "#9488C4", "#00000000", "#8A7EC0");
 
         public static Font Logo;
         public static Font Display;
-        public static Font Serif;
         public static Font Body;
         public static Font BodyBold;
         public static Font BodyBlack;
-
-        public static Sprite PanelSprite;
-        public static Sprite PanelSoftSprite;
-        public static Sprite ButtonSprite;
-        public static Sprite PillSprite;
-        public static Sprite CircleSprite;
-        public static Sprite RingSprite;
-        public static Sprite SoftCircleSprite;
-        public static Sprite VignetteSprite;
-        public static Sprite LineSprite;
-        public static Sprite DiamondSprite;
-        public static Sprite GradientSprite;
-        public static Sprite LeftFadeSprite;
-        public static Sprite RightFadeSprite;
-        public static Sprite SliderTrackSprite;
 
         private static bool ready;
 
@@ -61,16 +92,14 @@ namespace ChromaHide
             if (ready) return;
             ready = true;
 
-            Serif = Resources.Load<Font>("Fonts/Cinzel");
-            Display = Resources.Load<Font>("Fonts/BebasNeue-Regular");
+            Display = Resources.Load<Font>("Fonts/LilitaOne-Regular");
             Logo = Resources.Load<Font>("Fonts/LuckiestGuy-Regular");
-            Body = Resources.Load<Font>("Fonts/Lato-Regular");
-            BodyBold = Resources.Load<Font>("Fonts/Lato-Bold");
-            BodyBlack = Resources.Load<Font>("Fonts/Lato-Black");
-            if (Display == null) Display = Serif;
-            if (Logo == null) Logo = Display;
-            if (Serif == null) Serif = BodyBlack;
+            Body = Resources.Load<Font>("Fonts/Nunito-SemiBold");
+            BodyBold = Resources.Load<Font>("Fonts/Nunito-ExtraBold");
+            BodyBlack = Resources.Load<Font>("Fonts/Nunito-Black");
+            if (Body == null) Body = Resources.Load<Font>("Fonts/Lato-Regular");
             if (Body == null) Body = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (BodyBold == null) BodyBold = Resources.Load<Font>("Fonts/Lato-Bold");
             if (BodyBold == null) BodyBold = Body;
             if (BodyBlack == null) BodyBlack = BodyBold;
             if (Display == null) Display = BodyBlack;
@@ -79,160 +108,16 @@ namespace ChromaHide
             Shader fontShader = Shader.Find("ChromaHide/UIFont");
             if (fontShader != null)
             {
-                foreach (Font font in new[] { Logo, Display, Serif, Body, BodyBold, BodyBlack })
+                foreach (Font font in new[] { Logo, Display, Body, BodyBold, BodyBlack })
                 {
                     if (font == null || font.material == null) continue;
-                    Texture texture = font.material.mainTexture;
-                    float useLum = 0f;
-                    if (texture is Texture2D tex2d)
-                    {
-                        useLum = 0f;
-                    }
                     font.material.shader = fontShader;
-                    font.material.SetFloat("_UseLuminance", useLum);
+                    font.material.SetFloat("_UseLuminance", 0f);
                 }
             }
-
-            PanelSprite = RoundedSprite(64, 16, 6);
-            PanelSoftSprite = RoundedSprite(64, 22, 10);
-            ButtonSprite = RoundedSprite(64, 10, 3);
-            PillSprite = RoundedSprite(48, 12, 4);
-            CircleSprite = CircleTexture(128);
-            RingSprite = RingTexture(128, 5f);
-            SoftCircleSprite = SoftCircle(128);
-            VignetteSprite = Vignette(256);
-            LineSprite = SolidSprite();
-            DiamondSprite = Diamond(64);
-            GradientSprite = Gradient(4, 64);
-            LeftFadeSprite = LeftFade(256);
-            RightFadeSprite = RightFade(256);
-            SliderTrackSprite = Capsule(96, 16);
         }
 
-        private static Sprite RoundedSprite(int size, int radius, int border)
-        {
-            PixelCanvas canvas = TextureFactory.RoundedRect(size, radius, Color.white, Color.white, 1);
-            Texture2D tex = canvas.ToTexture("ui_round", false);
-            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
-                SpriteMeshType.FullRect, new Vector4(radius + 2, radius + 2, radius + 2, radius + 2));
-        }
-
-        private static Sprite Capsule(int width, int height)
-        {
-            PixelCanvas canvas = new PixelCanvas(width, height, Color.clear);
-            float radius = height * 0.5f;
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
-                float cx = Mathf.Clamp(x, radius, width - radius);
-                float dx = x - cx;
-                float dy = y - radius;
-                float d = Mathf.Sqrt(dx * dx + dy * dy);
-                float a = Mathf.Clamp01((radius - 0.8f - d) * 1.8f);
-                canvas.Set(x, y, new Color(1f, 1f, 1f, a));
-            }
-            return Sprite.Create(canvas.ToTexture("ui_capsule", false), new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite CircleTexture(int size)
-        {
-            PixelCanvas canvas = new PixelCanvas(size, size, new Color(0, 0, 0, 0));
-            float half = size * 0.5f;
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float d = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half)) / half;
-                float a = Mathf.Clamp01((1f - d) * half * 0.5f);
-                canvas.Set(x, y, new Color(1f, 1f, 1f, a));
-            }
-            return Sprite.Create(canvas.ToTexture("ui_circle", false), new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite SoftCircle(int size)
-        {
-            PixelCanvas canvas = TextureFactory.SoftCircle(size);
-            return Sprite.Create(canvas.ToTexture("ui_soft_circle", false), new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite RingTexture(int size, float thickness)
-        {
-            PixelCanvas canvas = new PixelCanvas(size, size, new Color(0, 0, 0, 0));
-            float half = size * 0.5f;
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float d = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half));
-                float a = Mathf.Clamp01((half - 2f - d) / 1.5f) * Mathf.Clamp01((d - (half - thickness - 2f)) / 1.5f);
-                canvas.Set(x, y, new Color(1f, 1f, 1f, a));
-            }
-            return Sprite.Create(canvas.ToTexture("ui_ring", false), new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite Vignette(int size)
-        {
-            PixelCanvas canvas = new PixelCanvas(size, size, new Color(0, 0, 0, 0));
-            float half = size * 0.5f;
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float d = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half)) / half;
-                float a = Mathf.SmoothStep(0.35f, 1.05f, d) * 0.9f;
-                canvas.Set(x, y, new Color(0.01f, 0.018f, 0.045f, a));
-            }
-            return Sprite.Create(canvas.ToTexture("ui_vignette", false), new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite SolidSprite()
-        {
-            Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            tex.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite Diamond(int size)
-        {
-            PixelCanvas canvas = new PixelCanvas(size, size, new Color(0, 0, 0, 0));
-            float half = size * 0.5f;
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float d = Mathf.Abs(x - half) + Mathf.Abs(y - half);
-                float a = Mathf.Clamp01((half - d) / 3f);
-                canvas.Set(x, y, new Color(1f, 1f, 1f, a));
-            }
-            return Sprite.Create(canvas.ToTexture("ui_diamond", false), new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite Gradient(int width, int height)
-        {
-            PixelCanvas canvas = TextureFactory.VerticalGradient(width, height, new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0f));
-            return Sprite.Create(canvas.ToTexture("ui_gradient", false), new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite LeftFade(int width)
-        {
-            PixelCanvas canvas = new PixelCanvas(width, 8, Color.clear);
-            for (int x = 0; x < width; x++)
-            {
-                float t = x / (float)(width - 1);
-                float a = Mathf.SmoothStep(0f, 1f, 1f - t) * 0.92f;
-                for (int y = 0; y < 8; y++) canvas.Set(x, y, new Color(0.018f, 0.045f, 0.085f, a));
-            }
-            return Sprite.Create(canvas.ToTexture("ui_left_fade", false), new Rect(0, 0, width, 8), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static Sprite RightFade(int width)
-        {
-            PixelCanvas canvas = new PixelCanvas(width, 8, Color.clear);
-            for (int x = 0; x < width; x++)
-            {
-                float t = x / (float)(width - 1);
-                float a = Mathf.SmoothStep(0f, 1f, t) * 0.94f;
-                for (int y = 0; y < 8; y++) canvas.Set(x, y, new Color(0.014f, 0.034f, 0.072f, a));
-            }
-            return Sprite.Create(canvas.ToTexture("ui_right_fade", false), new Rect(0, 0, width, 8), new Vector2(0.5f, 0.5f), 100f);
-        }
+        // ---------------------------------------------------------------- basic builders
 
         public static RectTransform NewRect(string name, Transform parent)
         {
@@ -283,99 +168,48 @@ namespace ChromaHide
         {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
             rect.offsetMin = new Vector2(left, bottom);
             rect.offsetMax = new Vector2(-right, -top);
         }
 
-        public static Button NewButton(string name, Transform parent, string label, int fontSize, Vector2 size, Color fill,
-            Color textColor, Color borderColor, bool bold = true, Font font = null, TextAnchor labelAnchor = TextAnchor.MiddleCenter)
+        /// <summary>
+        /// Anchors to one of nine points. x and y are insets from the anchored edges (towards the
+        /// centre); on a centred axis they are plain offsets (x right, y up).
+        /// </summary>
+        public static RectTransform At(RectTransform rect, TextAnchor anchor, float x, float y, float w, float h)
         {
-            RectTransform rect = NewRect(name, parent);
-            rect.sizeDelta = size;
-            Image bg = rect.gameObject.AddComponent<Image>();
-            bg.sprite = ButtonSprite;
-            bg.type = Image.Type.Sliced;
-            bg.color = fill;
-            Button button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
-            ColorBlock colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1f);
-            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-            colors.selectedColor = Color.white;
-            colors.fadeDuration = 0.08f;
-            button.colors = colors;
-
-            Shadow shadow = bg.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = Deep(fill);
-            shadow.effectDistance = new Vector2(0f, -7f);
-            shadow.useGraphicAlpha = true;
-
-            Image bottomEdge = NewImage("bottom edge", rect, LineSprite, Deep(fill, 0.72f));
-            bottomEdge.rectTransform.anchorMin = new Vector2(0f, 0f);
-            bottomEdge.rectTransform.anchorMax = new Vector2(1f, 0f);
-            bottomEdge.rectTransform.pivot = new Vector2(0.5f, 0f);
-            bottomEdge.rectTransform.anchoredPosition = new Vector2(0f, 3f);
-            bottomEdge.rectTransform.sizeDelta = new Vector2(-14f, 3f);
-
-            Image gloss = NewImage("gloss", rect, GradientSprite, new Color(1f, 1f, 1f, 0.09f));
-            Stretch(gloss.rectTransform, 2f, 2f, 2f, 2f);
-            Image topGlint = NewImage("top glint", rect, LineSprite, new Color(1f, 1f, 1f, 0.18f));
-            topGlint.rectTransform.anchorMin = new Vector2(0f, 1f);
-            topGlint.rectTransform.anchorMax = new Vector2(1f, 1f);
-            topGlint.rectTransform.pivot = new Vector2(0.5f, 1f);
-            topGlint.rectTransform.anchoredPosition = new Vector2(0f, -3f);
-            topGlint.rectTransform.sizeDelta = new Vector2(-18f, 2f);
-
-            Text text = NewText("label", rect, label, fontSize, textColor, font != null ? font : (bold ? BodyBold : Body), labelAnchor);
-            Stretch(text.rectTransform, 10f, 10f, 2f, 2f);
-            UIButtonFeel feel = rect.gameObject.AddComponent<UIButtonFeel>();
-            feel.Configure(rect, fill);
-            return button;
+            bool left = anchor == TextAnchor.UpperLeft || anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.LowerLeft;
+            bool right = anchor == TextAnchor.UpperRight || anchor == TextAnchor.MiddleRight || anchor == TextAnchor.LowerRight;
+            bool upper = anchor == TextAnchor.UpperLeft || anchor == TextAnchor.UpperCenter || anchor == TextAnchor.UpperRight;
+            bool lower = anchor == TextAnchor.LowerLeft || anchor == TextAnchor.LowerCenter || anchor == TextAnchor.LowerRight;
+            Vector2 a = new Vector2(left ? 0f : right ? 1f : 0.5f, upper ? 1f : lower ? 0f : 0.5f);
+            rect.anchorMin = a;
+            rect.anchorMax = a;
+            rect.pivot = a;
+            rect.anchoredPosition = new Vector2(right ? -x : x, upper ? -y : y);
+            rect.sizeDelta = new Vector2(w, h);
+            return rect;
         }
 
-        public static Button NewFlatButton(string name, Transform parent, string label, int fontSize, Vector2 size, Color fill,
-            Color textColor, Color borderColor, bool bold = true, Font font = null, TextAnchor labelAnchor = TextAnchor.MiddleCenter)
+        public static RectTransform At(Component component, TextAnchor anchor, float x, float y, float w, float h)
         {
-            RectTransform rect = NewRect(name, parent);
-            rect.sizeDelta = size;
-            Image bg = rect.gameObject.AddComponent<Image>();
-            bg.sprite = PanelSoftSprite;
-            bg.type = Image.Type.Sliced;
-            bg.color = fill;
-            Button button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
-            ColorBlock colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f);
-            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
-            colors.selectedColor = Color.white;
-            colors.fadeDuration = 0.06f;
-            button.colors = colors;
-
-            if (borderColor.a > 0.001f)
-            {
-                Image edge = NewImage("flat edge", rect, LineSprite, borderColor);
-                edge.rectTransform.anchorMin = new Vector2(0f, 0f);
-                edge.rectTransform.anchorMax = new Vector2(1f, 0f);
-                edge.rectTransform.pivot = new Vector2(0.5f, 0f);
-                edge.rectTransform.anchoredPosition = Vector2.zero;
-                edge.rectTransform.sizeDelta = new Vector2(-8f, 2f);
-                edge.raycastTarget = false;
-            }
-
-            Text text = NewText("label", rect, label, fontSize, textColor, font != null ? font : (bold ? BodyBold : Body), labelAnchor);
-            Stretch(text.rectTransform, 10f, 10f, 2f, 2f);
-            UIButtonFeel feel = rect.gameObject.AddComponent<UIButtonFeel>();
-            feel.Configure(rect, fill);
-            return button;
+            return At((RectTransform)component.transform, anchor, x, y, w, h);
         }
 
-        public static Color Deep(Color c, float amount = 0.62f)
+        public static Color Deep(Color c, float amount = 0.45f)
         {
-            Color deep = Color.Lerp(c, new Color(Ink.r, Ink.g, Ink.b, 1f), amount);
-            deep.a = Mathf.Max(c.a, 0.85f);
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            Color deep = Color.HSVToRGB(Mathf.Repeat(h - 0.012f, 1f), Mathf.Clamp01(s * 1.05f), v * (1f - amount));
+            deep.a = c.a;
             return deep;
+        }
+
+        public static Color Lift(Color c, float amount = 0.3f)
+        {
+            Color lifted = Color.Lerp(c, Color.white, amount);
+            lifted.a = c.a;
+            return lifted;
         }
 
         public static Color WithAlpha(Color c, float alpha)
@@ -386,17 +220,9 @@ namespace ChromaHide
 
         public static Color Scrim(float alpha)
         {
-            Color c = Ink;
+            Color c = Night;
             c.a = alpha;
             return c;
-        }
-
-        public static void AddShadow(Graphic graphic, Color color, Vector2 distance)
-        {
-            Shadow shadow = graphic.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = color;
-            shadow.effectDistance = distance;
-            shadow.useGraphicAlpha = true;
         }
 
         public static void AddOutline(Graphic graphic, Color color, Vector2 distance)
@@ -407,324 +233,326 @@ namespace ChromaHide
             outline.useGraphicAlpha = true;
         }
 
-        public static Image NewPill(string name, Transform parent, string text, int fontSize, Color fill, Color textColor, Color border)
+        public static void AddShadow(Graphic graphic, Color color, Vector2 distance)
         {
-            Image pill = NewImage(name, parent, PillSprite, fill);
-            pill.type = Image.Type.Sliced;
-            Text label = NewText("label", pill.transform, text, fontSize, textColor, BodyBold);
-            Stretch(label.rectTransform, 16f, 16f, 0f, 0f);
-            return pill;
+            Shadow shadow = graphic.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = color;
+            shadow.effectDistance = distance;
+            shadow.useGraphicAlpha = true;
         }
 
-        public static Slider NewSlider(string name, Transform parent, Vector2 size, Color fillColor)
+        // ---------------------------------------------------------------- text
+
+        public static UIStroke AddStroke(Graphic graphic, Color stroke, float size, Color shadow, Vector2 shadowOffset, int samples = 10)
         {
+            UIStroke effect = graphic.gameObject.AddComponent<UIStroke>();
+            effect.StrokeColor = stroke;
+            effect.Size = size;
+            effect.Samples = samples;
+            effect.ShadowColor = shadow;
+            effect.ShadowOffset = shadowOffset;
+            return effect;
+        }
+
+        /// <summary>Chunky display type: Lilita One with a thick outline and a soft drop shadow.</summary>
+        public static Text Heading(string name, Transform parent, string text, int size, Color fill, Color stroke,
+            TextAnchor anchor = TextAnchor.MiddleCenter, float strokeSize = -1f, bool shadow = true)
+        {
+            Text label = NewText(name, parent, text, size, fill, Display, anchor);
+            float s = strokeSize >= 0f ? strokeSize : Mathf.Clamp(size * 0.085f, 2f, 9f);
+            Color shade = new Color(stroke.r * 0.35f, stroke.g * 0.35f, stroke.b * 0.35f, 0.42f);
+            if (stroke.a < 0.01f) s = 0f;
+            AddStroke(label, stroke, s, shadow ? shade : Color.clear, new Vector2(0f, -Mathf.Max(2f, s * 0.9f)), s > 5f ? 12 : 8);
+            return label;
+        }
+
+        public static Text Caption(string name, Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            return NewText(name, parent, text, size, color, BodyBold, anchor);
+        }
+
+        public static Text Copy(string name, Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter, bool wrap = false)
+        {
+            Text label = NewText(name, parent, text, size, color, Body, anchor);
+            if (wrap) label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            return label;
+        }
+
+        // ---------------------------------------------------------------- surfaces
+
+        public static Image NewSoftShadow(string name, Transform parent, float radius, float spread, float alpha, Vector2 offset)
+        {
+            Image shadow = NewImage(name, parent, UISprites.RoundedShadow(radius, spread), new Color(0.06f, 0.02f, 0.22f, alpha));
+            shadow.type = Image.Type.Sliced;
+            shadow.rectTransform.anchorMin = Vector2.zero;
+            shadow.rectTransform.anchorMax = Vector2.one;
+            shadow.rectTransform.offsetMin = new Vector2(-spread, -spread) + offset;
+            shadow.rectTransform.offsetMax = new Vector2(spread, spread) + offset;
+            return shadow;
+        }
+
+        public static Image NewRounded(string name, Transform parent, float radius, Color color)
+        {
+            Image image = NewImage(name, parent, UISprites.Rounded(radius), color);
+            image.type = Image.Type.Sliced;
+            return image;
+        }
+
+        public static Image NewRoundedGradient(string name, Transform parent, float radius, Color top, Color bottom)
+        {
+            Image image = NewRounded(name, parent, radius, Color.white);
+            image.gameObject.AddComponent<UIGradient>().Set(top, bottom);
+            return image;
+        }
+
+        /// <summary>A lavender card with a plum border, a lit rim and a soft shadow. Children go on the returned rect.</summary>
+        public static RectTransform NewCard(string name, Transform parent, Vector2 size, float radius = 44f, bool raycast = true, bool shadow = true)
+        {
+            RectTransform root = NewRect(name, parent);
+            root.sizeDelta = size;
+            Image hit = root.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            hit.raycastTarget = raycast;
+            hit.canvasRenderer.cullTransparentMesh = false;
+            if (shadow) NewSoftShadow("shadow", root, radius, 26f, 0.4f, new Vector2(0f, -16f));
+            Image border = NewRounded("border", root, radius, Plum);
+            Stretch(border.rectTransform);
+            const float edge = 6f;
+            Image fill = NewRoundedGradient("fill", root, radius - edge, Color.white, MathX.Hex("#E9E0FF"));
+            Stretch(fill.rectTransform, edge, edge, edge, edge);
+            Image rim = NewImage("rim", root, UISprites.RoundedOutline(radius - edge, 3f), new Color(1f, 1f, 1f, 0.85f));
+            rim.type = Image.Type.Sliced;
+            Stretch(rim.rectTransform, edge + 1f, edge + 1f, edge + 1f, edge + 1f);
+            return root;
+        }
+
+        /// <summary>A translucent dark pill for HUD readouts floating over the 3D scene.</summary>
+        public static RectTransform NewGlass(string name, Transform parent, Vector2 size, float radius = 36f, float alpha = 0.82f)
+        {
+            RectTransform root = NewRect(name, parent);
+            root.sizeDelta = size;
+            NewSoftShadow("shadow", root, radius, 14f, 0.32f, new Vector2(0f, -8f));
+            Image body = NewRoundedGradient("body", root, radius, WithAlpha(MathX.Hex("#4A2CB0"), alpha), WithAlpha(MathX.Hex("#26146B"), alpha));
+            Stretch(body.rectTransform);
+            Image rim = NewImage("rim", root, UISprites.RoundedOutline(radius, 3f), new Color(1f, 1f, 1f, 0.28f));
+            rim.type = Image.Type.Sliced;
+            Stretch(rim.rectTransform);
+            return root;
+        }
+
+        // ---------------------------------------------------------------- buttons
+
+        public static Button NewCandyButton(string name, Transform parent, string label, int fontSize, Vector2 size, CandyStyle style,
+            UIIcon? icon = null, float lip = -1f, bool shine = false, bool burst = false)
+        {
+            float radius = Mathf.Min(size.y * 0.5f, 62f);
+            if (lip < 0f) lip = Mathf.Clamp(size.y * 0.1f, 6f, 13f);
+            float outline = Mathf.Clamp(size.y * 0.045f, 3f, 6f);
+
+            RectTransform root = NewRect(name, parent);
+            root.sizeDelta = size;
+            Image hit = root.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            hit.raycastTarget = true;
+            hit.canvasRenderer.cullTransparentMesh = false;
+            Button button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = hit;
+            button.transition = Selectable.Transition.None;
+
+            CandyButton candy = root.gameObject.AddComponent<CandyButton>();
+
+            Image shadow = NewSoftShadow("shadow", root, radius, 18f, 0.34f, new Vector2(0f, -lip - 7f));
+            candy.Shadow = shadow;
+
+            Image deep = NewRounded("lip", root, radius + outline, style.Deep);
+            deep.rectTransform.anchorMin = Vector2.zero;
+            deep.rectTransform.anchorMax = Vector2.one;
+            deep.rectTransform.offsetMin = new Vector2(-outline, -outline - lip);
+            deep.rectTransform.offsetMax = new Vector2(outline, outline);
+            candy.Outline = deep;
+
+            RectTransform face = NewRect("face", root);
+            Stretch(face);
+            candy.Face = face;
+
+            Image body = NewRounded("body", face, radius, Color.white);
+            Stretch(body.rectTransform);
+            UIGradient gradient = body.gameObject.AddComponent<UIGradient>();
+            gradient.Set(style.Top, style.Bottom);
+            candy.Body = gradient;
+
+            Image rim = NewImage("rim", face, UISprites.RoundedOutline(radius, 3f), new Color(1f, 1f, 1f, 0.34f));
+            rim.type = Image.Type.Sliced;
+            Stretch(rim.rectTransform);
+
+            Image gloss = NewRounded("gloss", face, Mathf.Max(8f, radius - 8f), Color.white);
+            gloss.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            gloss.rectTransform.anchorMax = new Vector2(1f, 1f);
+            gloss.rectTransform.offsetMin = new Vector2(Mathf.Max(10f, radius * 0.42f), 0f);
+            gloss.rectTransform.offsetMax = new Vector2(-Mathf.Max(10f, radius * 0.42f), -Mathf.Max(6f, size.y * 0.06f));
+            gloss.gameObject.AddComponent<UIGradient>().Set(new Color(1f, 1f, 1f, 0.62f), new Color(1f, 1f, 1f, 0.02f));
+            candy.Gloss = gloss;
+
+            if (shine)
+            {
+                Image mask = NewRounded("shine mask", face, radius, Color.white);
+                Stretch(mask.rectTransform);
+                Mask clip = mask.gameObject.AddComponent<Mask>();
+                clip.showMaskGraphic = false;
+                Image band = NewImage("band", mask.transform, UISprites.Band(), new Color(1f, 1f, 1f, 0.55f));
+                band.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+                band.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                band.rectTransform.sizeDelta = new Vector2(Mathf.Max(70f, size.y * 0.8f), 40f);
+                band.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+                UIShine sweep = mask.gameObject.AddComponent<UIShine>();
+                sweep.Band = band.rectTransform;
+                sweep.Width = size.x;
+            }
+
+            if (!string.IsNullOrEmpty(label) || icon.HasValue)
+            {
+                Text text = null;
+                if (!string.IsNullOrEmpty(label))
+                {
+                    text = Heading("label", face, label, fontSize, style.Text, style.Stroke);
+                    Stretch(text.rectTransform, 8f, 8f, 0f, lip * 0.35f);
+                    candy.Label = text;
+                    candy.LabelStroke = text.GetComponent<UIStroke>();
+                }
+                if (icon.HasValue)
+                {
+                    float isz = Mathf.Min(size.y * 0.58f, 76f);
+                    Image iconImage = NewImage("icon", face, UISprites.Icon(icon.Value), style.Text);
+                    candy.Icon = iconImage;
+                    if (text == null)
+                    {
+                        At(iconImage.rectTransform, TextAnchor.MiddleCenter, 0f, lip * 0.2f, isz, isz);
+                    }
+                    else
+                    {
+                        float tw = text.preferredWidth;
+                        float gap = 12f;
+                        float total = isz + gap + tw;
+                        At(iconImage.rectTransform, TextAnchor.MiddleCenter, -total * 0.5f + isz * 0.5f, lip * 0.2f, isz, isz);
+                        At(text.rectTransform, TextAnchor.MiddleCenter, -total * 0.5f + isz + gap + tw * 0.5f, lip * 0.2f, tw + 8f, size.y);
+                    }
+                }
+            }
+
+            UIButtonFeel feel = root.gameObject.AddComponent<UIButtonFeel>();
+            feel.Configure(root, face, lip * 0.8f);
+            feel.Burst = burst;
+            feel.BurstColor = Color.Lerp(style.Top, Color.white, 0.4f);
+            candy.Style = style;
+            return button;
+        }
+
+        public static Button NewRoundButton(string name, Transform parent, UIIcon icon, float diameter, CandyStyle style, string caption = null, bool burst = false)
+        {
+            Button button = NewCandyButton(name, parent, null, 0, new Vector2(diameter, diameter), style, icon, -1f, false, burst);
+            if (!string.IsNullOrEmpty(caption))
+            {
+                CandyButton candy = button.GetComponent<CandyButton>();
+                Text text = Heading("caption", button.transform, caption, Mathf.RoundToInt(Mathf.Max(28f, diameter * 0.24f)), Color.white, MathX.Hex("#1A0D55"));
+                At(text.rectTransform, TextAnchor.LowerCenter, 0f, -diameter * 0.36f, diameter + 60f, diameter * 0.32f);
+                candy.Label = text;
+                candy.LabelStroke = text.GetComponent<UIStroke>();
+            }
+            return button;
+        }
+
+        /// <summary>A candy plate with no interaction: ribbons, badges and headers.</summary>
+        public static RectTransform NewPlate(string name, Transform parent, string label, int fontSize, Vector2 size, CandyStyle style, UIIcon? icon = null)
+        {
+            Button button = NewCandyButton(name, parent, label, fontSize, size, style, icon);
+            RectTransform rect = (RectTransform)button.transform;
+            Object.Destroy(button.GetComponent<UIButtonFeel>());
+            button.GetComponent<Image>().raycastTarget = false;
+            Object.Destroy(button);
+            return rect;
+        }
+
+        public static void SetEnabled(Button button, bool enabled)
+        {
+            if (button == null) return;
+            button.interactable = enabled;
+            CanvasGroup group = button.GetComponent<CanvasGroup>();
+            if (group == null) group = button.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = enabled ? 1f : 0.5f;
+        }
+
+        // ---------------------------------------------------------------- slider
+
+        public static Slider NewSlider(string name, Transform parent, Vector2 size, CandyStyle fill)
+        {
+            float trackHeight = Mathf.Clamp(size.y * 0.36f, 16f, 30f);
+            float knob = Mathf.Clamp(size.y, 46f, 68f);
+
             RectTransform rect = NewRect(name, parent);
             rect.sizeDelta = size;
-            float trackHeight = Mathf.Clamp(size.y * 0.24f, 6f, 9f);
-            float handleSize = Mathf.Clamp(size.y - 8f, 22f, 28f);
+            Image hit = rect.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            hit.raycastTarget = true;
+            hit.canvasRenderer.cullTransparentMesh = false;
 
-            Image hitZone = NewImage("hit zone", rect, LineSprite, new Color(1f, 1f, 1f, 0.01f));
-            Stretch(hitZone.rectTransform);
-            hitZone.raycastTarget = true;
-
-            Image track = NewImage("track", rect, SliderTrackSprite, SliderTrack);
-            track.type = Image.Type.Simple;
-            track.raycastTarget = true;
+            Image track = NewRoundedGradient("track", rect, trackHeight * 0.5f, MathX.Hex("#C9BBF5"), MathX.Hex("#E8E0FF"));
+            track.raycastTarget = false;
             track.rectTransform.anchorMin = new Vector2(0f, 0.5f);
             track.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             track.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             track.rectTransform.anchoredPosition = Vector2.zero;
             track.rectTransform.sizeDelta = new Vector2(0f, trackHeight);
-            AddShadow(track, new Color(0f, 0f, 0f, 0.34f), new Vector2(0f, -2f));
 
-            Image trackSheen = NewImage("sheen", track.transform, GradientSprite, new Color(1f, 1f, 1f, 0.075f));
-            Stretch(trackSheen.rectTransform, 1f, 1f, 0f, 1f);
-
-            RectTransform fillArea = NewRect("fillArea", rect);
+            RectTransform fillArea = NewRect("fill area", rect);
             fillArea.anchorMin = new Vector2(0f, 0.5f);
             fillArea.anchorMax = new Vector2(1f, 0.5f);
             fillArea.pivot = new Vector2(0.5f, 0.5f);
             fillArea.anchoredPosition = Vector2.zero;
-            fillArea.sizeDelta = new Vector2(-handleSize, trackHeight);
-            Image fill = NewImage("fill", fillArea, SliderTrackSprite, fillColor);
-            fill.type = Image.Type.Simple;
-            Stretch(fill.rectTransform);
-            Image fillSheen = NewImage("sheen", fill.transform, GradientSprite, new Color(1f, 1f, 1f, 0.18f));
-            Stretch(fillSheen.rectTransform, 1f, 1f, 0f, 1f);
+            fillArea.sizeDelta = new Vector2(-knob, trackHeight);
+            Image fillImage = NewRounded("fill", fillArea, trackHeight * 0.5f, Color.white);
+            fillImage.gameObject.AddComponent<UIGradient>().Set(fill.Top, fill.Bottom);
+            fillImage.rectTransform.anchorMin = new Vector2(0f, 0f);
+            fillImage.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            fillImage.rectTransform.offsetMin = new Vector2(-knob * 0.5f, 0f);
+            fillImage.rectTransform.offsetMax = new Vector2(0f, 0f);
 
-            RectTransform handleArea = NewRect("handleArea", rect);
-            Stretch(handleArea, handleSize * 0.5f, handleSize * 0.5f, 0f, 0f);
-            Image handle = NewImage("handle", handleArea, LineSprite, new Color(1f, 1f, 1f, 0.01f));
-            handle.raycastTarget = true;
-            handle.rectTransform.sizeDelta = new Vector2(handleSize, 0f);
+            RectTransform handleArea = NewRect("handle area", rect);
+            Stretch(handleArea, knob * 0.5f, knob * 0.5f, 0f, 0f);
+            RectTransform handle = NewRect("handle", handleArea);
+            handle.sizeDelta = new Vector2(knob, knob);
+            Image handleHit = handle.gameObject.AddComponent<Image>();
+            handleHit.color = Color.clear;
+            handleHit.raycastTarget = true;
+            handleHit.canvasRenderer.cullTransparentMesh = false;
 
-            Image knob = NewImage("knob", handle.transform, CircleSprite, Cream);
-            knob.raycastTarget = false;
-            knob.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            knob.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            knob.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            knob.rectTransform.anchoredPosition = Vector2.zero;
-            knob.rectTransform.sizeDelta = new Vector2(handleSize, handleSize);
-            AddShadow(knob, new Color(0f, 0f, 0f, 0.42f), new Vector2(0f, -3f));
-
-            Image halo = NewImage("halo", knob.transform, SoftCircleSprite, new Color(fillColor.r, fillColor.g, fillColor.b, 0.18f));
-            halo.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            halo.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            halo.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            halo.rectTransform.anchoredPosition = Vector2.zero;
-            halo.rectTransform.sizeDelta = new Vector2(handleSize + 18f, handleSize + 18f);
-            halo.transform.SetAsFirstSibling();
-
-            Image rim = NewImage("rim", knob.transform, RingSprite, new Color(fillColor.r, fillColor.g, fillColor.b, 0.78f));
-            Stretch(rim.rectTransform, 1f, 1f, 1f, 1f);
-            Image core = NewImage("core", knob.transform, CircleSprite, new Color(fillColor.r, fillColor.g, fillColor.b, 0.95f));
-            core.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            core.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            core.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            core.rectTransform.anchoredPosition = Vector2.zero;
-            core.rectTransform.sizeDelta = new Vector2(9f, 9f);
+            RectTransform visual = NewRect("visual", handle);
+            At(visual, TextAnchor.MiddleCenter, 0f, 0f, knob, knob);
+            Image halo = NewImage("halo", visual, UISprites.SoftCircle(), WithAlpha(fill.Bottom, 0f));
+            At(halo.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, knob * 1.9f, knob * 1.9f);
+            Image shadow = NewImage("shadow", visual, UISprites.SoftCircle(), new Color(0.1f, 0.04f, 0.3f, 0.4f));
+            At(shadow.rectTransform, TextAnchor.MiddleCenter, 0f, -knob * 0.12f, knob * 1.25f, knob * 1.25f);
+            Image outer = NewImage("outer", visual, UISprites.Circle(), fill.Deep);
+            At(outer.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, knob, knob);
+            Image inner = NewImage("inner", visual, UISprites.Circle(), Color.white);
+            At(inner.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, knob - 12f, knob - 12f);
+            inner.gameObject.AddComponent<UIGradient>().Set(Color.white, MathX.Hex("#E4DAFF"));
+            Image core = NewImage("core", visual, UISprites.Circle(), fill.Bottom);
+            At(core.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, knob * 0.34f, knob * 0.34f);
 
             Slider slider = rect.gameObject.AddComponent<Slider>();
-            slider.fillRect = fill.rectTransform;
-            slider.handleRect = handle.rectTransform;
-            slider.targetGraphic = knob;
+            slider.fillRect = fillImage.rectTransform;
+            slider.handleRect = handle;
+            slider.targetGraphic = handleHit;
             slider.direction = Slider.Direction.LeftToRight;
             slider.minValue = 0f;
             slider.maxValue = 1f;
             slider.value = 0.5f;
-            slider.transition = Selectable.Transition.ColorTint;
-            ColorBlock colors = slider.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f);
-            colors.pressedColor = new Color(0.9f, 0.96f, 1f, 1f);
-            colors.selectedColor = Color.white;
-            colors.fadeDuration = 0.08f;
-            slider.colors = colors;
+            slider.transition = Selectable.Transition.None;
 
-            ModernSliderFeedback feedback = rect.gameObject.AddComponent<ModernSliderFeedback>();
-            feedback.Configure(knob.rectTransform, halo, fillColor);
-            slider.onValueChanged.AddListener(_ => feedback.Pulse());
+            SliderKnobFeel feel = rect.gameObject.AddComponent<SliderKnobFeel>();
+            feel.Configure(visual, halo, fill.Bottom);
+            slider.onValueChanged.AddListener(_ => feel.Pulse());
             return slider;
-        }
-
-        public static Image NewPanel(string name, Transform parent, Color color, bool border = true)
-        {
-            Image panel = NewImage(name, parent, PanelSprite, color);
-            if (border)
-            {
-                Image edge = NewImage("gold edge", panel.transform, PanelSprite, Edge);
-                Stretch(edge.rectTransform, -1.5f, -1.5f, -1.5f, -1.5f);
-                edge.type = Image.Type.Sliced;
-                edge.fillCenter = false;
-                edge.transform.SetAsFirstSibling();
-                Image inner = NewImage("panel fill", panel.transform, PanelSprite, color);
-                Stretch(inner.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
-                panel.color = new Color(1f, 1f, 1f, 1f);
-                panel.sprite = PanelSprite;
-                panel.color = color;
-                inner.gameObject.SetActive(false);
-            }
-            return panel;
-        }
-
-        public static string Spaced(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return text;
-            char[] chars = new char[text.Length * 2 - 1];
-            for (int i = 0; i < text.Length; i++)
-            {
-                chars[i * 2] = text[i];
-                if (i < text.Length - 1) chars[i * 2 + 1] = '\u2009';
-            }
-            return new string(chars);
-        }
-    }
-
-    public class UIButtonFeel : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
-    {
-        private RectTransform rect;
-        private Color baseColor;
-        private bool hover;
-        private bool down;
-        private float amount;
-        private float clickPulse;
-
-        public void Configure(RectTransform target, Color color)
-        {
-            rect = target;
-            baseColor = color;
-        }
-
-        public void OnPointerEnter(PointerEventData eventData) { hover = true; }
-        public void OnPointerExit(PointerEventData eventData) { hover = false; down = false; }
-        public void OnPointerDown(PointerEventData eventData) { down = true; clickPulse = 1f; }
-        public void OnPointerUp(PointerEventData eventData) { down = false; }
-
-        private void Update()
-        {
-            if (rect == null) return;
-            float target = down ? 1f : hover ? 0.58f : 0f;
-            amount = Mathf.MoveTowards(amount, target, Time.unscaledDeltaTime * 8.5f);
-            clickPulse = Mathf.MoveTowards(clickPulse, 0f, Time.unscaledDeltaTime * 5.5f);
-            float scale = 1f + amount * 0.018f - (down ? 0.025f : 0f) + Mathf.Sin(clickPulse * Mathf.PI) * 0.018f;
-            rect.localScale = Vector3.one * scale;
-            float tilt = down ? -0.4f : hover ? 0.35f : 0f;
-            rect.localRotation = Quaternion.Euler(0f, 0f, tilt * amount);
-        }
-
-        private void OnDisable()
-        {
-            if (rect != null)
-            {
-                rect.localScale = Vector3.one;
-                rect.localRotation = Quaternion.identity;
-            }
-            hover = false;
-            down = false;
-            amount = 0f;
-            clickPulse = 0f;
-        }
-    }
-
-    public class ModernSliderFeedback : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler
-    {
-        private RectTransform handle;
-        private Image halo;
-        private Color accent;
-        private bool pressed;
-        private bool selected;
-        private float emphasis;
-        private float pulse;
-
-        public void Configure(RectTransform handleTransform, Image haloImage, Color accentColor)
-        {
-            handle = handleTransform;
-            halo = haloImage;
-            accent = accentColor;
-        }
-
-        public void Pulse()
-        {
-            pulse = 1f;
-        }
-
-        public void OnPointerDown(PointerEventData eventData)
-        {
-            pressed = true;
-        }
-
-        public void OnPointerUp(PointerEventData eventData)
-        {
-            pressed = false;
-        }
-
-        public void OnSelect(BaseEventData eventData)
-        {
-            selected = true;
-        }
-
-        public void OnDeselect(BaseEventData eventData)
-        {
-            selected = false;
-        }
-
-        private void Update()
-        {
-            float target = pressed || selected ? 1f : 0f;
-            emphasis = Mathf.MoveTowards(emphasis, target, Time.unscaledDeltaTime * 8f);
-            pulse = Mathf.MoveTowards(pulse, 0f, Time.unscaledDeltaTime * 4f);
-            float amount = Mathf.Max(emphasis, pulse * 0.65f);
-            if (handle != null) handle.localScale = Vector3.one * Mathf.Lerp(1f, 1.12f, amount);
-            if (halo != null)
-            {
-                Color c = accent;
-                c.a = Mathf.Lerp(0.14f, 0.38f, amount);
-                halo.color = c;
-            }
-        }
-
-        private void OnDisable()
-        {
-            pressed = false;
-            selected = false;
-            emphasis = 0f;
-            pulse = 0f;
-            if (handle != null) handle.localScale = Vector3.one;
-        }
-    }
-
-    public class SafeAreaFitter : MonoBehaviour
-    {
-        private RectTransform rect;
-        private Rect lastSafe;
-
-        private void Awake()
-        {
-            rect = GetComponent<RectTransform>();
-            Apply();
-        }
-
-        private void Update()
-        {
-            if (Screen.safeArea != lastSafe) Apply();
-        }
-
-        private void Apply()
-        {
-            lastSafe = Screen.safeArea;
-            Rect safe = lastSafe;
-            Vector2 min = safe.position;
-            Vector2 max = safe.position + safe.size;
-            min.x /= Screen.width;
-            min.y /= Screen.height;
-            max.x /= Screen.width;
-            max.y /= Screen.height;
-            rect.anchorMin = min;
-            rect.anchorMax = max;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-        }
-    }
-
-    public class UIIntro : MonoBehaviour
-    {
-        public float Delay;
-        public float Duration = 0.32f;
-        public float OffsetX = -44f;
-        public float StartAlpha;
-
-        private CanvasGroup group;
-        private RectTransform rect;
-        private Vector2 rest;
-        private float clock;
-        private bool running;
-
-        private void Awake()
-        {
-            group = GetComponent<CanvasGroup>();
-            if (group == null) group = gameObject.AddComponent<CanvasGroup>();
-            rect = GetComponent<RectTransform>();
-            if (rect != null) rest = rect.anchoredPosition;
-        }
-
-        private void OnEnable()
-        {
-            if (group == null) Awake();
-            clock = -Delay;
-            running = true;
-            group.alpha = StartAlpha;
-            if (rect != null) rect.anchoredPosition = rest + new Vector2(OffsetX, 0f);
-        }
-
-        private void Update()
-        {
-            if (!running || group == null) return;
-            clock += Time.unscaledDeltaTime;
-            float t = Duration <= 0f ? 1f : Mathf.Clamp01(clock / Duration);
-            float eased = 1f - Mathf.Pow(1f - t, 3f);
-            group.alpha = Mathf.Lerp(StartAlpha, 1f, eased);
-            if (rect != null) rect.anchoredPosition = Vector2.Lerp(rest + new Vector2(OffsetX, 0f), rest, eased);
-            if (t >= 1f) running = false;
         }
     }
 }

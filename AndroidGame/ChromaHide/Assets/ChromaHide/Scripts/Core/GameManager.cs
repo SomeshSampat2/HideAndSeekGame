@@ -377,9 +377,8 @@ namespace ChromaHide
             volume.profile = profile;
 
             bloom = profile.Add<Bloom>(true);
-            bool brightWorkshop = Level == LevelId.Toymaker;
-            bloom.threshold.Override(brightWorkshop ? 1.0f : 1.12f);
-            bloom.intensity.Override(brightWorkshop ? 0.25f : 0.34f);
+            bloom.threshold.Override(1.0f);
+            bloom.intensity.Override(0.25f);
             bloom.scatter.Override(0.68f);
             bloom.highQualityFiltering.Override(true);
 
@@ -387,7 +386,7 @@ namespace ChromaHide
             tonemapping.mode.Override(TonemappingMode.ACES);
 
             vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(brightWorkshop ? 0.08f : 0.22f);
+            vignette.intensity.Override(0.08f);
             vignette.smoothness.Override(0.62f);
             vignette.color.Override(new Color(0.02f, 0.015f, 0.01f));
 
@@ -397,12 +396,12 @@ namespace ChromaHide
             grain.response.Override(0.8f);
 
             colorAdjustments = profile.Add<ColorAdjustments>(true);
-            colorAdjustments.postExposure.Override(brightWorkshop ? 0.28f : 0.08f);
-            colorAdjustments.contrast.Override(brightWorkshop ? 13f : 18f);
-            colorAdjustments.saturation.Override(brightWorkshop ? 4f : 12f);
+            colorAdjustments.postExposure.Override(0.28f);
+            colorAdjustments.contrast.Override(13f);
+            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? 10f : 22f);
 
             whiteBalance = profile.Add<WhiteBalance>(true);
-            whiteBalance.temperature.Override(brightWorkshop ? -4f : 3f);
+            whiteBalance.temperature.Override(-4f);
             whiteBalance.tint.Override(2f);
 
             liftGammaGain = profile.Add<LiftGammaGain>(true);
@@ -524,6 +523,11 @@ namespace ChromaHide
             };
             ui.OnPaintOpen = OpenPaint;
             ui.OnPaintDone = ClosePaint;
+            ui.OnPaintTurn = () =>
+            {
+                player.TurnPaintCamera(Mathf.PI);
+                audio.UI();
+            };
             ui.OnPaintReset = () =>
             {
                 playerCharacter.Paint.Reset();
@@ -790,7 +794,7 @@ namespace ChromaHide
             viewForward.y = 0f;
             if (viewForward.sqrMagnitude < 0.001f) viewForward = Vector3.forward;
             viewForward.Normalize();
-            Vector3 screenRight = Vector3.Cross(viewForward, Vector3.up).normalized;
+            Vector3 screenRight = Vector3.Cross(Vector3.up, viewForward).normalized;
             Vector3 hero = center - viewForward * 1.35f + screenRight * (Level == LevelId.Toymaker ? 1.75f : 1.9f);
             hero.y = 0f;
             playerCharacter.Root.transform.position = hero;
