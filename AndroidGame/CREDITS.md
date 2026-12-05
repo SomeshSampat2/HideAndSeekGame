@@ -23,6 +23,8 @@
 - Cinzel — SIL Open Font License 1.1, Natanael Gama.
 - Luckiest Guy — Apache License 2.0, Brian J. Bonislawsky / Astigmatic (AOETI).
 - Bebas Neue — SIL Open Font License 1.1, Ryoichi Tsunekawa / Dharma Type.
+- Lilita One — SIL Open Font License 1.1, Juan Montoreano / TypeTogether.
+- Nunito — SIL Open Font License 1.1, Vernon Adams, Cyreal, and the Nunito project authors.
 
 ## Audio
 

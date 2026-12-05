@@ -7,88 +7,88 @@ namespace ChromaHide
     /// <summary>Multiplayer menu, lobby, and room-code screens.</summary>
     public partial class UIRoot
     {
+        private class MpRow
+        {
+            public GameObject Root;
+            public Button Button;
+            public CandyButton Candy;
+            public Image Avatar;
+            public Text Initial;
+            public Text Name;
+            public Text Status;
+        }
+
+        private static readonly CandyStyle RowHunter = new CandyStyle("#FFE3E8", "#FFC2CE", "#E58EA1", "#00000000", "#2B1A6B");
+        private static readonly CandyStyle RowReady = new CandyStyle("#E2FCEC", "#B6F2CF", "#7FD6A6", "#00000000", "#2B1A6B");
+
         private GameObject mpHomeScreen, mpCreatePanel, mpJoinPanel, mpLobbyScreen;
         private InputField mpJoinCodeInput, mpJoinNameInput, mpCreateNameInput;
-        private Text mpLobbyCode, mpLobbyStatus, mpLobbyMap, mpHomeError, mpCreateError, mpJoinError;
-        private Text mpReadyButtonText, mpStartButtonText, mpHunterButtonText;
+        private Text mpLobbyStatus, mpLobbyMap, mpHomeError, mpCreateError, mpJoinError, mpCreateMap;
+        private CandyButton mpLobbyCodePlate, mpHunterCandy, mpHiderCandy, mpReadyCandy, mpStartCandy;
         private Button mpHunterButton, mpHiderButton, mpReadyButton, mpStartButton;
+        private Image mpCreateThumb;
         private RectTransform mpPlayerListContent;
-        private readonly List<GameObject> mpPlayerRows = new List<GameObject>();
+        private readonly List<MpRow> mpPlayerRows = new List<MpRow>();
         private bool mpLocalReady;
         private int mpMenuLevel;
         private GameObject mpBlindOverlay, mpSpectateBanner;
         private Text mpBlindTimeText, mpSpectateText;
 
-        private static void MpPlace(RectTransform rect, float x, float y, float w, float h)
-        {
-            UITheme.Place(rect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(w, h));
-        }
-
         private GameObject MpScreen(string name)
         {
             GameObject screen = new GameObject(name, typeof(RectTransform));
             screen.transform.SetParent(content, false);
-            RectTransform rect = screen.GetComponent<RectTransform>();
-            UITheme.Stretch(rect);
-            Image bg = screen.AddComponent<Image>();
-            bg.color = new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.96f);
-            Image vignette = UITheme.NewImage("cinema vignette", screen.transform, UITheme.VignetteSprite, new Color(1f, 1f, 1f, 0.72f));
-            UITheme.Stretch(vignette.rectTransform);
-            Image cyanGlow = UITheme.NewImage("cyan glow", screen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.13f));
-            UITheme.Place(cyanGlow.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(180f, -80f), new Vector2(720f, 720f));
-            Image magentaGlow = UITheme.NewImage("magenta glow", screen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Magenta.r, UITheme.Magenta.g, UITheme.Magenta.b, 0.1f));
-            UITheme.Place(magentaGlow.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-160f, 80f), new Vector2(760f, 760f));
-            cyanGlow.raycastTarget = false;
-            magentaGlow.raycastTarget = false;
-            vignette.raycastTarget = false;
+            UITheme.Stretch(screen.GetComponent<RectTransform>());
+            Image sky = UITheme.NewImage("sky", screen.transform, null, Color.white);
+            UITheme.Stretch(sky.rectTransform);
+            sky.raycastTarget = true;
+            sky.gameObject.AddComponent<UIGradient>().Set(MathX.Hex("#5B2BE0"), MathX.Hex("#FF5FA8"));
+            Image glow = UITheme.NewImage("glow", screen.transform, UISprites.SoftCircle(), new Color(1f, 0.85f, 0.4f, 0.32f));
+            UITheme.At(glow.rectTransform, TextAnchor.MiddleCenter, 0f, 60f, 1500f, 1100f);
+            UIBackdrop.Create((RectTransform)screen.transform, 14, UITheme.Confetti, 77u, 50f, 160f, 0.26f);
             return screen;
         }
 
-        private RectTransform MpPanel(GameObject screen, float w, float h)
+        private InputField MpInput(Transform parent, string placeholder, float w, float h, int fontSize, bool upper)
         {
-            Image panel = UITheme.NewPanel("panel", screen.transform, UITheme.Panel);
-            RectTransform rect = panel.rectTransform;
-            UITheme.Place(rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w, h));
-            Image topRule = UITheme.NewImage("top accent", rect, UITheme.LineSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.55f));
-            UITheme.Place(topRule.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(-72f, 2f));
-            Image magentaRule = UITheme.NewImage("magenta accent", rect, UITheme.LineSprite, new Color(UITheme.Magenta.r, UITheme.Magenta.g, UITheme.Magenta.b, 0.42f));
-            UITheme.Place(magentaRule.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(36f, -3f), new Vector2(-72f, 2f));
-            topRule.raycastTarget = false;
-            magentaRule.raycastTarget = false;
-            return rect;
+            RectTransform root = UITheme.NewRect("input", parent);
+            root.sizeDelta = new Vector2(w, h);
+            Image border = UITheme.NewRounded("border", root, h * 0.5f, UITheme.Plum);
+            UITheme.Stretch(border.rectTransform);
+            Image fill = UITheme.NewRoundedGradient("fill", root, h * 0.5f - 5f, Color.white, MathX.Hex("#EFE8FF"));
+            UITheme.Stretch(fill.rectTransform, 5f, 5f, 5f, 5f);
+            fill.raycastTarget = true;
+            InputField input = root.gameObject.AddComponent<InputField>();
+            Text text = UITheme.NewText("text", root, "", fontSize, UITheme.Ink, UITheme.BodyBlack, TextAnchor.MiddleLeft);
+            UITheme.Stretch(text.rectTransform, 36f, 36f, 4f, 4f);
+            text.supportRichText = false;
+            Text ph = UITheme.NewText("placeholder", root, placeholder, fontSize, UITheme.WithAlpha(UITheme.InkSoft, 0.7f), UITheme.Body, TextAnchor.MiddleLeft);
+            UITheme.Stretch(ph.rectTransform, 36f, 36f, 4f, 4f);
+            input.textComponent = text;
+            input.placeholder = ph;
+            input.targetGraphic = fill;
+            input.caretColor = UITheme.Grape;
+            input.caretWidth = 4;
+            input.customCaretColor = true;
+            input.selectionColor = UITheme.WithAlpha(UITheme.Grape, 0.3f);
+            if (upper) input.onValidateInput = (value, index, ch) => char.ToUpperInvariant(ch);
+            return input;
         }
 
-        private Text MpText(Transform parent, string name, string text, int size, Color color, Font font, float x, float y, float w, float h, TextAnchor anchor = TextAnchor.MiddleCenter)
+        private Button MpButton(Transform parent, string label, TextAnchor anchor, float x, float y, float w, float h, CandyStyle style, int fontSize, UIIcon? icon, UnityEngine.Events.UnityAction action)
         {
-            Text label = UITheme.NewText(name, parent, text, size, color, font, anchor);
-            MpPlace(label.rectTransform, x, y, w, h);
-            return label;
-        }
-
-        private Button MpButton(Transform parent, string name, string label, float x, float y, float w, float h, Color fill, int fontSize, UnityEngine.Events.UnityAction action)
-        {
-            Button button = UITheme.NewButton(name, parent, label, fontSize, new Vector2(w, h), fill, UITheme.Cream, Color.clear);
-            MpPlace(button.GetComponent<RectTransform>(), x, y, w, h);
+            Button button = UITheme.NewCandyButton("button " + label, parent, label, fontSize, new Vector2(w, h), style, icon, -1f, false, true);
+            UITheme.At(button.GetComponent<RectTransform>(), anchor, x, y, w, h);
             button.onClick.AddListener(action);
             return button;
         }
 
-        private InputField MpInput(Transform parent, string name, float x, float y, float w, float h, string placeholder)
+        private Text MpError(Transform parent, float y)
         {
-            Image bg = UITheme.NewPanel(name, parent, UITheme.PanelLight, false);
-            MpPlace(bg.rectTransform, x, y, w, h);
-            bg.raycastTarget = true;
-            InputField input = bg.gameObject.AddComponent<InputField>();
-            Text text = UITheme.NewText("text", bg.transform, "", 22, UITheme.Cream, UITheme.BodyBold, TextAnchor.MiddleLeft);
-            UITheme.Stretch(text.rectTransform, 18f, 18f, 4f, 4f);
-            Text ph = UITheme.NewText("placeholder", bg.transform, placeholder, 22, UITheme.Muted, UITheme.Body, TextAnchor.MiddleLeft);
-            UITheme.Stretch(ph.rectTransform, 18f, 18f, 4f, 4f);
-            input.textComponent = text;
-            input.placeholder = ph;
-            input.targetGraphic = bg;
-            input.caretColor = UITheme.Primary;
-            input.selectionColor = new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.35f);
-            return input;
+            Text error = UITheme.Caption("error", parent, "", 28, MathX.Hex("#D81B4A"), TextAnchor.UpperCenter);
+            error.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UITheme.At(error.rectTransform, TextAnchor.UpperCenter, 0f, y, 760f, 80f);
+            return error;
         }
 
         private void HideAllScreens()
@@ -118,6 +118,9 @@ namespace ChromaHide
         {
             HideMpScreens();
             mpCreateError.text = "";
+            LevelDefinition level = LevelCatalog.Get(LevelCatalog.Sanitize(mpMenuLevel));
+            mpCreateMap.text = level.Name;
+            mpCreateThumb.sprite = UISprites.MapThumb(level.Id);
             if (string.IsNullOrEmpty(mpCreateNameInput.text)) mpCreateNameInput.text = "host";
             mpCreatePanel.SetActive(true);
         }
@@ -207,90 +210,108 @@ namespace ChromaHide
             if (mpHomeScreen != null) return;
 
             mpHomeScreen = MpScreen("MP Home");
-            RectTransform home = MpPanel(mpHomeScreen, 780f, 650f);
-            MpText(home, "title", "PLAY WITH FRIENDS", 52, UITheme.Cream, UITheme.Logo, 0f, 42f, 780f, 64f);
-            MpText(home, "subtitle", "one hunts · the others hide", 22, UITheme.Muted, UITheme.Body, 0f, 108f, 780f, 32f);
-            MpButton(home, "create", "CREATE A ROOM", 130f, 190f, 520f, 78f, UITheme.PrimaryDeep, 25, ShowCreatePanel);
-            MpButton(home, "join", "JOIN WITH CODE", 130f, 286f, 520f, 78f, UITheme.ButtonGhost, 25, ShowJoinPanel);
-            MpButton(home, "back", "BACK", 250f, 410f, 280f, 56f, UITheme.ButtonGhost, 18, () => { HideMpScreens(); SetState(GameState.Menu); });
-            mpHomeError = MpText(home, "error", "", 17, UITheme.Crimson, UITheme.Body, 40f, 510f, 700f, 70f);
+            RectTransform home = NewModal(mpHomeScreen, "home modal", new Vector2(860f, 720f), "WITH FRIENDS", UITheme.Pink, 0f);
+            Text homeSub = UITheme.Copy("subtitle", home, "one hunts  ·  the others hide", 34, UITheme.InkSoft);
+            UITheme.At(homeSub.rectTransform, TextAnchor.UpperCenter, 0f, 100f, 760f, 44f);
+            MpButton(home, "CREATE A ROOM", TextAnchor.UpperCenter, 0f, 176f, 640f, 120f, UITheme.Green, 52, UIIcon.Star, ShowCreatePanel);
+            MpButton(home, "JOIN WITH CODE", TextAnchor.UpperCenter, 0f, 322f, 640f, 120f, UITheme.Blue, 52, UIIcon.Friends, ShowJoinPanel);
+            MpButton(home, "BACK", TextAnchor.UpperCenter, 0f, 482f, 340f, 94f, UITheme.Glass, 42, UIIcon.Back, () =>
+            {
+                HideMpScreens();
+                SetState(GameState.Menu);
+            });
+            mpHomeError = MpError(home, 600f);
             mpHomeScreen.SetActive(false);
 
             mpCreatePanel = MpScreen("MP Create");
-            RectTransform create = MpPanel(mpCreatePanel, 780f, 620f);
-            MpText(create, "title", "CREATE ROOM", 48, UITheme.Cream, UITheme.Logo, 0f, 36f, 780f, 60f);
-            MpText(create, "name label", "YOUR NAME", 15, UITheme.Muted, UITheme.BodyBold, 130f, 126f, 520f, 26f, TextAnchor.MiddleLeft);
-            mpCreateNameInput = MpInput(create, "name", 130f, 156f, 520f, 56f, "host");
-            Text createMap = MpText(create, "map", "", 20, UITheme.Muted, UITheme.Body, 40f, 238f, 700f, 32f);
-            createMap.text = "map: " + LevelCatalog.Get(LevelCatalog.Sanitize(mpMenuLevel)).Name;
-            MpButton(create, "create", "CREATE", 130f, 310f, 520f, 70f, UITheme.PrimaryDeep, 24, () =>
+            RectTransform create = NewModal(mpCreatePanel, "create modal", new Vector2(860f, 780f), "CREATE ROOM", UITheme.Green, 0f);
+            SectionLabel(create, "YOUR NAME", TextAnchor.UpperLeft, 110f, 100f, 400f);
+            mpCreateNameInput = MpInput(create, "host", 640f, 92f, 38, false);
+            UITheme.At((RectTransform)mpCreateNameInput.transform, TextAnchor.UpperCenter, 0f, 138f, 640f, 92f);
+            RectTransform mapRow = UITheme.NewRect("map row", create);
+            UITheme.At(mapRow, TextAnchor.UpperCenter, 0f, 252f, 640f, 120f);
+            Image mapBack = UITheme.NewRoundedGradient("back", mapRow, 34f, MathX.Hex("#EFE8FF"), MathX.Hex("#E1D6FF"));
+            UITheme.Stretch(mapBack.rectTransform);
+            mpCreateThumb = UITheme.NewImage("thumb", mapRow, UISprites.MapThumb(LevelCatalog.Sanitize(mpMenuLevel)), Color.white);
+            mpCreateThumb.type = Image.Type.Simple;
+            UITheme.At(mpCreateThumb.rectTransform, TextAnchor.MiddleLeft, 14f, 0f, 156f, 100f);
+            Text mapTag = UITheme.Caption("tag", mapRow, "MAP", 24, UITheme.InkSoft, TextAnchor.MiddleLeft);
+            UITheme.At(mapTag.rectTransform, TextAnchor.UpperLeft, 190f, 22f, 300f, 28f);
+            mpCreateMap = UITheme.Heading("map", mapRow, LevelCatalog.Get(LevelCatalog.Sanitize(mpMenuLevel)).Name, 36, UITheme.Ink, Color.clear, TextAnchor.MiddleLeft, 0f, false);
+            UITheme.At(mpCreateMap.rectTransform, TextAnchor.UpperLeft, 190f, 50f, 440f, 52f);
+            MpButton(create, "CREATE", TextAnchor.UpperCenter, 0f, 400f, 640f, 118f, UITheme.Yellow, 56, UIIcon.Play, () =>
             {
                 EnsureSessionManager();
                 MultiplayerSessionManager.Instance.CreateRoom(mpMenuLevel, mpCreateNameInput.text);
             });
-            MpButton(create, "back", "BACK", 250f, 404f, 280f, 54f, UITheme.ButtonGhost, 18, ShowMultiplayerHome);
-            mpCreateError = MpText(create, "error", "", 17, UITheme.Crimson, UITheme.Body, 40f, 500f, 700f, 70f);
+            MpButton(create, "BACK", TextAnchor.UpperCenter, 0f, 544f, 340f, 94f, UITheme.Glass, 42, UIIcon.Back, ShowMultiplayerHome);
+            mpCreateError = MpError(create, 664f);
             mpCreatePanel.SetActive(false);
 
             mpJoinPanel = MpScreen("MP Join");
-            RectTransform join = MpPanel(mpJoinPanel, 780f, 680f);
-            MpText(join, "title", "JOIN ROOM", 48, UITheme.Cream, UITheme.Logo, 0f, 34f, 780f, 60f);
-            MpText(join, "code label", "ROOM CODE", 15, UITheme.Muted, UITheme.BodyBold, 130f, 118f, 520f, 26f, TextAnchor.MiddleLeft);
-            mpJoinCodeInput = MpInput(join, "code", 130f, 148f, 520f, 62f, "ABC123");
+            RectTransform join = NewModal(mpJoinPanel, "join modal", new Vector2(860f, 800f), "JOIN ROOM", UITheme.Blue, 0f);
+            SectionLabel(join, "ROOM CODE", TextAnchor.UpperLeft, 110f, 100f, 400f);
+            mpJoinCodeInput = MpInput(join, "ABC123", 640f, 112f, 56, true);
             mpJoinCodeInput.characterLimit = 6;
-            MpText(join, "name label", "YOUR NAME", 15, UITheme.Muted, UITheme.BodyBold, 130f, 236f, 520f, 26f, TextAnchor.MiddleLeft);
-            mpJoinNameInput = MpInput(join, "name", 130f, 266f, 520f, 56f, "hider");
-            MpButton(join, "join", "JOIN", 130f, 368f, 520f, 70f, UITheme.PrimaryDeep, 24, () =>
+            UITheme.At((RectTransform)mpJoinCodeInput.transform, TextAnchor.UpperCenter, 0f, 138f, 640f, 112f);
+            SectionLabel(join, "YOUR NAME", TextAnchor.UpperLeft, 110f, 276f, 400f);
+            mpJoinNameInput = MpInput(join, "hider", 640f, 92f, 38, false);
+            UITheme.At((RectTransform)mpJoinNameInput.transform, TextAnchor.UpperCenter, 0f, 314f, 640f, 92f);
+            MpButton(join, "JOIN", TextAnchor.UpperCenter, 0f, 440f, 640f, 118f, UITheme.Yellow, 56, UIIcon.Play, () =>
             {
                 string code = mpJoinCodeInput.text.Trim().ToUpperInvariant();
-                if (code.Length < 4) { mpJoinError.text = "enter the room code"; return; }
+                if (code.Length < 4)
+                {
+                    mpJoinError.text = "Enter the room code";
+                    return;
+                }
                 EnsureSessionManager();
                 MultiplayerSessionManager.Instance.JoinRoom(code, mpJoinNameInput.text);
             });
-            MpButton(join, "back", "BACK", 250f, 464f, 280f, 54f, UITheme.ButtonGhost, 18, ShowMultiplayerHome);
-            mpJoinError = MpText(join, "error", "", 17, UITheme.Crimson, UITheme.Body, 40f, 560f, 700f, 70f);
+            MpButton(join, "BACK", TextAnchor.UpperCenter, 0f, 584f, 340f, 94f, UITheme.Glass, 42, UIIcon.Back, ShowMultiplayerHome);
+            mpJoinError = MpError(join, 704f);
             mpJoinPanel.SetActive(false);
 
             mpLobbyScreen = MpScreen("MP Lobby");
-            RectTransform lobby = MpPanel(mpLobbyScreen, 840f, 960f);
-            MpText(lobby, "title", "LOBBY", 42, UITheme.Cream, UITheme.Logo, 0f, 24f, 840f, 52f);
-            Image codePill = UITheme.NewImage("code pill", lobby, UITheme.PanelSoftSprite, new Color(UITheme.PrimaryDeep.r, UITheme.PrimaryDeep.g, UITheme.PrimaryDeep.b, 0.62f));
-            MpPlace(codePill.rectTransform, 250f, 74f, 340f, 50f);
-            Image codeRing = UITheme.NewImage("code rim", codePill.transform, UITheme.PanelSoftSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.28f));
-            UITheme.Stretch(codeRing.rectTransform, -1.5f, -1.5f, -1.5f, -1.5f);
-            codeRing.type = Image.Type.Sliced;
-            codeRing.fillCenter = false;
-            mpLobbyCode = MpText(lobby, "code", "", 32, UITheme.PrimaryBright, UITheme.Display, 0f, 76f, 840f, 40f);
-            mpLobbyMap = MpText(lobby, "map", "", 18, UITheme.Muted, UITheme.Body, 30f, 126f, 780f, 28f);
+            RectTransform lobby = NewModal(mpLobbyScreen, "lobby modal", new Vector2(1500f, 780f), "LOBBY", UITheme.Purple, 0f);
+            RectTransform codePlate = UITheme.NewPlate("code", lobby, "CODE  ------", 58, new Vector2(600f, 100f), UITheme.Yellow, UIIcon.Star);
+            UITheme.At(codePlate, TextAnchor.UpperCenter, 0f, 92f, 600f, 100f);
+            mpLobbyCodePlate = codePlate.GetComponent<CandyButton>();
+            mpLobbyMap = UITheme.Caption("map", lobby, "", 28, UITheme.InkSoft, TextAnchor.MiddleCenter);
+            UITheme.At(mpLobbyMap.rectTransform, TextAnchor.UpperCenter, 0f, 206f, 1380f, 36f);
+
             RectTransform listRoot = UITheme.NewRect("players", lobby);
-            MpPlace(listRoot, 60f, 158f, 720f, 372f);
+            UITheme.At(listRoot, TextAnchor.UpperLeft, 56f, 256f, 760f, 424f);
             mpPlayerListContent = listRoot;
 
-            MpText(lobby, "preference", "I WANT TO BE", 15, UITheme.Muted, UITheme.BodyBold, 0f, 546f, 840f, 26f);
-            mpHiderButton = MpButton(lobby, "hider", "A HIDER", 140f, 578f, 260f, 58f, UITheme.ButtonGhost, 20, () =>
+            SectionLabel(lobby, "I WANT TO BE", TextAnchor.UpperLeft, 860f, 256f, 400f);
+            mpHiderButton = MpButton(lobby, "A HIDER", TextAnchor.UpperLeft, 860f, 294f, 292f, 98f, UITheme.Glass, 38, UIIcon.Drop, () =>
             {
                 if (MultiplayerSessionManager.Instance != null) MultiplayerSessionManager.Instance.SetPreference(false);
             });
-            mpHunterButton = MpButton(lobby, "hunter", "THE HUNTER", 440f, 578f, 260f, 58f, UITheme.ButtonGhost, 20, () =>
+            mpHiderCandy = mpHiderButton.GetComponent<CandyButton>();
+            mpHunterButton = MpButton(lobby, "THE HUNTER", TextAnchor.UpperLeft, 1164f, 294f, 292f, 98f, UITheme.Glass, 34, UIIcon.Crosshair, () =>
             {
                 if (MultiplayerSessionManager.Instance != null) MultiplayerSessionManager.Instance.SetPreference(true);
             });
-            mpHunterButtonText = mpHunterButton.GetComponentInChildren<Text>();
-            mpReadyButton = MpButton(lobby, "ready", "READY", 140f, 654f, 260f, 62f, UITheme.Emerald, 22, () =>
+            mpHunterCandy = mpHunterButton.GetComponent<CandyButton>();
+            mpReadyButton = MpButton(lobby, "READY", TextAnchor.UpperLeft, 860f, 414f, 596f, 108f, UITheme.Green, 52, UIIcon.Check, () =>
             {
                 if (MultiplayerSessionManager.Instance != null) MultiplayerSessionManager.Instance.SetReady(!mpLocalReady);
             });
-            mpReadyButtonText = mpReadyButton.GetComponentInChildren<Text>();
-            mpStartButton = MpButton(lobby, "start", "START", 440f, 654f, 260f, 62f, UITheme.PrimaryDeep, 22, () =>
+            mpReadyCandy = mpReadyButton.GetComponent<CandyButton>();
+            mpStartButton = MpButton(lobby, "START", TextAnchor.UpperLeft, 860f, 540f, 596f, 108f, UITheme.Blue, 52, UIIcon.Play, () =>
             {
                 if (MultiplayerSessionManager.Instance != null) MultiplayerSessionManager.Instance.StartMatch();
             });
-            mpStartButtonText = mpStartButton.GetComponentInChildren<Text>();
-            MpButton(lobby, "leave", "LEAVE ROOM", 280f, 736f, 280f, 52f, UITheme.ButtonGhost, 18, () =>
+            mpStartCandy = mpStartButton.GetComponent<CandyButton>();
+            MpButton(lobby, "LEAVE", TextAnchor.UpperLeft, 860f, 670f, 296f, 76f, UITheme.Red, 34, UIIcon.Back, () =>
             {
                 if (MultiplayerSessionManager.Instance != null) MultiplayerSessionManager.Instance.Leave();
             });
-            mpLobbyStatus = MpText(lobby, "status", "", 17, UITheme.Muted, UITheme.Body, 40f, 810f, 760f, 92f);
+            mpLobbyStatus = UITheme.Caption("status", lobby, "", 27, UITheme.InkSoft, TextAnchor.UpperLeft);
+            mpLobbyStatus.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UITheme.At(mpLobbyStatus.rectTransform, TextAnchor.UpperLeft, 1180f, 662f, 280f, 90f);
             mpLobbyScreen.SetActive(false);
         }
 
@@ -309,31 +330,38 @@ namespace ChromaHide
         private void EnsureBlindOverlay()
         {
             if (mpBlindOverlay != null) return;
-            mpBlindOverlay = new GameObject("Hunter Blind", typeof(RectTransform));
-            mpBlindOverlay.transform.SetParent(content, false);
-            RectTransform rect = mpBlindOverlay.GetComponent<RectTransform>();
-            UITheme.Stretch(rect);
-            Image bg = mpBlindOverlay.AddComponent<Image>();
-            bg.color = new Color(0f, 0f, 0f, 0.94f);
-            MpText(mpBlindOverlay.transform, "title", "WAIT BLIND", 48, UITheme.Cream, UITheme.Logo, 0f, 410f, 1920f, 62f);
-            MpText(mpBlindOverlay.transform, "sub", "the hiders are painting themselves into the room", 20, UITheme.Muted, UITheme.Body, 0f, 480f, 1920f, 34f);
-            mpBlindTimeText = MpText(mpBlindOverlay.transform, "time", "1:30", 74, UITheme.Primary, UITheme.Display, 0f, 540f, 1920f, 90f);
+            mpBlindOverlay = MpScreen("Hunter Blind");
+            Image dim = UITheme.NewImage("dim", mpBlindOverlay.transform, null, UITheme.Scrim(0.55f));
+            UITheme.Stretch(dim.rectTransform);
+            RectTransform eyeWrap = UITheme.NewRect("eye", mpBlindOverlay.transform);
+            UITheme.At(eyeWrap, TextAnchor.UpperCenter, 0f, 150f, 170f, 170f);
+            Image eyeBack = UITheme.NewImage("back", eyeWrap, UISprites.Circle(), UITheme.Grape);
+            UITheme.Stretch(eyeBack.rectTransform);
+            UITheme.AddStroke(eyeBack, UITheme.Purple.Deep, 6f, Color.clear, Vector2.zero, 12);
+            Image eye = UITheme.NewImage("icon", eyeWrap, UISprites.Icon(UIIcon.Eye), Color.white);
+            UITheme.At(eye.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 100f, 100f);
+            UIIdle bob = eyeWrap.gameObject.AddComponent<UIIdle>();
+            bob.Move = new Vector2(0f, 10f);
+            bob.ScaleAmount = 0.04f;
+            bob.Speed = 0.5f;
+            bob.Rebase();
+            Text title = UITheme.Heading("title", mpBlindOverlay.transform, "WAIT BLIND", 112, Color.white, MathX.Hex("#3A1290"));
+            UITheme.At(title.rectTransform, TextAnchor.UpperCenter, 0f, 350f, 1500f, 140f);
+            Text sub = UITheme.Heading("sub", mpBlindOverlay.transform, "the hiders are painting themselves into the room", 40, Color.white, MathX.Hex("#3A1290"), TextAnchor.MiddleCenter, 4f, false);
+            UITheme.At(sub.rectTransform, TextAnchor.UpperCenter, 0f, 504f, 1500f, 60f);
+            mpBlindTimeText = UITheme.Heading("time", mpBlindOverlay.transform, "1:30", 190, UITheme.Sun, MathX.Hex("#7A3A00"), TextAnchor.MiddleCenter, 12f, true);
+            UITheme.At(mpBlindTimeText.rectTransform, TextAnchor.UpperCenter, 0f, 590f, 900f, 230f);
         }
 
         public void SetSpectating(bool on)
         {
             if (on && mpSpectateBanner == null)
             {
-                mpSpectateBanner = new GameObject("Spectate Banner", typeof(RectTransform));
-                mpSpectateBanner.transform.SetParent(content, false);
-                RectTransform rect = mpSpectateBanner.GetComponent<RectTransform>();
-                UITheme.Place(rect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(560f, 74f));
-                Image bg = mpSpectateBanner.AddComponent<Image>();
-                bg.sprite = UITheme.PanelSoftSprite;
-                bg.type = Image.Type.Sliced;
-                bg.color = new Color(UITheme.Crimson.r, UITheme.Crimson.g, UITheme.Crimson.b, 0.82f);
-                mpSpectateText = UITheme.NewText("label", mpSpectateBanner.transform, "CAUGHT  ·  SPECTATING", 24, UITheme.Cream, UITheme.Display);
-                UITheme.Stretch(mpSpectateText.rectTransform, 12f, 12f, 4f, 4f);
+                RectTransform banner = UITheme.NewPlate("Spectate Banner", content, "CAUGHT  ·  SPECTATING", 54, new Vector2(820f, 104f), UITheme.Red, UIIcon.Eye);
+                UITheme.At(banner, TextAnchor.UpperCenter, 0f, 190f, 820f, 104f);
+                mpSpectateBanner = banner.gameObject;
+                mpSpectateText = banner.GetComponent<CandyButton>().Label;
+                PopIn(banner, 0f, new Vector2(0f, 60f), 0.5f, 0.7f);
             }
             if (mpSpectateBanner != null) mpSpectateBanner.SetActive(on);
         }
@@ -365,13 +393,13 @@ namespace ChromaHide
                 if (mgr.State == MultiplayerSessionManager.NetState.InLobby) ShowLobby();
                 return;
             }
-            mpLobbyCode.text = "CODE  " + mgr.JoinCode;
+            mpLobbyCodePlate.SetLabel("CODE  " + mgr.JoinCode);
             string hostMap = LevelCatalog.Get(LevelCatalog.Sanitize(mgr.HostLevelId)).Name;
             string localMap = LevelCatalog.Get(LevelCatalog.Sanitize(mgr.LevelId)).Name;
             mpLobbyMap.text = mgr.HostMapMismatch
-                ? "map: " + hostMap + "  ·  you have " + localMap + " — leave, switch map, rejoin"
-                : "map: " + hostMap;
-            mpLobbyMap.color = mgr.HostMapMismatch ? UITheme.Crimson : UITheme.Muted;
+                ? "Map: " + hostMap + "  ·  you have " + localMap + " - leave, switch map, rejoin"
+                : "Map: " + hostMap;
+            mpLobbyMap.color = mgr.HostMapMismatch ? MathX.Hex("#D81B4A") : UITheme.InkSoft;
             mpLobbyStatus.text = mgr.StatusLine;
             UpdateMpPlayerList(mgr);
 
@@ -400,69 +428,70 @@ namespace ChromaHide
                 if (p.Level != mgr.HostLevelId) everyoneOnMap = false;
             }
             bool hunterSelectable = wantsHunter || localIsHunter || !hunterTakenByOther;
-            mpHunterButton.interactable = hunterSelectable;
-            Color hunterFill = wantsHunter ? UITheme.Crimson : UITheme.ButtonGhost;
-            if (!hunterSelectable) hunterFill = Color.Lerp(hunterFill, UITheme.Muted, 0.55f);
-            mpHiderButton.GetComponent<Image>().color = wantsHunter ? UITheme.ButtonGhost : UITheme.Emerald;
-            mpHunterButton.GetComponent<Image>().color = hunterFill;
-            if (mpHunterButtonText != null) mpHunterButtonText.text = hunterTakenByOther && !wantsHunter ? "HUNTER TAKEN" : "THE HUNTER";
-            mpReadyButtonText.text = mpLocalReady ? "READY ✓" : "READY";
+            UITheme.SetEnabled(mpHunterButton, hunterSelectable);
+            mpHiderCandy.Apply(wantsHunter ? UITheme.Glass : UITheme.Green);
+            mpHunterCandy.Apply(wantsHunter ? UITheme.Red : UITheme.Glass);
+            mpHunterCandy.SetLabel(hunterTakenByOther && !wantsHunter ? "HUNTER TAKEN" : "THE HUNTER");
+            mpReadyCandy.Apply(mpLocalReady ? UITheme.Green : UITheme.Yellow);
+            mpReadyCandy.SetLabel(mpLocalReady ? "READY!" : "READY?");
             mpStartButton.gameObject.SetActive(mgr.IsHost);
-            mpStartButton.interactable = mgr.PlayerCount >= 2 && hunterAssigned && everyoneReady && everyoneOnMap && !mgr.HostMapMismatch;
-            if (mgr.PlayerCount < 2) mpStartButtonText.text = "START (2+)";
-            else if (!hunterAssigned) mpStartButtonText.text = "CHOOSE HUNTER";
-            else if (!everyoneOnMap) mpStartButtonText.text = "MAP MISMATCH";
-            else if (!everyoneReady) mpStartButtonText.text = "WAITING READY";
-            else mpStartButtonText.text = "START";
+            bool canStart = mgr.PlayerCount >= 2 && hunterAssigned && everyoneReady && everyoneOnMap && !mgr.HostMapMismatch;
+            UITheme.SetEnabled(mpStartButton, canStart);
+            string startText;
+            if (mgr.PlayerCount < 2) startText = "START (2+)";
+            else if (!hunterAssigned) startText = "CHOOSE HUNTER";
+            else if (!everyoneOnMap) startText = "MAP MISMATCH";
+            else if (!everyoneReady) startText = "WAITING READY";
+            else startText = "START";
+            mpStartCandy.SetLabel(startText);
+        }
+
+        private MpRow NewMpRow(int rowIndex)
+        {
+            Vector2 size = new Vector2(760f, 76f);
+            Button button = UITheme.NewCandyButton("player " + rowIndex, mpPlayerListContent, null, 0, size, UITheme.Glass, null, 8f);
+            UITheme.At(button.GetComponent<RectTransform>(), TextAnchor.UpperLeft, 0f, rowIndex * 84f, size.x, size.y);
+            CandyButton candy = button.GetComponent<CandyButton>();
+            MpRow row = new MpRow { Root = button.gameObject, Button = button, Candy = candy };
+            row.Avatar = UITheme.NewImage("avatar", candy.Face, UISprites.Circle(), UITheme.Grape);
+            UITheme.At(row.Avatar.rectTransform, TextAnchor.MiddleLeft, 14f, 0f, 54f, 54f);
+            UITheme.AddStroke(row.Avatar, UITheme.Purple.Deep, 3f, Color.clear, Vector2.zero, 10);
+            row.Initial = UITheme.Heading("initial", row.Avatar.transform, "?", 30, Color.white, Color.clear, TextAnchor.MiddleCenter, 0f, false);
+            UITheme.Stretch(row.Initial.rectTransform);
+            row.Name = UITheme.Heading("name", candy.Face, "", 34, UITheme.Ink, Color.clear, TextAnchor.MiddleLeft, 0f, false);
+            UITheme.At(row.Name.rectTransform, TextAnchor.MiddleLeft, 84f, 0f, 330f, 50f);
+            row.Status = UITheme.Caption("status", candy.Face, "", 24, UITheme.InkSoft, TextAnchor.MiddleRight);
+            UITheme.At(row.Status.rectTransform, TextAnchor.MiddleRight, 22f, 0f, 330f, 36f);
+            button.onClick.AddListener(() =>
+            {
+                MultiplayerSessionManager m = MultiplayerSessionManager.Instance;
+                if (m != null && m.IsHost && rowIndex < m.players.Count) m.OverrideHunter(m.players[rowIndex].Id);
+            });
+            return row;
         }
 
         private void UpdateMpPlayerList(MultiplayerSessionManager mgr)
         {
-            while (mpPlayerRows.Count < mgr.players.Count)
-            {
-                int rowIndex = mpPlayerRows.Count;
-                Button row = UITheme.NewButton("player " + rowIndex, mpPlayerListContent, "", 17, new Vector2(720f, 54f), UITheme.ButtonGhost, UITheme.Cream, Color.clear, false);
-                MpPlace(row.GetComponent<RectTransform>(), 0f, rowIndex * 62f, 720f, 54f);
-                Text rowLabel = row.GetComponentInChildren<Text>();
-                rowLabel.alignment = TextAnchor.MiddleLeft;
-                rowLabel.fontSize = 16;
-                UITheme.Stretch(rowLabel.rectTransform, 54f, 18f, 3f, 3f);
-                Image roleDot = UITheme.NewImage("role dot", row.transform, UITheme.CircleSprite, UITheme.Emerald);
-                UITheme.Place(roleDot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(18f, 18f));
-                row.onClick.AddListener(() =>
-                {
-                    MultiplayerSessionManager m = MultiplayerSessionManager.Instance;
-                    if (m != null && m.IsHost && rowIndex < m.players.Count) m.OverrideHunter(m.players[rowIndex].Id);
-                });
-                mpPlayerRows.Add(row.gameObject);
-            }
+            while (mpPlayerRows.Count < mgr.players.Count) mpPlayerRows.Add(NewMpRow(mpPlayerRows.Count));
             for (int i = 0; i < mpPlayerRows.Count; i++)
             {
                 bool active = i < mgr.players.Count;
-                mpPlayerRows[i].SetActive(active);
+                mpPlayerRows[i].Root.SetActive(active);
                 if (!active) continue;
                 MultiplayerSessionManager.LobbyPlayer p = mgr.players[i];
-                Text label = mpPlayerRows[i].GetComponentInChildren<Text>();
-                string role = p.IsHunter ? "HUNTER" : "hider";
-                string host = p.IsHost ? " · host" : "";
-                string ready = p.Ready ? " ✓" : "";
-                string map = p.Level != mgr.HostLevelId ? " · wrong map" : "";
-                string want = p.WantsHunter && !p.IsHunter ? " · wants hunter" : "";
-                label.text = p.Name + host + " — " + role + ready + want + map;
-                label.color = p.IsHunter ? UITheme.Crimson : (p.Level != mgr.HostLevelId ? UITheme.Crimson : UITheme.Cream);
-                Image rowFill = mpPlayerRows[i].GetComponent<Image>();
-                rowFill.color = p.IsHunter
-                    ? new Color(UITheme.Crimson.r, UITheme.Crimson.g, UITheme.Crimson.b, 0.18f)
-                    : p.Ready
-                        ? new Color(UITheme.Emerald.r, UITheme.Emerald.g, UITheme.Emerald.b, 0.14f)
-                        : UITheme.ButtonGhost;
-                Transform dotTransform = mpPlayerRows[i].transform.Find("role dot");
-                if (dotTransform != null)
-                {
-                    Image dot = dotTransform.GetComponent<Image>();
-                    dot.color = p.IsHunter ? UITheme.Crimson : p.Ready ? UITheme.Emerald : UITheme.Muted;
-                }
-                mpPlayerRows[i].GetComponent<Button>().interactable = mgr.IsHost && !p.IsHunter;
+                MpRow row = mpPlayerRows[i];
+                bool wrongMap = p.Level != mgr.HostLevelId;
+                row.Name.text = p.Name + (p.IsHost ? "  (host)" : "");
+                row.Initial.text = string.IsNullOrEmpty(p.Name) ? "?" : p.Name.Substring(0, 1).ToUpperInvariant();
+                string status = p.IsHunter ? "HUNTER" : "HIDER";
+                if (p.Ready) status += "  ·  READY";
+                if (p.WantsHunter && !p.IsHunter) status += "  ·  WANTS HUNTER";
+                if (wrongMap) status += "  ·  WRONG MAP";
+                row.Status.text = status;
+                row.Status.color = p.IsHunter || wrongMap ? MathX.Hex("#D81B4A") : p.Ready ? MathX.Hex("#14A552") : UITheme.InkSoft;
+                row.Candy.Apply(p.IsHunter ? RowHunter : p.Ready ? RowReady : UITheme.Glass);
+                row.Avatar.color = p.IsHunter ? UITheme.Cherry : p.Ready ? UITheme.Mint : UITheme.Grape;
+                row.Button.interactable = mgr.IsHost && !p.IsHunter;
             }
         }
     }

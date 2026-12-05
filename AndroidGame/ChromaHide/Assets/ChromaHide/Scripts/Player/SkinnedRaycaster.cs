@@ -17,7 +17,7 @@ namespace ChromaHide
         public void Bake(SkinnedMeshRenderer renderer)
         {
             if (mesh == null) mesh = new Mesh { name = "baked body" };
-            renderer.BakeMesh(mesh);
+            renderer.BakeMesh(mesh, true);
             vertices = mesh.vertices;
             triangles = mesh.triangles;
             uvs = mesh.uv;

@@ -250,7 +250,7 @@ namespace ChromaHide
             float uv;
             switch (room.Floor)
             {
-                case "checker": mat = m.MarbleChecker; uv = 6.4f; break;
+                case "checker": mat = room.Name == "hallway" ? m.CheckerMint : m.MarbleChecker; uv = 6.4f; break;
                 case "parquet": mat = m.WoodFloor; uv = 2.4f; break;
                 case "oak": mat = m.WoodOak; uv = 2.2f; break;
                 default: mat = m.MarbleCream; uv = 4f; break;
@@ -396,34 +396,18 @@ namespace ChromaHide
 
         private void WallMaterials(RoomDef room, out Material wall, out Material wainscot, out Material trim, out float uv)
         {
-            if (room.Name == "ballroom" || room.Name == "library")
+            wainscot = m.PaintCream;
+            trim = m.TrimWhite;
+            uv = 3f;
+            switch (room.Name)
             {
-                wall = m.WoodDark;
-                wainscot = m.WoodWalnut;
-                trim = m.WoodDark;
-                uv = room.Name == "ballroom" ? 2.6f : 2.2f;
-                return;
+                case "ballroom": wall = m.PaintAqua; break;
+                case "hallway": wall = m.PaintEmerald; break;
+                case "library": wall = m.PaintViolet; break;
+                case "dining": wall = m.PaintCoral; break;
+                case "parlor": wall = m.PaintCobalt; break;
+                default: wall = m.PaintSun; break;
             }
-            if (room.Wall == "plaster")
-            {
-                wall = m.PlasterWarm;
-                wainscot = m.WoodWalnut;
-                trim = m.WoodDark;
-                uv = 3f;
-                return;
-            }
-            if (room.Wall == "wood")
-            {
-                wall = m.WoodDark;
-                wainscot = m.WoodWalnut;
-                trim = m.WoodDark;
-                uv = 2.2f;
-                return;
-            }
-            wall = room.Name == "parlor" ? m.WallpaperBlue : room.Name == "dining" ? m.WallpaperRed : m.WallpaperGreen;
-            wainscot = m.WoodWalnut;
-            trim = m.WoodDark;
-            uv = 1.35f;
         }
 
         private void BuildWalls(RoomDef room)
@@ -510,8 +494,8 @@ namespace ChromaHide
                 }
 
                 // upper wall: framed panels in tiers, wallpaper or panelled wood inside
-                Material panelFrame = room.Wall == "wood" ? m.WoodWalnut : trim;
-                Material panelInner = room.Wall == "wood" ? m.WoodPanel : room.Wall == "plaster" ? m.PlasterCream : null;
+                Material panelFrame = trim;
+                Material panelInner = null;
                 List<Vector2> tiers = new List<Vector2>();
                 if (h > 6f)
                 {
@@ -860,20 +844,20 @@ namespace ChromaHide
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.0041f;
-            RenderSettings.fogColor = new Color(0.052f, 0.055f, 0.082f);
+            RenderSettings.fogDensity = 0.0024f;
+            RenderSettings.fogColor = new Color(0.42f, 0.36f, 0.58f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.36f, 0.39f, 0.49f);
-            RenderSettings.ambientEquatorColor = new Color(0.36f, 0.27f, 0.22f);
-            RenderSettings.ambientGroundColor = new Color(0.12f, 0.09f, 0.08f);
-            RenderSettings.ambientIntensity = 0.78f;
+            RenderSettings.ambientSkyColor = new Color(0.66f, 0.7f, 0.86f);
+            RenderSettings.ambientEquatorColor = new Color(0.78f, 0.66f, 0.62f);
+            RenderSettings.ambientGroundColor = new Color(0.36f, 0.3f, 0.3f);
+            RenderSettings.ambientIntensity = 1.2f;
 
             GameObject moonGo = new GameObject("Moonlight");
             moonGo.transform.SetParent(Root, false);
             moon = moonGo.AddComponent<Light>();
             moon.type = LightType.Directional;
             moon.color = new Color(0.66f, 0.75f, 1f);
-            moon.intensity = 1.28f;
+            moon.intensity = 1.6f;
             moon.shadows = LightShadows.Soft;
             moon.shadowStrength = 0.82f;
             moon.shadowBias = 0.02f;
@@ -887,7 +871,7 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = new Color(1f, 0.84f, 0.66f);
-            fill.intensity = 0.3f;
+            fill.intensity = 0.5f;
             fill.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.LookRotation((new Vector3(0f, 1.2f, -5f) - new Vector3(0f, 6f, 12f)).normalized);
 

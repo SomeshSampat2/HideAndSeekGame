@@ -12,6 +12,7 @@ namespace ChromaHide
         public Material MarbleCream, MarbleDark, MarbleChecker, MarbleInlay, MarbleGreen;
         public Material WallpaperGreen, WallpaperBlue, WallpaperRed;
         public Material PlasterCream, PlasterWarm, CeilingCream, PlasterToy, ToyPaintSage;
+        public Material PaintAqua, PaintEmerald, PaintViolet, PaintCoral, PaintCobalt, PaintSun, PaintCream, TrimWhite, CheckerMint;
         public Material VelvetRed, VelvetGreen, VelvetBlue, VelvetCream;
         public Material LeatherBrown, LeatherGreen;
         public Material RugRed, RugGreen, RugBlue;
@@ -76,15 +77,16 @@ namespace ChromaHide
             Texture2D damaskGreen = LoadGenerated("damask_green", () => TextureFactory.Damask(MathX.Hex("#1d5a41"), MathX.Hex("#55bd83"), MathX.Hex("#f2ca70"), 3).ToTexture("damask_green", true));
             Texture2D damaskBlue = LoadGenerated("damask_blue", () => TextureFactory.Damask(MathX.Hex("#1c4f78"), MathX.Hex("#4da5d8"), MathX.Hex("#ffd37a"), 5).ToTexture("damask_blue", true));
             Texture2D damaskRed = LoadGenerated("damask_red", () => TextureFactory.Damask(MathX.Hex("#68202e"), MathX.Hex("#c94f68"), MathX.Hex("#f2b968"), 9).ToTexture("damask_red", true));
-            Texture2D checker = LoadGenerated("checker", () => TextureFactory.CheckerMarble().ToTexture("checker", true));
+            Texture2D checker = LoadGenerated("checker_pink", () => TextureFactory.CandyChecker(MathX.Hex("#FF8FBF"), MathX.Hex("#FFF3F8"), 31).ToTexture("checker_pink", true));
+            Texture2D checkerMint = LoadGenerated("checker_mint", () => TextureFactory.CandyChecker(MathX.Hex("#4FD9B0"), MathX.Hex("#F2FFF9"), 33).ToTexture("checker_mint", true));
             Texture2D inlay = LoadGenerated("marble_inlay", () => TextureFactory.MarbleInlay().ToTexture("marble_inlay", false));
             Texture2D night = LoadGenerated("night_sky", () => TextureFactory.NightSky().ToTexture("night_sky", false));
             Texture2D day = LoadGenerated("day_sky", () => TextureFactory.DaySky().ToTexture("day_sky", false));
             Texture2D mirrorTex = LoadGenerated("mirror_sheen", () => TextureFactory.MirrorSheen().ToTexture("mirror_sheen", false));
             Texture2D flameTex = LoadGenerated("flame", () => TextureFactory.Flame().ToTexture("flame", false));
-            Texture2D rugRedTex = LoadGenerated("rug_red", () => TextureFactory.Rug(MathX.Hex("#8c2636"), MathX.Hex("#1d3f68"), MathX.Hex("#e5b95e"), MathX.Hex("#f2dfb8"), 4).ToTexture("rug_red", false));
-            Texture2D rugGreenTex = LoadGenerated("rug_green", () => TextureFactory.Rug(MathX.Hex("#27644a"), MathX.Hex("#17352b"), MathX.Hex("#d9ad54"), MathX.Hex("#ead8ac"), 6).ToTexture("rug_green", false));
-            Texture2D rugBlueTex = LoadGenerated("rug_blue", () => TextureFactory.Rug(MathX.Hex("#285a8c"), MathX.Hex("#1b3454"), MathX.Hex("#e0b85c"), MathX.Hex("#e8d8b4"), 8).ToTexture("rug_blue", false));
+            Texture2D rugRedTex = LoadGenerated("rug_candy_pink", () => TextureFactory.Rug(MathX.Hex("#FF6FA8"), MathX.Hex("#7A2BD9"), MathX.Hex("#FFD23F"), MathX.Hex("#FFF1B8"), 14).ToTexture("rug_candy_pink", false), false);
+            Texture2D rugGreenTex = LoadGenerated("rug_candy_teal", () => TextureFactory.Rug(MathX.Hex("#19C7B8"), MathX.Hex("#1B4FD6"), MathX.Hex("#FFD23F"), MathX.Hex("#FFF8D0"), 16).ToTexture("rug_candy_teal", false), false);
+            Texture2D rugBlueTex = LoadGenerated("rug_candy_violet", () => TextureFactory.Rug(MathX.Hex("#8B5CFF"), MathX.Hex("#FF4FA3"), MathX.Hex("#FFE066"), MathX.Hex("#FFFFFF"), 18).ToTexture("rug_candy_violet", false), false);
             Texture2D[] portraits = new Texture2D[6];
             for (int i = 0; i < 6; i++)
             {
@@ -121,7 +123,8 @@ namespace ChromaHide
 
             MarbleCream = Lit("cream marble", marble, marbleN, MathX.Hex("#d8d2c4"), 0.53f, 0f, MathX.Hex("#cfc8b8"), 1f);
             MarbleDark = Lit("dark marble", marbleTiles, marbleTilesN, MathX.Hex("#3a3733"), 0.5f, 0f, MathX.Hex("#2a2825"), 1f);
-            MarbleChecker = Lit("checker marble", checker, marbleN, Color.white, 0.45f, 0f, new Color(0.55f, 0.54f, 0.5f), 0.6f);
+            MarbleChecker = Lit("candy checker pink", checker, null, Color.white, 0.55f, 0f, MathX.Hex("#FFC1DB"), 0f);
+            CheckerMint = Lit("candy checker mint", checkerMint, null, Color.white, 0.55f, 0f, MathX.Hex("#A7ECD4"), 0f);
             MarbleInlay = Lit("marble inlay", inlay, marbleN, Color.white, 0.52f, 0f, new Color(0.65f, 0.62f, 0.56f), 0.6f);
             MarbleGreen = Lit("green marble", marble, marbleN, new Color(0.4f, 0.6f, 0.5f), 0.5f, 0f, MathX.Hex("#3f6b54"), 1f);
             SetOcclusion(MarbleCream, "marble_01/ao", 0.58f);
@@ -135,16 +138,24 @@ namespace ChromaHide
             PlasterCream = Lit("plaster", null, WeaveNormal, MathX.Hex("#e2d5b8"), 0.2f, 0f, MathX.Hex("#d8cbae"), 0.3f);
             PlasterWarm = Lit("warm plaster", null, WeaveNormal, MathX.Hex("#dabd94"), 0.24f, 0f, MathX.Hex("#d0b48a"), 0.3f);
             CeilingCream = Lit("ceiling", null, null, MathX.Hex("#fff8ea"), 0.02f, 0f, MathX.Hex("#f3ead8"), 0f);
-            PlasterToy = Lit("toyroom painted plaster", toyPlaster, toyPlasterN, MathX.Hex("#fff1d6"), 0.18f, 0f, MathX.Hex("#ead9ba"), 0.48f);
+            PlasterToy = Lit("toyroom painted plaster", toyPlaster, toyPlasterN, MathX.Hex("#ffe38c"), 0.18f, 0f, MathX.Hex("#ffd86e"), 0.48f);
             SetOcclusion(PlasterToy, "painted_plaster_wall/ao", 0.54f);
-            ToyPaintSage = Lit("toyroom sage paint", fabric, WeaveNormal, MathX.Hex("#9fc8b5"), 0.16f, 0f, MathX.Hex("#8fb8a5"), 0.35f);
+            ToyPaintSage = Lit("toyroom turquoise paint", fabric, WeaveNormal, MathX.Hex("#43d1c0"), 0.16f, 0f, MathX.Hex("#43d1c0"), 0.35f);
+            PaintAqua = Lit("paint aqua", null, WeaveNormal, MathX.Hex("#2CC9C0"), 0.22f, 0f, MathX.Hex("#2CC9C0"), 0.3f);
+            PaintEmerald = Lit("paint emerald", null, WeaveNormal, MathX.Hex("#2FCB7A"), 0.22f, 0f, MathX.Hex("#2FCB7A"), 0.3f);
+            PaintViolet = Lit("paint violet", null, WeaveNormal, MathX.Hex("#8F63F2"), 0.22f, 0f, MathX.Hex("#8F63F2"), 0.3f);
+            PaintCoral = Lit("paint coral", null, WeaveNormal, MathX.Hex("#FF6B7F"), 0.22f, 0f, MathX.Hex("#FF6B7F"), 0.3f);
+            PaintCobalt = Lit("paint cobalt", null, WeaveNormal, MathX.Hex("#3E7BFA"), 0.22f, 0f, MathX.Hex("#3E7BFA"), 0.3f);
+            PaintSun = Lit("paint sun", null, WeaveNormal, MathX.Hex("#FFC93C"), 0.22f, 0f, MathX.Hex("#FFC93C"), 0.3f);
+            PaintCream = Lit("paint cream", null, WeaveNormal, MathX.Hex("#FFF3DC"), 0.25f, 0f, MathX.Hex("#FFF3DC"), 0.3f);
+            TrimWhite = Lit("trim white", null, WeaveNormal, MathX.Hex("#FFF8EC"), 0.35f, 0f, MathX.Hex("#FFF8EC"), 0.2f);
             ToyModel = Lit("kenney toy color atlas", toyAtlas, null, Color.white, 0.48f, 0f, Color.white, 0f);
             TrainModel = Lit("kenney train color atlas", trainAtlas, null, Color.white, 0.42f, 0f, Color.white, 0f);
 
             VelvetRed = Lit("red velvet", velour, velourN, new Color(0.85f, 0.78f, 0.78f), 0.15f, 0f, MathX.Hex("#7a1f26"), 0.45f);
-            VelvetGreen = Lit("green velvet", fabric, WeaveNormal, MathX.Hex("#347a50"), 0.15f, 0f, MathX.Hex("#2a5a3c"), 0.45f);
-            VelvetBlue = Lit("blue velvet", fabric, WeaveNormal, MathX.Hex("#356aa0"), 0.15f, 0f, MathX.Hex("#274e7c"), 0.45f);
-            VelvetCream = Lit("cream velvet", fabric, WeaveNormal, MathX.Hex("#d6c6a6"), 0.18f, 0f, MathX.Hex("#c8b89a"), 0.45f);
+            VelvetGreen = Lit("green velvet", fabric, WeaveNormal, MathX.Hex("#38D58A"), 0.15f, 0f, MathX.Hex("#2FB873"), 0.45f);
+            VelvetBlue = Lit("blue velvet", fabric, WeaveNormal, MathX.Hex("#3E8BFF"), 0.15f, 0f, MathX.Hex("#3573DB"), 0.45f);
+            VelvetCream = Lit("cream velvet", fabric, WeaveNormal, MathX.Hex("#FFE9B8"), 0.18f, 0f, MathX.Hex("#E8D3A0"), 0.45f);
             SetOcclusion(VelvetRed, "velour_velvet/ao", 0.72f);
 
             LeatherBrown = Lit("brown leather", leather, leatherN, MathX.Hex("#976640"), 0.35f, 0f, MathX.Hex("#754c2e"), 1f);
@@ -152,12 +163,12 @@ namespace ChromaHide
             SetOcclusion(LeatherBrown, "brown_leather/ao", 0.72f);
             SetOcclusion(LeatherGreen, "brown_leather/ao", 0.72f);
 
-            RugRed = Lit("red rug", rugRedTex, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#5e1c22"), 0.5f);
-            RugGreen = Lit("green rug", rugGreenTex, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#1c3a2c"), 0.5f);
-            RugBlue = Lit("blue rug", rugBlueTex, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#1b2d4a"), 0.5f);
+            RugRed = Lit("pink rug", rugRedTex, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#FF6FA8"), 0.5f);
+            RugGreen = Lit("teal rug", rugGreenTex, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#19C7B8"), 0.5f);
+            RugBlue = Lit("violet rug", rugBlueTex, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#8B5CFF"), 0.5f);
 
             CeramicWhite = Lit("porcelain", null, WeaveNormal, MathX.Hex("#e8e2d6"), 0.42f, 0f, MathX.Hex("#e0d8c8"), 0.1f);
-            CeramicBlue = Lit("blue porcelain", null, WeaveNormal, MathX.Hex("#4a6a9a"), 0.42f, 0f, MathX.Hex("#3d5a86"), 0.1f);
+            CeramicBlue = Lit("blue porcelain", null, WeaveNormal, MathX.Hex("#3E8BFF"), 0.42f, 0f, MathX.Hex("#3573DB"), 0.1f);
             Glass = Lit("glass", null, null, new Color(0.75f, 0.85f, 1f, 0.28f), 0.95f, 0f, new Color(0.6f, 0.75f, 0.9f, 0.3f), 1f);
             MakeTransparent(Glass, 0.22f);
             WindowGlass = Unlit("window glass", new Color(0.58f, 0.72f, 0.88f, 0.1f));
@@ -191,14 +202,14 @@ namespace ChromaHide
             LanternGlow = Unlit("lantern glow", new Color(1f, 0.78f, 0.42f) * 4.2f);
             MuzzleGlow = Unlit("muzzle glow", new Color(1f, 0.75f, 0.35f) * 5f);
 
-            BookRed = Lit("book red", null, WeaveNormal, MathX.Hex("#7a2626"), 0.5f, 0f, MathX.Hex("#6a2020"), 0.3f);
-            BookGreen = Lit("book green", null, WeaveNormal, MathX.Hex("#264a32"), 0.5f, 0f, MathX.Hex("#1e3a28"), 0.3f);
-            BookBlue = Lit("book blue", null, WeaveNormal, MathX.Hex("#243a62"), 0.5f, 0f, MathX.Hex("#1e3050"), 0.3f);
-            BookGold = Lit("book gold", null, WeaveNormal, MathX.Hex("#8a6a2c"), 0.6f, 0.4f, MathX.Hex("#7a5c24"), 0.3f);
-            BookBrown = Lit("book brown", null, WeaveNormal, MathX.Hex("#5a3a24"), 0.5f, 0f, MathX.Hex("#4a2e1c"), 0.3f);
-            BookCream = Lit("book cream", null, WeaveNormal, MathX.Hex("#d8c8a8"), 0.45f, 0f, MathX.Hex("#c8b898"), 0.3f);
-            BookNavy = Lit("book navy", null, WeaveNormal, MathX.Hex("#1a2438"), 0.5f, 0f, MathX.Hex("#141c2c"), 0.3f);
-            BookOchre = Lit("book ochre", null, WeaveNormal, MathX.Hex("#a8782e"), 0.55f, 0f, MathX.Hex("#94682a"), 0.3f);
+            BookRed = Lit("book red", null, WeaveNormal, MathX.Hex("#FF4D6D"), 0.5f, 0f, MathX.Hex("#FF4D6D"), 0.3f);
+            BookGreen = Lit("book green", null, WeaveNormal, MathX.Hex("#2FCB7A"), 0.5f, 0f, MathX.Hex("#2FCB7A"), 0.3f);
+            BookBlue = Lit("book blue", null, WeaveNormal, MathX.Hex("#3E7BFA"), 0.5f, 0f, MathX.Hex("#3E7BFA"), 0.3f);
+            BookGold = Lit("book gold", null, WeaveNormal, MathX.Hex("#FFC93C"), 0.6f, 0.2f, MathX.Hex("#FFC93C"), 0.3f);
+            BookBrown = Lit("book brown", null, WeaveNormal, MathX.Hex("#FF8A3D"), 0.5f, 0f, MathX.Hex("#FF8A3D"), 0.3f);
+            BookCream = Lit("book cream", null, WeaveNormal, MathX.Hex("#FFF3DC"), 0.45f, 0f, MathX.Hex("#FFF3DC"), 0.3f);
+            BookNavy = Lit("book navy", null, WeaveNormal, MathX.Hex("#7A5CFF"), 0.5f, 0f, MathX.Hex("#7A5CFF"), 0.3f);
+            BookOchre = Lit("book ochre", null, WeaveNormal, MathX.Hex("#19C7B8"), 0.55f, 0f, MathX.Hex("#19C7B8"), 0.3f);
 
             Paintings = new Material[6];
             for (int i = 0; i < 6; i++) Paintings[i] = Lit("portrait " + i, portraits[i], null, Color.white, 0.35f, 0f, new Color(0.3f, 0.22f, 0.15f), 1f);
@@ -222,7 +233,7 @@ namespace ChromaHide
 
             Color[] curtainColors =
             {
-                MathX.Hex("#5e1c22"), MathX.Hex("#7a2a2a"), MathX.Hex("#3a1a1e"), MathX.Hex("#6a2428")
+                MathX.Hex("#FF5A7A"), MathX.Hex("#FFB43C"), MathX.Hex("#7A5CFF"), MathX.Hex("#2CC9C0")
             };
             Curtains = new Material[curtainColors.Length];
             for (int i = 0; i < curtainColors.Length; i++)
@@ -250,6 +261,7 @@ namespace ChromaHide
                 Paper, WhiteStatue, BlackFabric, Sheer, NightSky, DaySky, ToyModel, TrainModel, Flame, Ember, Candle, LanternGlow, MuzzleGlow, Dust, Shaft
             });
             All.AddRange(new[] { BookRed, BookGreen, BookBlue, BookGold, BookBrown, BookCream, BookNavy, BookOchre });
+            All.AddRange(new[] { PaintAqua, PaintEmerald, PaintViolet, PaintCoral, PaintCobalt, PaintSun, PaintCream, TrimWhite, CheckerMint });
             All.AddRange(Paintings);
             All.AddRange(Balloons);
             All.AddRange(Bunting);

@@ -6,264 +6,480 @@ namespace ChromaHide
 {
     public partial class UIRoot
     {
-        private ColorWheel colorWheel;
-        private Slider valueSlider;
+        private class SwatchView
+        {
+            public RectTransform Rect;
+            public Color Color;
+            public Image Fill;
+            public Image Outline;
+            public GameObject Selected;
+            public GameObject Check;
+        }
+
+        private class BrushChip
+        {
+            public float Size;
+            public CandyButton Candy;
+            public Image Dot;
+            public Text Label;
+        }
+
+        private static readonly string[] PaletteHex =
+        {
+            "#FFFFFF", "#F1E9DC", "#C9C2B8", "#7A7580", "#1F1B24",
+            "#FFD6E0", "#FF8FAB", "#FF4D6D", "#C9184A", "#7B1235",
+            "#FFF1A8", "#FFD23F", "#FF9F1C", "#E2631B", "#8C3B12",
+            "#CFF7D3", "#6EE7A0", "#22B573", "#128C7E", "#0B4F4A",
+            "#CDE9FF", "#63B3FF", "#2F6BFF", "#7C4DFF", "#3B1F8F"
+        };
+
+        private static readonly string[] StarterRecent = { "#FF8FAB", "#FFD23F", "#6EE7A0", "#63B3FF", "#C9B6FF", "#F1E9DC" };
+
+        private static readonly KeyValuePair<string, string>[] ColorNames =
+        {
+            new KeyValuePair<string, string>("Snow", "#FFFFFF"), new KeyValuePair<string, string>("Cream", "#F1E9DC"),
+            new KeyValuePair<string, string>("Stone", "#C9C2B8"), new KeyValuePair<string, string>("Slate", "#7A7580"),
+            new KeyValuePair<string, string>("Midnight", "#1F1B24"), new KeyValuePair<string, string>("Blush", "#FFD6E0"),
+            new KeyValuePair<string, string>("Bubblegum", "#FF8FAB"), new KeyValuePair<string, string>("Cherry", "#FF4D6D"),
+            new KeyValuePair<string, string>("Ruby", "#C9184A"), new KeyValuePair<string, string>("Wine", "#7B1235"),
+            new KeyValuePair<string, string>("Butter", "#FFF1A8"), new KeyValuePair<string, string>("Sunshine", "#FFD23F"),
+            new KeyValuePair<string, string>("Tangerine", "#FF9F1C"), new KeyValuePair<string, string>("Pumpkin", "#E2631B"),
+            new KeyValuePair<string, string>("Cocoa", "#8C3B12"), new KeyValuePair<string, string>("Mint", "#CFF7D3"),
+            new KeyValuePair<string, string>("Seafoam", "#6EE7A0"), new KeyValuePair<string, string>("Emerald", "#22B573"),
+            new KeyValuePair<string, string>("Teal", "#128C7E"), new KeyValuePair<string, string>("Forest", "#0B4F4A"),
+            new KeyValuePair<string, string>("Ice", "#CDE9FF"), new KeyValuePair<string, string>("Sky", "#63B3FF"),
+            new KeyValuePair<string, string>("Cobalt", "#2F6BFF"), new KeyValuePair<string, string>("Violet", "#7C4DFF"),
+            new KeyValuePair<string, string>("Grape", "#3B1F8F"), new KeyValuePair<string, string>("Lavender", "#C9B6FF"),
+            new KeyValuePair<string, string>("Lilac", "#E3B8FF"), new KeyValuePair<string, string>("Peach", "#FFC9A8"),
+            new KeyValuePair<string, string>("Sand", "#E8D3A6"), new KeyValuePair<string, string>("Olive", "#8A9A3B"),
+            new KeyValuePair<string, string>("Coral", "#FF7F6B"), new KeyValuePair<string, string>("Aqua", "#19D3C5"),
+            new KeyValuePair<string, string>("Navy", "#1D2B6B"), new KeyValuePair<string, string>("Plum", "#6B2D6B"),
+            new KeyValuePair<string, string>("Walnut", "#5C3A21"), new KeyValuePair<string, string>("Terracotta", "#C4684A"),
+            new KeyValuePair<string, string>("Sage", "#A3B899"), new KeyValuePair<string, string>("Rose", "#E8607C"),
+            new KeyValuePair<string, string>("Lemon", "#F7E65A"), new KeyValuePair<string, string>("Lime", "#B6F23B")
+        };
+
+        private static readonly float[] BrushSizes = { 0.01f, 0.025f, 0.05f, 0.1f, 0.2f, 0.3f };
+        private static readonly string[] BrushLabels = { "1", "2.5", "5", "10", "20", "30" };
+
+        private ColorPicker picker;
+        private UISegmented paintTabs;
+        private GameObject swatchPage;
+        private GameObject mixerPage;
+        private Slider sizeSlider;
         private Slider opacitySlider;
         private Slider roughnessSlider;
         private Slider metalnessSlider;
         private Text paintHex;
+        private Text paintName;
         private Text paintTime;
-        private Text paintPhase;
-        private Text paintBrushLabel;
+        private Text sizeValue;
+        private Text opacityValue;
+        private CandyButton paintPhasePlate;
         private Image paintSwatch;
+        private Image brushPreviewDot;
+        private Image brushPreviewRing;
+        private RectTransform brushPreviewHost;
         private GameObject eyedropperButton;
-        private Text eyedropperLabel;
-        private readonly List<Image> swatchImages = new List<Image>();
-        private readonly List<Color> swatches = new List<Color>();
-        private readonly List<Button> brushButtons = new List<Button>();
-        private readonly List<float> brushSizes = new List<float>();
-        private float hue;
-        private float sat = 0.35f;
-        private float value = 0.72f;
-        private bool settingColor;
+        private CandyButton eyedropperCandy;
+        private GameObject eyedropperBanner;
+        private CandyButton resetCandy;
+        private readonly List<SwatchView> paletteSwatches = new List<SwatchView>();
+        private readonly List<SwatchView> recentSwatches = new List<SwatchView>();
+        private readonly List<Color> recentColors = new List<Color>();
+        private readonly List<BrushChip> brushChips = new List<BrushChip>();
+        private Color currentPaint = MathX.Hex("#63B3FF");
         private float currentBrush = 0.05f;
-        private static readonly Color StudioButton = new Color(0.12f, 0.2f, 0.32f, 0.98f);
+        private float recentCommitAt = -1f;
+        private bool resetArmed;
+        private float resetArmUntil;
 
         private void BuildPaint()
         {
             paintScreen = MakeScreen("Paint Studio");
-            Color studioPanel = UITheme.WithAlpha(UITheme.PanelLight, 0.96f);
 
-            Image leftScrim = UITheme.NewImage("left scrim", paintScreen.transform, UITheme.LeftFadeSprite, new Color(1f, 1f, 1f, 0.78f));
-            UITheme.Place(leftScrim.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(470f, 0f));
-            Image rightScrim = UITheme.NewImage("right scrim", paintScreen.transform, UITheme.RightFadeSprite, new Color(1f, 1f, 1f, 0.78f));
-            UITheme.Place(rightScrim.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(430f, 0f));
+            Image topScrim = UITheme.NewImage("top scrim", paintScreen.transform, UISprites.Fade(UIFade.Down), UITheme.WithAlpha(UITheme.Night, 0.55f));
+            UITheme.Place(topScrim.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 230f));
+            topScrim.type = Image.Type.Simple;
 
-            Image top = UITheme.NewImage("top bar", paintScreen.transform, UITheme.PanelSprite, studioPanel);
-            top.type = Image.Type.Sliced;
-            UITheme.Place(top.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 92f));
-            top.raycastTarget = true;
-            Image topRule = UITheme.NewImage("rule", top.transform, UITheme.LineSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.48f));
-            UITheme.Place(topRule.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 1f));
+            BuildPaintTopBar();
+            BuildColorDock();
+            BuildBrushDock();
 
-            Text title = UITheme.NewText("title", top.transform, "PAINT STUDIO", 28, UITheme.Cream, UITheme.Logo, TextAnchor.MiddleLeft);
-            UITheme.AddShadow(title, new Color(0f, 0f, 0f, 0.72f), new Vector2(2f, -3f));
-            UITheme.Place(title.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(260f, 0f));
+            RectTransform hint = UITheme.NewGlass("hint", paintScreen.transform, new Vector2(780f, 76f), 38f, 0.8f);
+            UITheme.At(hint, TextAnchor.LowerCenter, 0f, 26f, 780f, 76f);
+            Text hintText = UITheme.Heading("text", hint, "DRAG ON THE BODY TO PAINT  ·  DRAG ELSEWHERE TO ORBIT", 25, Color.white, MathX.Hex("#1A0D55"), TextAnchor.MiddleCenter, 3f, false);
+            UITheme.Stretch(hintText.rectTransform, 16f, 16f, 0f, 2f);
+            PopIn(hint, 0.5f, new Vector2(0f, -40f), 0.5f, 0.85f);
 
-            paintPhase = UITheme.NewText("phase", top.transform, "PREPARATION", 13, UITheme.Muted, UITheme.BodyBold, TextAnchor.MiddleLeft);
-            UITheme.Place(paintPhase.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(300f, -2f), new Vector2(430f, 22f));
+            RectTransform banner = UITheme.NewPlate("eyedropper banner", paintScreen.transform, "TAP THE ROOM TO COPY A COLOUR", 32, new Vector2(680f, 80f), UITheme.Teal, UIIcon.Dropper);
+            UITheme.At(banner, TextAnchor.UpperCenter, 0f, 206f, 680f, 80f);
+            eyedropperBanner = banner.gameObject;
+            UIIdle bannerIdle = banner.gameObject.AddComponent<UIIdle>();
+            bannerIdle.ScaleAmount = 0.02f;
+            bannerIdle.Speed = 0.9f;
+            bannerIdle.Rebase();
+            eyedropperBanner.SetActive(false);
 
-            paintTime = UITheme.NewText("time", top.transform, "1:30", 34, UITheme.Primary, UITheme.Display);
-            UITheme.Place(paintTime.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220f, 0f));
-
-            Button done = UITheme.NewFlatButton("done", top.transform, "DONE", 22, new Vector2(160f, 56f), UITheme.Primary, UITheme.Ink, Color.clear, false, UITheme.Logo);
-            UITheme.Place(done.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-28f, 0f), new Vector2(160f, 56f));
-            done.onClick.AddListener(() => OnPaintDone?.Invoke());
-
-            // left panel
-            Image left = UITheme.NewImage("palette", paintScreen.transform, UITheme.PanelSprite, studioPanel);
-            left.type = Image.Type.Sliced;
-            UITheme.Place(left.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, -20f), new Vector2(380f, 860f));
-            left.raycastTarget = true;
-            Image leftEdge = UITheme.NewImage("edge", left.transform, UITheme.PanelSprite, new Color(UITheme.Sky.r, UITheme.Sky.g, UITheme.Sky.b, 0.34f));
-            UITheme.Stretch(leftEdge.rectTransform, -1f, -1f, -1f, -1f);
-            leftEdge.type = Image.Type.Sliced;
-            leftEdge.fillCenter = false;
-            leftEdge.transform.SetAsFirstSibling();
-            DecorateStudioPanel(left, UITheme.Sky, true);
-
-            Text paletteTitle = UITheme.NewText("title", left.transform, "COLOUR", 18, UITheme.Sky, UITheme.Display, TextAnchor.UpperLeft);
-            UITheme.Place(paletteTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -20f), new Vector2(300f, 22f));
-
-            RectTransform wheelRect = UITheme.NewRect("color wheel", left.transform);
-            UITheme.Place(wheelRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -52f), new Vector2(300f, 300f));
-            Image wheelRing = UITheme.NewImage("rim", wheelRect, UITheme.RingSprite, new Color(UITheme.Sky.r, UITheme.Sky.g, UITheme.Sky.b, 0.46f));
-            UITheme.Stretch(wheelRing.rectTransform, -2f, -2f, -2f, -2f);
-            colorWheel = wheelRect.gameObject.AddComponent<ColorWheel>();
-            colorWheel.Build(left.transform, new Vector2(300f, 300f));
-            colorWheel.OnChanged = (h, s) =>
-            {
-                hue = h;
-                sat = s;
-                if (settingColor) return;
-                ApplyPaintColor();
-            };
-
-            Text valueLabel = UITheme.NewText("value label", left.transform, "VALUE", 12, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(valueLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -372f), new Vector2(200f, 18f));
-            valueSlider = UITheme.NewSlider("value", left.transform, new Vector2(328f, 34f), UITheme.Cream);
-            UITheme.Place(valueSlider.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -394f), new Vector2(328f, 34f));
-            valueSlider.SetValueWithoutNotify(value);
-            valueSlider.onValueChanged.AddListener(v =>
-            {
-                value = v;
-                if (settingColor) return;
-                ApplyPaintColor();
-            });
-
-            paintSwatch = UITheme.NewImage("swatch", left.transform, UITheme.PanelSoftSprite, Color.white);
-            UITheme.AddOutline(paintSwatch, new Color(1f, 1f, 1f, 0.38f), new Vector2(1f, -1f));
-            UITheme.Place(paintSwatch.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -452f), new Vector2(54f, 54f));
-            paintHex = UITheme.NewText("hex", left.transform, "#45C6FF", 22, UITheme.Cream, UITheme.Display, TextAnchor.MiddleLeft);
-            UITheme.Place(paintHex.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(94f, -452f), new Vector2(240f, 54f));
-
-            Text swatchLabel = UITheme.NewText("swatch label", left.transform, "RECENT", 12, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(swatchLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f, -528f), new Vector2(200f, 18f));
-            for (int i = 0; i < 10; i++)
-            {
-                Image sw = UITheme.NewImage("swatch" + i, left.transform, UITheme.PanelSoftSprite, UITheme.Cream);
-                UITheme.Place(sw.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26f + (i % 5) * 62f, -552f - (i / 5) * 54f), new Vector2(48f, 44f));
-                sw.raycastTarget = true;
-                UITheme.AddOutline(sw, new Color(1f, 1f, 1f, 0.3f), new Vector2(1f, -1f));
-                Button button = sw.gameObject.AddComponent<Button>();
-                button.targetGraphic = sw;
-                int index = i;
-                button.onClick.AddListener(() =>
-                {
-                    if (index < swatches.Count)
-                    {
-                        SetPaintColor(swatches[index]);
-                        OnPaintColor?.Invoke(swatches[index]);
-                    }
-                });
-                swatchImages.Add(sw);
-            }
-
-            Text hint = UITheme.NewText("hint", left.transform, "Drag the body to paint.\nDrag the room to orbit.\nPinch to zoom.", 14,
-                new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.85f), UITheme.Body, TextAnchor.LowerLeft);
-            UITheme.Place(hint.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(26f, 24f), new Vector2(320f, 80f));
-
-            // right panel
-            Image right = UITheme.NewImage("brush", paintScreen.transform, UITheme.PanelSprite, studioPanel);
-            right.type = Image.Type.Sliced;
-            UITheme.Place(right.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-30f, -20f), new Vector2(350f, 860f));
-            right.raycastTarget = true;
-            Image rightEdge = UITheme.NewImage("edge", right.transform, UITheme.PanelSprite, new Color(UITheme.Magenta.r, UITheme.Magenta.g, UITheme.Magenta.b, 0.34f));
-            UITheme.Stretch(rightEdge.rectTransform, -1f, -1f, -1f, -1f);
-            rightEdge.type = Image.Type.Sliced;
-            rightEdge.fillCenter = false;
-            rightEdge.transform.SetAsFirstSibling();
-            DecorateStudioPanel(right, UITheme.Magenta, false);
-
-            Text brushTitle = UITheme.NewText("title", right.transform, "BRUSH", 18, UITheme.Magenta, UITheme.Display, TextAnchor.UpperLeft);
-            UITheme.Place(brushTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -20f), new Vector2(300f, 22f));
-
-            string[] labels = { "1", "2.5", "5", "10", "20", "30" };
-            float[] sizes = { 0.01f, 0.025f, 0.05f, 0.1f, 0.2f, 0.3f };
-            for (int i = 0; i < labels.Length; i++)
-            {
-                int index = i;
-                Button button = UITheme.NewFlatButton("size " + labels[i], right.transform, labels[i] + " cm", 15, new Vector2(94f, 48f),
-                    StudioButton, UITheme.Cream, new Color(UITheme.Sky.r, UITheme.Sky.g, UITheme.Sky.b, 0.22f));
-                UITheme.Place(button.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(24f + (i % 3) * 104f, -56f - (i / 3) * 58f), new Vector2(94f, 48f));
-                button.onClick.AddListener(() =>
-                {
-                    OnBrushSize?.Invoke(sizes[index]);
-                    SetBrushSize(sizes[index]);
-                });
-                brushButtons.Add(button);
-                brushSizes.Add(sizes[i]);
-            }
-
-            paintBrushLabel = UITheme.NewText("brush label", right.transform, "5 cm  ·  55% opacity", 13, UITheme.Muted, UITheme.Body, TextAnchor.UpperLeft);
-            UITheme.Place(paintBrushLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -186f), new Vector2(300f, 20f));
-
-            Text opacityLabel = UITheme.NewText("opacity label", right.transform, "OPACITY", 12, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(opacityLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -220f), new Vector2(200f, 18f));
-            opacitySlider = UITheme.NewSlider("opacity", right.transform, new Vector2(302f, 34f), UITheme.Cream);
-            UITheme.Place(opacitySlider.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -242f), new Vector2(302f, 34f));
-            opacitySlider.SetValueWithoutNotify(0.55f);
-            opacitySlider.onValueChanged.AddListener(v => { OnPaintOpacity?.Invoke(v); UpdateBrushLabel(); });
-
-            Text finishLabel = UITheme.NewText("finish label", right.transform, "FINISH", 16, UITheme.Primary, UITheme.Display, TextAnchor.UpperLeft);
-            UITheme.Place(finishLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -306f), new Vector2(300f, 20f));
-
-            Text roughLabel = UITheme.NewText("rough label", right.transform, "MATTE  ·  ROUGHNESS", 12, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(roughLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -338f), new Vector2(300f, 18f));
-            roughnessSlider = UITheme.NewSlider("roughness", right.transform, new Vector2(302f, 34f), UITheme.Muted);
-            UITheme.Place(roughnessSlider.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -360f), new Vector2(302f, 34f));
-            roughnessSlider.SetValueWithoutNotify(0.55f);
-            roughnessSlider.onValueChanged.AddListener(v => OnRoughness?.Invoke(v));
-
-            Text metalLabel = UITheme.NewText("metal label", right.transform, "METALNESS", 12, UITheme.Muted, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(metalLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -414f), new Vector2(300f, 18f));
-            metalnessSlider = UITheme.NewSlider("metalness", right.transform, new Vector2(302f, 34f), UITheme.Primary);
-            UITheme.Place(metalnessSlider.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -436f), new Vector2(302f, 34f));
-            metalnessSlider.SetValueWithoutNotify(0f);
-            metalnessSlider.onValueChanged.AddListener(v => OnMetalness?.Invoke(v));
-
-            Button dropper = UITheme.NewFlatButton("eyedropper", right.transform, "EYEDROPPER", 16, new Vector2(302f, 54f),
-                new Color(UITheme.Violet.r, UITheme.Violet.g, UITheme.Violet.b, 0.48f), UITheme.Cream, new Color(UITheme.Violet.r, UITheme.Violet.g, UITheme.Violet.b, 0.6f));
-            UITheme.Place(dropper.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -506f), new Vector2(302f, 54f));
-            dropper.onClick.AddListener(() => ToggleEyedropper());
-            eyedropperButton = dropper.gameObject;
-            eyedropperLabel = dropper.GetComponentInChildren<Text>();
-
-            Button reset = UITheme.NewFlatButton("reset", right.transform, "RESET BODY", 16, new Vector2(302f, 54f),
-                UITheme.Crimson, UITheme.Ink, new Color(1f, 1f, 1f, 0.22f));
-            UITheme.Place(reset.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -570f), new Vector2(302f, 54f));
-            reset.onClick.AddListener(() => OnPaintReset?.Invoke());
-
-            Text finishHint = UITheme.NewText("finish hint", right.transform, "Roughness and metalness are painted with the same brush.", 13,
-                new Color(UITheme.Muted.r, UITheme.Muted.g, UITheme.Muted.b, 0.75f), UITheme.Body, TextAnchor.LowerLeft);
-            finishHint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UITheme.Place(finishHint.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(24f, 26f), new Vector2(300f, 48f));
-
+            SeedRecent();
             SetBrushSize(0.05f);
-            SetPaintColor(MathX.Hex("#45C6FF"));
-            AddSwatch(MathX.Hex("#1A1816"));
-            AddSwatch(MathX.Hex("#FFF5E8"));
-            AddSwatch(MathX.Hex("#A78BFA"));
-            AddSwatch(MathX.Hex("#FF9F5A"));
-            AddSwatch(MathX.Hex("#FFC95A"));
-            AddSwatch(MathX.Hex("#2EE6A7"));
-            AddSwatch(MathX.Hex("#F452C4"));
+            SetPaintColor(currentPaint);
             paintScreen.SetActive(false);
         }
 
-        private void DecorateStudioPanel(Image panel, Color accent, bool left)
+        private void BuildPaintTopBar()
         {
-            Image topLine = UITheme.NewImage("accent line", panel.transform, UITheme.LineSprite, new Color(accent.r, accent.g, accent.b, 0.52f));
-            UITheme.Place(topLine.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -3f), new Vector2(-34f, 2f));
-            Image sideGlow = UITheme.NewImage("side glow", panel.transform, UITheme.LineSprite, new Color(accent.r, accent.g, accent.b, 0.16f));
-            if (left)
-                UITheme.Place(sideGlow.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(3f, -54f));
-            else
-                UITheme.Place(sideGlow.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-3f, 0f), new Vector2(3f, -54f));
-            Color[] accents = { accent, UITheme.Primary, left ? UITheme.Magenta : UITheme.Sky, UITheme.Emerald };
-            for (int i = 0; i < 7; i++)
+            RectTransform title = UITheme.NewPlate("title", paintScreen.transform, "PAINT STUDIO", 46, new Vector2(430f, 90f), UITheme.Purple, UIIcon.Brush);
+            UITheme.At(title, TextAnchor.UpperLeft, 28f, 22f, 430f, 90f);
+            PopIn(title, 0f, new Vector2(-80f, 0f), 0.5f, 0.85f);
+
+            RectTransform phase = UITheme.NewPlate("phase", paintScreen.transform, "PREPARATION", 30, new Vector2(320f, 62f), UITheme.Teal);
+            UITheme.At(phase, TextAnchor.UpperCenter, 0f, 130f, 320f, 62f);
+            paintPhasePlate = phase.GetComponent<CandyButton>();
+            PopIn(phase, 0.08f, new Vector2(0f, 40f), 0.5f, 0.85f);
+
+            RectTransform timer = UITheme.NewGlass("timer", paintScreen.transform, new Vector2(250f, 96f), 48f, 0.9f);
+            UITheme.At(timer, TextAnchor.UpperCenter, 0f, 22f, 250f, 96f);
+            paintTime = UITheme.Heading("time", timer, "1:30", 68, Color.white, MathX.Hex("#1A0D55"));
+            UITheme.Stretch(paintTime.rectTransform, 0f, 0f, 0f, 6f);
+            PopIn(timer, 0.04f, new Vector2(0f, 60f), 0.5f, 0.85f);
+
+            RectTransform doneWrap = Wrap("done wrap", paintScreen.transform, TextAnchor.UpperRight, 28f, 20f, 290f, 108f);
+            PopIn(doneWrap, 0.1f, new Vector2(80f, 0f), 0.5f, 0.85f);
+            Button done = UITheme.NewCandyButton("done", doneWrap, "DONE", 52, new Vector2(290f, 98f), UITheme.Green, UIIcon.Check, -1f, true, true);
+            Fit(done);
+            done.onClick.AddListener(() => OnPaintDone?.Invoke());
+        }
+
+        private void BuildColorDock()
+        {
+            RectTransform wrap = Wrap("palette wrap", paintScreen.transform, TextAnchor.UpperLeft, 24f, 138f, 480f, 920f);
+            PopIn(wrap, 0.05f, new Vector2(-120f, 0f), 0.55f, 0.92f);
+            RectTransform card = UITheme.NewCard("palette", wrap, new Vector2(480f, 920f), 46f);
+            UITheme.Stretch(card);
+
+            Text header = UITheme.Heading("title", card, "COLOUR", 44, UITheme.Ink, Color.clear, TextAnchor.MiddleLeft, 0f, false);
+            UITheme.At(header.rectTransform, TextAnchor.UpperLeft, 32f, 18f, 300f, 52f);
+            Image dot = UITheme.NewImage("accent", card, UISprites.Circle(), UITheme.Bubblegum);
+            UITheme.At(dot.rectTransform, TextAnchor.UpperRight, 34f, 30f, 26f, 26f);
+            Image dot2 = UITheme.NewImage("accent", card, UISprites.Circle(), UITheme.Sun);
+            UITheme.At(dot2.rectTransform, TextAnchor.UpperRight, 66f, 30f, 26f, 26f);
+            Image dot3 = UITheme.NewImage("accent", card, UISprites.Circle(), UITheme.Aqua);
+            UITheme.At(dot3.rectTransform, TextAnchor.UpperRight, 98f, 30f, 26f, 26f);
+
+            RectTransform previewRow = UITheme.NewRect("preview", card);
+            UITheme.At(previewRow, TextAnchor.UpperLeft, 28f, 78f, 424f, 96f);
+            Image previewShadow = UITheme.NewSoftShadow("shadow", previewRow, 26f, 10f, 0.25f, new Vector2(0f, -5f));
+            previewShadow.rectTransform.anchorMax = new Vector2(0f, 1f);
+            previewShadow.rectTransform.offsetMax = new Vector2(124f + 10f, 10f);
+            Image previewEdge = UITheme.NewRounded("edge", previewRow, 28f, UITheme.Plum);
+            UITheme.At(previewEdge.rectTransform, TextAnchor.MiddleLeft, 0f, 0f, 124f, 96f);
+            paintSwatch = UITheme.NewRounded("swatch", previewRow, 22f, Color.white);
+            UITheme.At(paintSwatch.rectTransform, TextAnchor.MiddleLeft, 6f, 0f, 112f, 84f);
+            Image previewGloss = UITheme.NewRounded("gloss", paintSwatch.transform, 14f, Color.white);
+            previewGloss.rectTransform.anchorMin = new Vector2(0f, 0.55f);
+            previewGloss.rectTransform.anchorMax = new Vector2(1f, 1f);
+            previewGloss.rectTransform.offsetMin = new Vector2(10f, 0f);
+            previewGloss.rectTransform.offsetMax = new Vector2(-10f, -6f);
+            previewGloss.gameObject.AddComponent<UIGradient>().Set(new Color(1f, 1f, 1f, 0.4f), new Color(1f, 1f, 1f, 0f));
+            paintHex = UITheme.Heading("hex", previewRow, "#63B3FF", 52, UITheme.Ink, Color.clear, TextAnchor.MiddleLeft, 0f, false);
+            UITheme.At(paintHex.rectTransform, TextAnchor.UpperLeft, 144f, 6f, 280f, 58f);
+            paintName = UITheme.Caption("name", previewRow, "Sky", 28, UITheme.InkSoft, TextAnchor.MiddleLeft);
+            UITheme.At(paintName.rectTransform, TextAnchor.UpperLeft, 146f, 60f, 280f, 34f);
+
+            paintTabs = UISegmented.Create("tabs", card, new Vector2(424f, 76f), new[] { "SWATCHES", "MIXER" }, UITheme.Purple, 29);
+            UITheme.At((RectTransform)paintTabs.transform, TextAnchor.UpperLeft, 28f, 190f, 424f, 76f);
+            paintTabs.Changed = index =>
             {
-                Color c = accents[i % accents.Length];
-                c.a = 0.16f + (i % 3) * 0.035f;
-                Image dot = UITheme.NewImage("paint dot " + i, panel.transform, UITheme.CircleSprite, c);
-                float x = left ? 18f + i * 17f : -18f - i * 17f;
-                float y = 12f + (i % 2) * 13f;
-                float size = 7f + (i % 3) * 4f;
-                Vector2 anchor = left ? new Vector2(0f, 0f) : new Vector2(1f, 0f);
-                UITheme.Place(dot.rectTransform, anchor, anchor, anchor, new Vector2(x, y), new Vector2(size, size));
+                swatchPage.SetActive(index == 0);
+                mixerPage.SetActive(index == 1);
+            };
+
+            RectTransform swatches = UITheme.NewRect("swatch page", card);
+            UITheme.At(swatches, TextAnchor.UpperLeft, 28f, 280f, 424f, 406f);
+            swatchPage = swatches.gameObject;
+            for (int i = 0; i < PaletteHex.Length; i++)
+            {
+                SwatchView swatch = NewSwatch(swatches, MathX.Hex(PaletteHex[i]), 74f);
+                UITheme.At(swatch.Rect, TextAnchor.UpperLeft, 9f + (i % 5) * 83f, (i / 5) * 83f, 74f, 74f);
+                SwatchView captured = swatch;
+                swatch.Rect.GetComponent<Button>().onClick.AddListener(() => PickSwatch(captured));
+                paletteSwatches.Add(swatch);
+            }
+
+            RectTransform mixer = UITheme.NewRect("mixer page", card);
+            UITheme.At(mixer, TextAnchor.UpperLeft, 28f, 280f, 424f, 406f);
+            mixerPage = mixer.gameObject;
+            picker = ColorPicker.Create("picker", mixer, new Vector2(424f, 406f));
+            UITheme.Stretch((RectTransform)picker.transform);
+            picker.Changed = color => ApplyPickedColor(color);
+            mixerPage.SetActive(false);
+
+            Text recentLabel = UITheme.Caption("recent label", card, "RECENT", 24, UITheme.InkSoft, TextAnchor.MiddleLeft);
+            UITheme.At(recentLabel.rectTransform, TextAnchor.UpperLeft, 32f, 694f, 200f, 28f);
+            for (int i = 0; i < 6; i++)
+            {
+                SwatchView swatch = NewSwatch(card, Color.white, 52f);
+                UITheme.At(swatch.Rect, TextAnchor.UpperLeft, 32f + i * 70f, 728f, 52f, 52f);
+                SwatchView captured = swatch;
+                swatch.Rect.GetComponent<Button>().onClick.AddListener(() => PickSwatch(captured));
+                recentSwatches.Add(swatch);
+            }
+
+            Button dropper = UITheme.NewCandyButton("eyedropper", card, "PICK FROM ROOM", 38, new Vector2(424f, 92f), UITheme.Teal, UIIcon.Dropper, -1f, false, true);
+            UITheme.At(dropper.GetComponent<RectTransform>(), TextAnchor.LowerLeft, 28f, 34f, 424f, 92f);
+            dropper.onClick.AddListener(ToggleEyedropper);
+            eyedropperButton = dropper.gameObject;
+            eyedropperCandy = dropper.GetComponent<CandyButton>();
+        }
+
+        private void BuildBrushDock()
+        {
+            RectTransform wrap = Wrap("brush wrap", paintScreen.transform, TextAnchor.UpperRight, 24f, 138f, 480f, 920f);
+            PopIn(wrap, 0.1f, new Vector2(120f, 0f), 0.55f, 0.92f);
+            RectTransform card = UITheme.NewCard("brush", wrap, new Vector2(480f, 920f), 46f);
+            UITheme.Stretch(card);
+
+            Text header = UITheme.Heading("title", card, "BRUSH", 44, UITheme.Ink, Color.clear, TextAnchor.MiddleLeft, 0f, false);
+            UITheme.At(header.rectTransform, TextAnchor.UpperLeft, 32f, 18f, 300f, 52f);
+            Image brushIcon = UITheme.NewImage("icon", card, UISprites.Icon(UIIcon.Brush), UITheme.Bubblegum);
+            UITheme.At(brushIcon.rectTransform, TextAnchor.UpperRight, 32f, 22f, 52f, 52f);
+
+            for (int i = 0; i < BrushSizes.Length; i++)
+            {
+                BrushChip chip = NewBrushChip(card, BrushSizes[i], BrushLabels[i]);
+                UITheme.At(chip.Candy.GetComponent<RectTransform>(), TextAnchor.UpperLeft, 28f + (i % 3) * 145f, 80f + (i / 3) * 128f, 134f, 118f);
+                brushChips.Add(chip);
+            }
+
+            Text sizeLabel = UITheme.Caption("size label", card, "SIZE", 24, UITheme.InkSoft, TextAnchor.MiddleLeft);
+            UITheme.At(sizeLabel.rectTransform, TextAnchor.UpperLeft, 32f, 342f, 200f, 30f);
+            sizeValue = UITheme.Heading("size value", card, "5 cm", 34, UITheme.Ink, Color.clear, TextAnchor.MiddleRight, 0f, false);
+            UITheme.At(sizeValue.rectTransform, TextAnchor.UpperRight, 32f, 336f, 220f, 40f);
+            sizeSlider = UITheme.NewSlider("size", card, new Vector2(424f, 62f), UITheme.Purple);
+            UITheme.At(sizeSlider.GetComponent<RectTransform>(), TextAnchor.UpperLeft, 28f, 376f, 424f, 62f);
+            sizeSlider.onValueChanged.AddListener(t =>
+            {
+                float size = SliderToSize(t);
+                OnBrushSize?.Invoke(size);
+                SetBrushSize(size, true);
+            });
+
+            RectTransform well = UITheme.NewRect("preview well", card);
+            UITheme.At(well, TextAnchor.UpperLeft, 28f, 452f, 424f, 104f);
+            Image wellBack = UITheme.NewRoundedGradient("back", well, 28f, MathX.Hex("#D3C6F7"), MathX.Hex("#EAE3FF"));
+            UITheme.Stretch(wellBack.rectTransform);
+            Image checker = UITheme.NewImage("checker", well, UISprites.Checker(), new Color(0.62f, 0.55f, 0.9f, 0.38f));
+            checker.type = Image.Type.Tiled;
+            UITheme.Stretch(checker.rectTransform, 14f, 14f, 14f, 14f);
+            checker.pixelsPerUnitMultiplier = 2.2f;
+            Image wellRim = UITheme.NewImage("rim", well, UISprites.RoundedOutline(28f, 3f), new Color(1f, 1f, 1f, 0.85f));
+            wellRim.type = Image.Type.Sliced;
+            UITheme.Stretch(wellRim.rectTransform);
+            brushPreviewHost = UITheme.NewRect("dot host", well);
+            UITheme.At(brushPreviewHost, TextAnchor.MiddleCenter, 0f, 0f, 104f, 104f);
+            brushPreviewDot = UITheme.NewImage("dot", brushPreviewHost, UISprites.BrushDot(), Color.white);
+            UITheme.Stretch(brushPreviewDot.rectTransform);
+            brushPreviewRing = UITheme.NewImage("ring", brushPreviewHost, UISprites.Ring(3f), new Color(0.17f, 0.1f, 0.42f, 0.55f));
+            UITheme.Stretch(brushPreviewRing.rectTransform);
+
+            Text opacityLabel = UITheme.Caption("opacity label", card, "OPACITY", 24, UITheme.InkSoft, TextAnchor.MiddleLeft);
+            UITheme.At(opacityLabel.rectTransform, TextAnchor.UpperLeft, 32f, 576f, 200f, 30f);
+            opacityValue = UITheme.Heading("opacity value", card, "55%", 34, UITheme.Ink, Color.clear, TextAnchor.MiddleRight, 0f, false);
+            UITheme.At(opacityValue.rectTransform, TextAnchor.UpperRight, 32f, 570f, 220f, 40f);
+            opacitySlider = UITheme.NewSlider("opacity", card, new Vector2(424f, 62f), UITheme.Orange);
+            UITheme.At(opacitySlider.GetComponent<RectTransform>(), TextAnchor.UpperLeft, 28f, 610f, 424f, 62f);
+            opacitySlider.SetValueWithoutNotify(0.55f);
+            opacitySlider.onValueChanged.AddListener(v =>
+            {
+                OnPaintOpacity?.Invoke(v);
+                UpdateBrushPreview();
+            });
+
+            Button turn = UITheme.NewCandyButton("turn", card, "TURN AROUND", 36, new Vector2(424f, 88f), UITheme.Blue, UIIcon.Spin, -1f, false, true);
+            UITheme.At(turn.GetComponent<RectTransform>(), TextAnchor.UpperLeft, 28f, 700f, 424f, 88f);
+            turn.onClick.AddListener(() => OnPaintTurn?.Invoke());
+
+            Button reset = UITheme.NewCandyButton("reset", card, "RESET BODY", 36, new Vector2(424f, 88f), UITheme.Red, UIIcon.Trash, -1f, false, false);
+            UITheme.At(reset.GetComponent<RectTransform>(), TextAnchor.UpperLeft, 28f, 806f, 424f, 88f);
+            reset.onClick.AddListener(OnResetPressed);
+            resetCandy = reset.GetComponent<CandyButton>();
+        }
+
+        private BrushChip NewBrushChip(Transform parent, float size, string label)
+        {
+            Button button = UITheme.NewCandyButton("size " + label, parent, null, 0, new Vector2(134f, 118f), UITheme.Glass, null, 8f);
+            CandyButton candy = button.GetComponent<CandyButton>();
+            BrushChip chip = new BrushChip { Size = size, Candy = candy };
+            float d = DotDiameter(size, 14f, 62f);
+            chip.Dot = UITheme.NewImage("dot", candy.Face, UISprites.Circle(), UITheme.Ink);
+            UITheme.At(chip.Dot.rectTransform, TextAnchor.UpperCenter, 0f, 14f + (62f - d) * 0.5f, d, d);
+            chip.Label = UITheme.Heading("label", candy.Face, label + " cm", 28, UITheme.Ink, Color.clear, TextAnchor.MiddleCenter, 0f, false);
+            UITheme.At(chip.Label.rectTransform, TextAnchor.LowerCenter, 0f, 10f, 130f, 36f);
+            button.onClick.AddListener(() =>
+            {
+                OnBrushSize?.Invoke(size);
+                SetBrushSize(size);
+            });
+            return chip;
+        }
+
+        private SwatchView NewSwatch(Transform parent, Color color, float size)
+        {
+            RectTransform root = UITheme.NewRect("swatch", parent);
+            root.sizeDelta = new Vector2(size, size);
+            Image hit = root.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            hit.raycastTarget = true;
+            hit.canvasRenderer.cullTransparentMesh = false;
+            Button button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = hit;
+            button.transition = Selectable.Transition.None;
+
+            SwatchView view = new SwatchView { Rect = root, Color = color };
+            Image shadow = UITheme.NewImage("shadow", root, UISprites.SoftCircle(), new Color(0.1f, 0.04f, 0.3f, 0.3f));
+            UITheme.At(shadow.rectTransform, TextAnchor.MiddleCenter, 0f, -size * 0.07f, size * 1.34f, size * 1.34f);
+
+            RectTransform selected = UITheme.NewRect("selected", root);
+            UITheme.At(selected, TextAnchor.MiddleCenter, 0f, 0f, size + 22f, size + 22f);
+            Image plum = UITheme.NewImage("plum", selected, UISprites.Circle(), UITheme.Plum);
+            UITheme.Stretch(plum.rectTransform);
+            Image white = UITheme.NewImage("white", selected, UISprites.Circle(), Color.white);
+            UITheme.Stretch(white.rectTransform, 4f, 4f, 4f, 4f);
+            UIPop ringPop = selected.gameObject.AddComponent<UIPop>();
+            ringPop.Duration = 0.32f;
+            ringPop.FromScale = 0.7f;
+            ringPop.Fade = false;
+            selected.gameObject.SetActive(false);
+            view.Selected = selected.gameObject;
+
+            view.Outline = UITheme.NewImage("outline", root, UISprites.Circle(), UITheme.Deep(color, 0.3f));
+            UITheme.Stretch(view.Outline.rectTransform);
+            view.Fill = UITheme.NewImage("fill", root, UISprites.Circle(), Color.white);
+            UITheme.Stretch(view.Fill.rectTransform, 3f, 3f, 3f, 3f);
+            view.Fill.gameObject.AddComponent<UIGradient>().Set(UITheme.Lift(color, 0.2f), color);
+            Image shine = UITheme.NewImage("shine", root, UISprites.Circle(), new Color(1f, 1f, 1f, 0.5f));
+            UITheme.At(shine.rectTransform, TextAnchor.UpperLeft, size * 0.2f, size * 0.15f, size * 0.3f, size * 0.17f);
+            shine.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 28f);
+
+            Image check = UITheme.NewImage("check", root, UISprites.Icon(UIIcon.Check), Color.white);
+            UITheme.At(check.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, size * 0.52f, size * 0.52f);
+            UITheme.AddStroke(check, UITheme.Deep(color, 0.55f), 3f, Color.clear, Vector2.zero, 8);
+            check.gameObject.SetActive(false);
+            view.Check = check.gameObject;
+
+            UIButtonFeel feel = root.gameObject.AddComponent<UIButtonFeel>();
+            feel.Configure(root, null, 0f);
+            return view;
+        }
+
+        private void SetSwatchColor(SwatchView view, Color color)
+        {
+            view.Color = color;
+            view.Outline.color = UITheme.Deep(color, 0.3f);
+            view.Fill.GetComponent<UIGradient>().Set(UITheme.Lift(color, 0.2f), color);
+            UIStroke stroke = view.Check.GetComponent<UIStroke>();
+            if (stroke != null)
+            {
+                stroke.StrokeColor = UITheme.Deep(color, 0.55f);
+                stroke.Apply();
             }
         }
 
-        private void ApplyPaintColor()
+        private void PickSwatch(SwatchView swatch)
         {
-            Color c = Color.HSVToRGB(hue, sat, value);
-            paintSwatch.color = c;
-            paintHex.text = MathX.ToHex(c);
+            Color c = swatch.Color;
+            SetPaintColor(c);
             OnPaintColor?.Invoke(c);
+            UIFx.BurstAtRect(swatch.Rect, new[] { c, Color.white, UITheme.Lift(c, 0.5f) }, 11, 380f, 22f);
+        }
+
+        private void ApplyPickedColor(Color c)
+        {
+            currentPaint = c;
+            UpdatePaintPreview(c);
+            HighlightSwatches(c);
+            UpdateBrushPreview();
+            recentCommitAt = Time.unscaledTime + 0.7f;
+            OnPaintColor?.Invoke(c);
+        }
+
+        private void SeedRecent()
+        {
+            recentColors.Clear();
+            for (int i = 0; i < StarterRecent.Length; i++) recentColors.Add(MathX.Hex(StarterRecent[i]));
+            RefreshRecent();
+        }
+
+        private void AddRecent(Color c)
+        {
+            for (int i = recentColors.Count - 1; i >= 0; i--)
+            {
+                if (Vector3.Distance(new Vector3(recentColors[i].r, recentColors[i].g, recentColors[i].b), new Vector3(c.r, c.g, c.b)) < 0.02f) recentColors.RemoveAt(i);
+            }
+            recentColors.Insert(0, c);
+            while (recentColors.Count > recentSwatches.Count) recentColors.RemoveAt(recentColors.Count - 1);
+            RefreshRecent();
+        }
+
+        private void RefreshRecent()
+        {
+            for (int i = 0; i < recentSwatches.Count; i++)
+            {
+                bool has = i < recentColors.Count;
+                recentSwatches[i].Rect.gameObject.SetActive(has);
+                if (has) SetSwatchColor(recentSwatches[i], recentColors[i]);
+            }
+            HighlightSwatches(currentPaint);
+        }
+
+        private void HighlightSwatches(Color c)
+        {
+            Vector3 v = new Vector3(c.r, c.g, c.b);
+            for (int i = 0; i < paletteSwatches.Count; i++) SetSwatchSelected(paletteSwatches[i], v);
+            for (int i = 0; i < recentSwatches.Count; i++) SetSwatchSelected(recentSwatches[i], v);
+        }
+
+        private static void SetSwatchSelected(SwatchView swatch, Vector3 rgb)
+        {
+            bool on = Vector3.Distance(new Vector3(swatch.Color.r, swatch.Color.g, swatch.Color.b), rgb) < 0.012f;
+            if (swatch.Selected.activeSelf != on)
+            {
+                swatch.Selected.SetActive(on);
+                swatch.Check.SetActive(on);
+            }
+        }
+
+        private void UpdatePaintPreview(Color c)
+        {
+            if (paintSwatch != null) paintSwatch.color = c;
+            if (paintHex != null) paintHex.text = MathX.ToHex(c);
+            if (paintName != null) paintName.text = NameOf(c);
+        }
+
+        private static string NameOf(Color c)
+        {
+            string best = ColorNames[0].Key;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < ColorNames.Length; i++)
+            {
+                float d = MathX.LabDistance(c, MathX.Hex(ColorNames[i].Value));
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = ColorNames[i].Key;
+                }
+            }
+            return best;
         }
 
         public void SetPaintColor(Color c)
         {
-            settingColor = true;
-            Color.RGBToHSV(c, out hue, out sat, out float v);
-            value = v;
-            if (colorWheel != null) colorWheel.SetColor(c);
-            if (valueSlider != null) valueSlider.SetValueWithoutNotify(v);
-            if (paintSwatch != null) paintSwatch.color = c;
-            if (paintHex != null) paintHex.text = MathX.ToHex(c);
-            settingColor = false;
-            AddSwatch(c);
+            currentPaint = c;
+            if (picker != null) picker.SetColor(c);
+            UpdatePaintPreview(c);
+            AddRecent(c);
+            UpdateBrushPreview();
         }
 
         public void SetPaintTime(float time)
@@ -273,43 +489,81 @@ namespace ChromaHide
 
         public void SetPaintPhase(bool hunt)
         {
-            if (paintPhase != null)
+            if (paintPhasePlate != null)
             {
-                paintPhase.text = hunt ? "THE HUNT  ·  STILL PAINTING" : "PREPARATION  ·  PAINT YOURSELF IN";
-                paintPhase.color = hunt ? UITheme.Alert : UITheme.Muted;
+                paintPhasePlate.Apply(hunt ? UITheme.Orange : UITheme.Teal);
+                paintPhasePlate.SetLabel(hunt ? "THE HUNT IS ON" : "PREPARATION");
             }
-            if (paintTime != null) paintTime.color = hunt ? UITheme.Alert : UITheme.Primary;
+            if (paintTime != null) paintTime.color = hunt ? MathX.Hex("#FFD6A0") : Color.white;
+        }
+
+        private static float DotDiameter(float size, float min, float max)
+        {
+            float t = Mathf.Clamp01((size - 0.01f) / 0.29f);
+            return Mathf.Lerp(min, max, Mathf.Sqrt(t));
+        }
+
+        private static float SizeToSlider(float size)
+        {
+            return Mathf.Clamp01(Mathf.Log(Mathf.Max(0.01f, size) / 0.01f) / Mathf.Log(30f));
+        }
+
+        private static float SliderToSize(float t)
+        {
+            return 0.01f * Mathf.Pow(30f, Mathf.Clamp01(t));
+        }
+
+        private static string SizeText(float size)
+        {
+            float cm = size * 100f;
+            return (cm < 10f ? cm.ToString("0.#") : Mathf.RoundToInt(cm).ToString()) + " cm";
         }
 
         public void SetBrushSize(float size)
         {
-            currentBrush = size;
-            for (int i = 0; i < brushButtons.Count; i++)
-            {
-                bool active = Mathf.Abs(brushSizes[i] - size) < 0.001f;
-                Image img = brushButtons[i].GetComponent<Image>();
-                img.color = active ? UITheme.Primary : StudioButton;
-                Text label = brushButtons[i].GetComponentInChildren<Text>();
-                label.color = active ? UITheme.Ink : UITheme.Cream;
-            }
-            UpdateBrushLabel();
+            SetBrushSize(size, false);
         }
 
-        private void UpdateBrushLabel()
+        private void SetBrushSize(float size, bool fromSlider)
         {
-            if (paintBrushLabel == null) return;
-            int cm = Mathf.RoundToInt(currentBrush * 100f);
+            currentBrush = size;
+            for (int i = 0; i < brushChips.Count; i++)
+            {
+                BrushChip chip = brushChips[i];
+                bool active = Mathf.Abs(chip.Size - size) < 0.0006f;
+                chip.Candy.Apply(active ? UITheme.Purple : UITheme.Glass);
+                chip.Dot.color = active ? Color.white : UITheme.Ink;
+                chip.Label.color = active ? Color.white : UITheme.Ink;
+                UIStroke stroke = chip.Label.GetComponent<UIStroke>();
+                stroke.StrokeColor = UITheme.Purple.Stroke;
+                stroke.Size = active ? 3f : 0f;
+                stroke.Apply();
+            }
+            if (sizeSlider != null && !fromSlider) sizeSlider.SetValueWithoutNotify(SizeToSlider(size));
+            if (sizeValue != null) sizeValue.text = SizeText(size);
+            UpdateBrushPreview();
+        }
+
+        private void UpdateBrushPreview()
+        {
+            if (brushPreviewDot == null) return;
             float opacity = opacitySlider != null ? opacitySlider.value : 0.55f;
-            paintBrushLabel.text = cm + " cm  ·  " + Mathf.RoundToInt(opacity * 100f) + "% opacity";
+            float d = DotDiameter(currentBrush, 16f, 100f);
+            brushPreviewHost.sizeDelta = new Vector2(d, d);
+            Color c = currentPaint;
+            c.a = Mathf.Lerp(0.35f, 1f, opacity);
+            brushPreviewDot.color = c;
+            brushPreviewRing.color = new Color(0.17f, 0.1f, 0.42f, 0.5f);
+            if (opacityValue != null) opacityValue.text = Mathf.RoundToInt(opacity * 100f) + "%";
         }
 
         public void SetEyedropper(bool on)
         {
             EyedropperOn = on;
-            if (eyedropperLabel == null) return;
-            eyedropperLabel.text = on ? "SAMPLING…  TAP THE ROOM" : "EYEDROPPER";
-            Image img = eyedropperButton.GetComponent<Image>();
-            img.color = on ? new Color(UITheme.Violet.r, UITheme.Violet.g, UITheme.Violet.b, 0.95f) : new Color(UITheme.Violet.r, UITheme.Violet.g, UITheme.Violet.b, 0.48f);
+            if (eyedropperCandy == null) return;
+            eyedropperCandy.Apply(on ? UITheme.Orange : UITheme.Teal);
+            eyedropperCandy.SetLabel(on ? "TAP THE ROOM…" : "PICK FROM ROOM");
+            if (eyedropperBanner != null) eyedropperBanner.SetActive(on);
         }
 
         public bool EyedropperOn { get; private set; }
@@ -321,101 +575,113 @@ namespace ChromaHide
             OnEyedropperToggle?.Invoke(EyedropperOn);
         }
 
+        private void OnResetPressed()
+        {
+            if (!resetArmed)
+            {
+                resetArmed = true;
+                resetArmUntil = Time.unscaledTime + 3f;
+                resetCandy.Apply(UITheme.Orange);
+                resetCandy.SetLabel("TAP AGAIN!");
+                return;
+            }
+            DisarmReset();
+            OnPaintReset?.Invoke();
+        }
+
+        private void DisarmReset()
+        {
+            resetArmed = false;
+            if (resetCandy == null) return;
+            resetCandy.Apply(UITheme.Red);
+            resetCandy.SetLabel("RESET BODY");
+        }
+
+        private void UpdatePaintLive()
+        {
+            if (resetArmed && Time.unscaledTime > resetArmUntil) DisarmReset();
+            if (recentCommitAt > 0f && Time.unscaledTime > recentCommitAt)
+            {
+                recentCommitAt = -1f;
+                AddRecent(currentPaint);
+            }
+        }
+
         public void ShowPaint(bool on)
         {
             if (paintScreen == null) return;
             paintScreen.SetActive(on);
             if (hudScreen != null) hudScreen.SetActive(!on && (State == GameState.Prep || State == GameState.Hunt));
             SetEyedropper(false);
+            if (resetArmed) DisarmReset();
         }
 
-        private void AddSwatch(Color c)
-        {
-            for (int i = swatches.Count - 1; i >= 0; i--)
-            {
-                if (Vector4.Distance(swatches[i], c) < 0.02f) swatches.RemoveAt(i);
-            }
-            swatches.Insert(0, c);
-            while (swatches.Count > swatchImages.Count) swatches.RemoveAt(swatches.Count - 1);
-            for (int i = 0; i < swatchImages.Count; i++)
-            {
-                if (i < swatches.Count)
-                {
-                    swatchImages[i].color = swatches[i];
-                    swatchImages[i].gameObject.SetActive(true);
-                }
-                else
-                {
-                    swatchImages[i].gameObject.SetActive(false);
-                }
-            }
-        }
+        // ---------------------------------------------------------------- pose wheel
 
-        // pose wheel
         private GameObject poseWheelPanel;
-        private readonly Dictionary<PoseName, Image> poseImages = new Dictionary<PoseName, Image>();
-        private readonly Dictionary<PoseName, Text> poseLabels = new Dictionary<PoseName, Text>();
+        private readonly Dictionary<PoseName, SelectCard> poseCards = new Dictionary<PoseName, SelectCard>();
         private PoseName currentPose = PoseName.Stand;
+
+        private static UIIcon PoseIcon(PoseName pose)
+        {
+            switch (pose)
+            {
+                case PoseName.Crouch: return UIIcon.Crouch;
+                case PoseName.Curl: return UIIcon.Curl;
+                case PoseName.Lie: return UIIcon.Lie;
+                case PoseName.Sit: return UIIcon.Sit;
+                default: return UIIcon.Stand;
+            }
+        }
 
         private void BuildPoseWheel()
         {
             poseWheelScreen = MakeScreen("Pose Wheel");
-            Image overlay = UITheme.NewImage("overlay", poseWheelScreen.transform, null, UITheme.Scrim(0.76f));
-            UITheme.Stretch(overlay.rectTransform);
-            overlay.raycastTarget = true;
+            RectTransform card = NewModal(poseWheelScreen, "pose modal", new Vector2(1180f, 560f), "CHOOSE A POSE", UITheme.Orange);
+            poseWheelPanel = card.parent.gameObject;
 
-            Image panel = UITheme.NewImage("panel", poseWheelScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep);
-            panel.type = Image.Type.Sliced;
-            UITheme.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(880f, 470f));
-            panel.raycastTarget = true;
-            poseWheelPanel = panel.gameObject;
-            Image edge = UITheme.NewImage("edge", panel.transform, UITheme.PanelSprite, UITheme.Edge);
-            UITheme.Stretch(edge.rectTransform, -1.5f, -1.5f, -1.5f, -1.5f);
-            edge.type = Image.Type.Sliced;
-            edge.fillCenter = false;
-            edge.transform.SetAsFirstSibling();
-
-            Text title = UITheme.NewText("title", panel.transform, "CHOOSE A POSE", 32, UITheme.Primary, UITheme.Logo);
-            UITheme.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(0f, 42f));
-            Text sub = UITheme.NewText("sub", panel.transform, "The silhouette is half the disguise. Pick a shape that does not belong.", 16, UITheme.Muted, UITheme.Body);
-            UITheme.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(0f, 26f));
+            Text sub = UITheme.Copy("sub", card, "The silhouette is half the disguise. Pick a shape that does not belong.", 29, UITheme.InkSoft);
+            UITheme.At(sub.rectTransform, TextAnchor.UpperCenter, 0f, 96f, 1060f, 40f);
 
             PoseName[] poses = Poses.PlayerPoses;
-            float totalWidth = poses.Length * 150f;
+            float cardWidth = 196f;
+            float gap = 16f;
+            float total = poses.Length * cardWidth + (poses.Length - 1) * gap;
             for (int i = 0; i < poses.Length; i++)
             {
                 PoseName pose = poses[i];
-                Button button = UITheme.NewButton("pose " + pose, panel.transform, "", 17, new Vector2(134f, 150f),
-                    UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-                UITheme.Place(button.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(-totalWidth * 0.5f + 75f + i * 150f, -10f), new Vector2(134f, 150f));
+                Button button = UITheme.NewCandyButton("pose " + pose, card, null, 0, new Vector2(cardWidth, 244f), UITheme.Glass, null, 10f);
+                UITheme.At(button.GetComponent<RectTransform>(), TextAnchor.UpperCenter, -total * 0.5f + cardWidth * 0.5f + i * (cardWidth + gap), 158f, cardWidth, 244f);
+                CandyButton candy = button.GetComponent<CandyButton>();
+                SelectCard entry = new SelectCard { Rect = (RectTransform)button.transform, Candy = candy, Style = UITheme.Green };
+                entry.Badge = UITheme.NewImage("badge", candy.Face, UISprites.Circle(), UITheme.Green.Bottom);
+                UITheme.At(entry.Badge.rectTransform, TextAnchor.UpperCenter, 0f, 22f, 120f, 120f);
+                entry.Glyph = UITheme.NewImage("glyph", entry.Badge.transform, UISprites.Icon(PoseIcon(pose)), Color.white);
+                UITheme.At(entry.Glyph.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 80f, 80f);
+                entry.Title = UITheme.Heading("label", candy.Face, Poses.Label(pose), 33, UITheme.Ink, Color.clear, TextAnchor.MiddleCenter, 0f, false);
+                UITheme.At(entry.Title.rectTransform, TextAnchor.LowerCenter, 0f, 24f, cardWidth - 10f, 44f);
+                entry.TitleStroke = entry.Title.GetComponent<UIStroke>();
                 button.onClick.AddListener(() =>
                 {
                     OnPose?.Invoke(pose);
                     SetPose(pose);
                     ShowPoseWheel(false);
                 });
-                Image img = button.GetComponent<Image>();
-                poseImages[pose] = img;
-                Text label = button.GetComponentInChildren<Text>();
-                label.text = Poses.Label(pose);
-                label.fontSize = 14;
-                UITheme.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(126f, 34f));
-                poseLabels[pose] = label;
-
-                Image icon = UITheme.NewImage("icon", button.transform, pose == PoseName.Lie ? UITheme.LineSprite : UITheme.DiamondSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.55f));
-                UITheme.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(30f, 30f));
+                poseCards[pose] = entry;
             }
 
-            Button close = UITheme.NewButton("close", panel.transform, "CANCEL", 16, new Vector2(180f, 50f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(close.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(180f, 50f));
+            Button close = UITheme.NewCandyButton("close", card, "CANCEL", 40, new Vector2(300f, 90f), UITheme.Glass, UIIcon.Cross, -1f, false, false);
+            UITheme.At(close.GetComponent<RectTransform>(), TextAnchor.LowerCenter, 0f, 38f, 300f, 90f);
             close.onClick.AddListener(() => ShowPoseWheel(false));
 
             poseWheelScreen.SetActive(false);
             UpdatePoseButtons();
         }
 
-        public bool PoseWheelOpen => poseWheelScreen != null && poseWheelScreen.activeSelf;
+        public bool PoseWheelOpen
+        {
+            get { return poseWheelScreen != null && poseWheelScreen.activeSelf; }
+        }
 
         public void ShowPoseWheel(bool on)
         {
@@ -425,11 +691,18 @@ namespace ChromaHide
 
         private void UpdatePoseButtons()
         {
-            foreach (KeyValuePair<PoseName, Image> pair in poseImages)
+            foreach (KeyValuePair<PoseName, SelectCard> pair in poseCards)
             {
                 bool active = pair.Key == currentPose;
-                pair.Value.color = active ? UITheme.Primary : UITheme.ButtonGhost;
-                poseLabels[pair.Key].color = active ? UITheme.Ink : UITheme.Cream;
+                SelectCard entry = pair.Value;
+                entry.Candy.Apply(active ? UITheme.Green : UITheme.Glass);
+                entry.Title.color = active ? Color.white : UITheme.Ink;
+                entry.TitleStroke.StrokeColor = UITheme.Green.Stroke;
+                entry.TitleStroke.Size = active ? 4f : 0f;
+                entry.TitleStroke.ShadowColor = active ? new Color(0.03f, 0.2f, 0.1f, 0.4f) : Color.clear;
+                entry.TitleStroke.Apply();
+                entry.Badge.color = active ? Color.white : UITheme.Green.Bottom;
+                entry.Glyph.color = active ? UITheme.Green.Bottom : Color.white;
             }
         }
 

@@ -13,13 +13,14 @@ namespace ChromaHide
         private Text hudBlendText;
         private Text hudAmmoText;
         private Text hudHidersText;
-        private Text hudPoseLabel;
-        private Text hudCrouchLabel;
-        private Image hudBlendFill;
+        private UIBar hudTimerBar;
+        private UIBar hudBlendBar;
+        private UIBar hudDetectionBar;
         private Image hudBlendSwatch;
-        private Image hudDetectionFill;
         private Image hudVignette;
-        private Image hudTimerFill;
+        private CandyButton hudCrouchCandy;
+        private CandyButton hudPoseCandy;
+        private CandyButton aimCandy;
         private GameObject hudBlendPanel;
         private GameObject hudHiderControls;
         private GameObject hudHunterControls;
@@ -28,6 +29,7 @@ namespace ChromaHide
         private GameObject hudAmmoPanel;
         private GameObject hudDetection;
         private GameObject hudJoystick;
+        private GameObject hudObjectivePill;
         private RectTransform hudJoystickRect;
         private RectTransform hudJoystickKnob;
         private readonly Image[] ammoPips = new Image[6];
@@ -41,250 +43,220 @@ namespace ChromaHide
         private float crosshairTarget = 1f;
         private float hitMarkerTime;
         private float danger;
+        private Button aimButton;
+        private bool aimHeld;
+
+        private static readonly Color HudStroke = new Color(0.1f, 0.05f, 0.33f, 1f);
 
         private void BuildHud()
         {
             hudScreen = MakeScreen("HUD");
 
-            hudVignette = UITheme.NewImage("vignette", hudScreen.transform, UITheme.VignetteSprite, new Color(1f, 1f, 1f, 0f));
+            hudVignette = UITheme.NewImage("vignette", hudScreen.transform, UISprites.Vignette(), new Color(0.95f, 0.15f, 0.3f, 0f));
             UITheme.Stretch(hudVignette.rectTransform);
-            hudVignette.raycastTarget = false;
 
-            // room label
-            hudMap = UITheme.NewText("map kicker", hudScreen.transform, "THE GRAND MANSION", 13, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.9f), UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(hudMap.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -32f), new Vector2(500f, 22f));
-            hudRoom = UITheme.NewText("room", hudScreen.transform, "THE GRAND BALLROOM", 30, UITheme.Cream, UITheme.Display, TextAnchor.UpperLeft);
-            UITheme.Place(hudRoom.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -52f), new Vector2(600f, 38f));
+            RectTransform room = UITheme.NewGlass("room", hudScreen.transform, new Vector2(570f, 114f), 57f, 0.84f);
+            UITheme.At(room, TextAnchor.UpperLeft, 32f, 26f, 570f, 114f);
+            Image roomBadge = UITheme.NewImage("badge", room, UISprites.Circle(), UITheme.Aqua);
+            UITheme.At(roomBadge.rectTransform, TextAnchor.MiddleLeft, 18f, 0f, 78f, 78f);
+            UITheme.AddStroke(roomBadge, UITheme.Teal.Deep, 4f, Color.clear, Vector2.zero, 10);
+            Image roomIcon = UITheme.NewImage("icon", roomBadge.transform, UISprites.Icon(UIIcon.Sparkle), Color.white);
+            UITheme.At(roomIcon.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 46f, 46f);
+            hudMap = UITheme.Caption("map kicker", room, "THE GRAND MANSION", 24, UITheme.Sun, TextAnchor.MiddleLeft);
+            UITheme.At(hudMap.rectTransform, TextAnchor.UpperLeft, 116f, 16f, 430f, 30f);
+            hudRoom = UITheme.Heading("room", room, "THE GRAND BALLROOM", 41, Color.white, HudStroke, TextAnchor.MiddleLeft, 3f, false);
+            UITheme.At(hudRoom.rectTransform, TextAnchor.UpperLeft, 116f, 44f, 430f, 54f);
+            PopIn(room, 0f, new Vector2(-80f, 0f), 0.5f, 0.85f);
 
-            // timer
-            Image timerPanel = UITheme.NewImage("timer panel", hudScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep);
-            timerPanel.type = Image.Type.Sliced;
-            UITheme.Place(timerPanel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(330f, 100f));
-            Image timerEdge = UITheme.NewImage("edge", timerPanel.transform, UITheme.PanelSprite, UITheme.Edge);
-            UITheme.Stretch(timerEdge.rectTransform, -1f, -1f, -1f, -1f);
-            timerEdge.type = Image.Type.Sliced;
-            timerEdge.fillCenter = false;
-            timerEdge.transform.SetAsFirstSibling();
+            RectTransform timer = UITheme.NewGlass("timer panel", hudScreen.transform, new Vector2(380f, 156f), 60f, 0.86f);
+            UITheme.At(timer, TextAnchor.UpperCenter, 0f, 24f, 380f, 156f);
+            hudPhase = UITheme.Caption("phase", timer, "PREPARATION", 26, UITheme.Sun, TextAnchor.MiddleCenter);
+            UITheme.At(hudPhase.rectTransform, TextAnchor.UpperCenter, 0f, 12f, 340f, 32f);
+            hudTime = UITheme.Heading("time", timer, "1:30", 90, Color.white, HudStroke, TextAnchor.MiddleCenter, 6f, true);
+            UITheme.At(hudTime.rectTransform, TextAnchor.UpperCenter, 0f, 36f, 340f, 100f);
+            hudTimerBar = UIBar.Create("bar", timer, new Vector2(310f, 18f), UITheme.Yellow, new Color(0.08f, 0.03f, 0.3f, 0.7f));
+            UITheme.At(hudTimerBar, TextAnchor.LowerCenter, 0f, 14f, 310f, 18f);
+            PopIn(timer, 0.05f, new Vector2(0f, 80f), 0.55f, 0.85f);
 
-            hudPhase = UITheme.NewText("phase", timerPanel.transform, "PREPARATION", 13, UITheme.Primary, UITheme.BodyBold);
-            UITheme.Place(hudPhase.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(0f, 20f));
-            hudTime = UITheme.NewText("time", timerPanel.transform, "1:30", 52, UITheme.Cream, UITheme.Display);
-            UITheme.Place(hudTime.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(0f, 66f));
-            Image timerBarBg = UITheme.NewImage("bar bg", timerPanel.transform, UITheme.LineSprite, UITheme.SliderTrack);
-            UITheme.Place(timerBarBg.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(-28f, 3f));
-            hudTimerFill = UITheme.NewImage("bar fill", timerBarBg.transform, UITheme.LineSprite, UITheme.Primary);
-            UITheme.Stretch(hudTimerFill.rectTransform);
-            hudTimerFill.type = Image.Type.Filled;
-            hudTimerFill.fillMethod = Image.FillMethod.Horizontal;
-            hudTimerFill.fillOrigin = 0;
-
-            // pause
-            Button pause = UITheme.NewButton("pause", hudScreen.transform, "II", 20, new Vector2(58f, 58f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(pause.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-34f, -28f), new Vector2(58f, 58f));
+            Button pause = UITheme.NewRoundButton("pause", hudScreen.transform, UIIcon.Pause, 104f, UITheme.Dark);
+            UITheme.At(pause.GetComponent<RectTransform>(), TextAnchor.UpperRight, 34f, 30f, 104f, 104f);
             pause.onClick.AddListener(() => OnPause?.Invoke());
 
-            // blend
-            hudBlendPanel = UITheme.NewImage("blend panel", hudScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep).gameObject;
-            Image blendBg = hudBlendPanel.GetComponent<Image>();
-            blendBg.type = Image.Type.Sliced;
-            UITheme.Place(blendBg.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -112f), new Vector2(330f, 92f));
-            Image blendEdge = UITheme.NewImage("edge", hudBlendPanel.transform, UITheme.PanelSprite, UITheme.Edge);
-            UITheme.Stretch(blendEdge.rectTransform, -1f, -1f, -1f, -1f);
-            blendEdge.type = Image.Type.Sliced;
-            blendEdge.fillCenter = false;
-            blendEdge.transform.SetAsFirstSibling();
+            RectTransform blend = UITheme.NewGlass("blend panel", hudScreen.transform, new Vector2(570f, 128f), 48f, 0.84f);
+            UITheme.At(blend, TextAnchor.UpperLeft, 32f, 156f, 570f, 128f);
+            hudBlendPanel = blend.gameObject;
+            Text blendLabel = UITheme.Caption("label", blend, "BLEND", 25, UITheme.Sun, TextAnchor.MiddleLeft);
+            UITheme.At(blendLabel.rectTransform, TextAnchor.UpperLeft, 30f, 14f, 200f, 30f);
+            hudBlendText = UITheme.Heading("value", blend, "0%", 56, Color.white, HudStroke, TextAnchor.MiddleRight, 4f, false);
+            UITheme.At(hudBlendText.rectTransform, TextAnchor.UpperRight, 108f, 6f, 200f, 64f);
+            Image swatchRing = UITheme.NewImage("swatch ring", blend, UISprites.Circle(), Color.white);
+            UITheme.At(swatchRing.rectTransform, TextAnchor.UpperRight, 28f, 14f, 58f, 58f);
+            hudBlendSwatch = UITheme.NewImage("swatch", swatchRing.transform, UISprites.Circle(), Color.white);
+            UITheme.Stretch(hudBlendSwatch.rectTransform, 5f, 5f, 5f, 5f);
+            hudBlendBar = UIBar.Create("bar", blend, new Vector2(510f, 30f), UITheme.Green, new Color(0.08f, 0.03f, 0.3f, 0.7f));
+            UITheme.At(hudBlendBar, TextAnchor.LowerLeft, 30f, 20f, 510f, 30f);
+            hudBlendBar.Set(0f, true);
+            PopIn(blend, 0.1f, new Vector2(-80f, 0f), 0.5f, 0.85f);
 
-            Text blendLabel = UITheme.NewText("label", hudBlendPanel.transform, "B L E N D", 13, UITheme.Primary, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(blendLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -12f), new Vector2(160f, 20f));
-            hudBlendText = UITheme.NewText("value", hudBlendPanel.transform, "0%", 34, UITheme.Cream, UITheme.Display, TextAnchor.UpperRight);
-            UITheme.Place(hudBlendText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-58f, -6f), new Vector2(120f, 40f));
-            hudBlendSwatch = UITheme.NewImage("swatch", hudBlendPanel.transform, UITheme.PanelSoftSprite, UITheme.Cream);
-            UITheme.Place(hudBlendSwatch.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -12f), new Vector2(26f, 26f));
+            RectTransform detectWrap = UITheme.NewRect("detection", hudScreen.transform);
+            UITheme.At(detectWrap, TextAnchor.UpperCenter, 0f, 192f, 560f, 82f);
+            hudDetection = detectWrap.gameObject;
+            UIIdle detectPulse = detectWrap.gameObject.AddComponent<UIIdle>();
+            detectPulse.ScaleAmount = 0.035f;
+            detectPulse.Speed = 1.7f;
+            RectTransform detect = UITheme.NewGlass("pill", detectWrap, new Vector2(560f, 82f), 41f, 0.9f);
+            UITheme.Stretch(detect);
+            Image eye = UITheme.NewImage("eye", detect, UISprites.Icon(UIIcon.Eye), UITheme.Cherry);
+            UITheme.At(eye.rectTransform, TextAnchor.MiddleLeft, 22f, 0f, 52f, 52f);
+            Text detectLabel = UITheme.Caption("label", detect, "SPOTTED?", 26, MathX.Hex("#FF9FB1"), TextAnchor.MiddleLeft);
+            UITheme.At(detectLabel.rectTransform, TextAnchor.MiddleLeft, 86f, 0f, 190f, 40f);
+            hudDetectionBar = UIBar.Create("bar", detect, new Vector2(262f, 26f), UITheme.Red, new Color(0.08f, 0.03f, 0.3f, 0.7f));
+            UITheme.At(hudDetectionBar, TextAnchor.MiddleRight, 26f, 0f, 262f, 26f);
+            hudDetection.SetActive(false);
 
-            Image blendBarBg = UITheme.NewImage("bar bg", hudBlendPanel.transform, UITheme.LineSprite, UITheme.SliderTrack);
-            UITheme.Place(blendBarBg.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(20f, 18f), new Vector2(290f, 8f));
-            hudBlendFill = UITheme.NewImage("bar fill", blendBarBg.transform, UITheme.LineSprite, UITheme.Emerald);
-            UITheme.Stretch(hudBlendFill.rectTransform);
-            hudBlendFill.type = Image.Type.Filled;
-            hudBlendFill.fillMethod = Image.FillMethod.Horizontal;
-            hudBlendFill.fillOrigin = 0;
-            hudBlendFill.fillAmount = 0f;
+            BuildCrosshair();
 
-            // detection
-            hudDetection = UITheme.NewImage("detection", hudScreen.transform, null, Color.clear).gameObject;
-            RectTransform detectionRect = hudDetection.GetComponent<RectTransform>();
-            UITheme.Place(detectionRect, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(300f, 26f));
-            Text detectionLabel = UITheme.NewText("label", hudDetection.transform, "D E T E C T I O N", 11, new Color(UITheme.Crimson.r, UITheme.Crimson.g, UITheme.Crimson.b, 0.9f), UITheme.BodyBold);
-            UITheme.Place(detectionLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 16f));
-            Image detBg = UITheme.NewImage("bar bg", hudDetection.transform, UITheme.LineSprite, new Color(0.2f, 0.1f, 0.09f, 0.9f));
-            UITheme.Place(detBg.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(0f, 5f));
-            hudDetectionFill = UITheme.NewImage("bar fill", detBg.transform, UITheme.LineSprite, UITheme.Crimson);
-            UITheme.Stretch(hudDetectionFill.rectTransform);
-            hudDetectionFill.type = Image.Type.Filled;
-            hudDetectionFill.fillMethod = Image.FillMethod.Horizontal;
-            hudDetectionFill.fillOrigin = 0;
-            hudDetectionFill.fillAmount = 0f;
+            RectTransform objective = UITheme.NewGlass("objective", hudScreen.transform, new Vector2(1180f, 86f), 43f, 0.78f);
+            UITheme.At(objective, TextAnchor.LowerCenter, 0f, 30f, 1180f, 86f);
+            hudObjectivePill = objective.gameObject;
+            hudObjective = UITheme.Caption("text", objective, "", 29, Color.white, TextAnchor.MiddleCenter);
+            UITheme.Stretch(hudObjective.rectTransform, 36f, 36f, 0f, 3f);
+            PopIn(objective, 0.2f, new Vector2(0f, -60f), 0.5f, 0.9f);
 
-            // hunter crosshair: a ring, four ticks and a centre dot that tighten when aiming
-            hudCrosshair = UITheme.NewImage("crosshair", canvas.transform, null, Color.clear).gameObject;
-            RectTransform crossRect = hudCrosshair.GetComponent<RectTransform>();
-            UITheme.Place(crossRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220f, 220f));
-            crosshairRing = UITheme.NewImage("ring", hudCrosshair.transform, UITheme.RingSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.35f));
-            UITheme.Place(crosshairRing.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(74f, 74f));
-            crosshairTicks[0] = UITheme.NewImage("tick top", hudCrosshair.transform, UITheme.LineSprite, UITheme.Cream).rectTransform;
-            UITheme.Place(crosshairTicks[0], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 18f), new Vector2(2f, 14f));
-            crosshairTicks[1] = UITheme.NewImage("tick bottom", hudCrosshair.transform, UITheme.LineSprite, UITheme.Cream).rectTransform;
-            UITheme.Place(crosshairTicks[1], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -18f), new Vector2(2f, 14f));
-            crosshairTicks[2] = UITheme.NewImage("tick left", hudCrosshair.transform, UITheme.LineSprite, UITheme.Cream).rectTransform;
-            UITheme.Place(crosshairTicks[2], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-18f, 0f), new Vector2(14f, 2f));
-            crosshairTicks[3] = UITheme.NewImage("tick right", hudCrosshair.transform, UITheme.LineSprite, UITheme.Cream).rectTransform;
-            UITheme.Place(crosshairTicks[3], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(18f, 0f), new Vector2(14f, 2f));
-            crosshairDot = UITheme.NewImage("dot", hudCrosshair.transform, UITheme.CircleSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.95f));
-            UITheme.Place(crosshairDot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(5f, 5f));
-            for (int i = 0; i < crosshairTicks.Length; i++)
-            {
-                Outline outline = crosshairTicks[i].gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color(0f, 0f, 0f, 0.65f);
-                outline.effectDistance = new Vector2(1.4f, -1.4f);
-            }
-            Outline dotOutline = crosshairDot.gameObject.AddComponent<Outline>();
-            dotOutline.effectColor = new Color(0f, 0f, 0f, 0.75f);
-            dotOutline.effectDistance = new Vector2(1.4f, -1.4f);
-
-            hitMarkerRoot = UITheme.NewImage("hit marker", hudCrosshair.transform, null, Color.clear).gameObject;
-            RectTransform markerRect = hitMarkerRoot.GetComponent<RectTransform>();
-            UITheme.Place(markerRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80f, 80f));
-            for (int i = 0; i < 4; i++)
-            {
-                Image tick = UITheme.NewImage("mark " + i, hitMarkerRoot.transform, UITheme.LineSprite, UITheme.Crimson);
-                float sign = i < 2 ? 1f : -1f;
-                float a = i % 2 == 0 ? 45f : -45f;
-                UITheme.Place(tick.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(sign * 13f, (i % 2 == 0 ? 13f : -13f)), new Vector2(3f, 16f));
-                tick.rectTransform.localRotation = Quaternion.Euler(0f, 0f, a);
-                hitMarkerImages[i] = tick;
-            }
-            hitMarkerRoot.SetActive(false);
-            hudCrosshair.SetActive(false);
-
-            // objective
-            Image objectiveChip = UITheme.NewImage("objective chip", hudScreen.transform, UITheme.PanelSoftSprite, new Color(UITheme.Ink.r, UITheme.Ink.g, UITheme.Ink.b, 0.58f));
-            UITheme.Place(objectiveChip.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(930f, 46f));
-            objectiveChip.raycastTarget = false;
-            Image objectiveAccent = UITheme.NewImage("objective accent", objectiveChip.transform, UITheme.LineSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.36f));
-            UITheme.Place(objectiveAccent.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(3f, -18f));
-            hudObjective = UITheme.NewText("objective", objectiveChip.transform, "", 17, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.86f), UITheme.Body);
-            UITheme.Place(hudObjective.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-34f, 0f));
-            hudObjective.raycastTarget = false;
-
-            // joystick
-            hudJoystick = UITheme.NewImage("joystick", hudScreen.transform, UITheme.SoftCircleSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.045f)).gameObject;
-            hudJoystickRect = hudJoystick.GetComponent<RectTransform>();
-            UITheme.Place(hudJoystickRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(190f, 190f), new Vector2(210f, 210f));
-            Image joystickRing = UITheme.NewImage("outer ring", hudJoystick.transform, UITheme.RingSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.32f));
-            UITheme.Stretch(joystickRing.rectTransform, 5f, 5f, 5f, 5f);
-            for (int i = 0; i < 4; i++)
-            {
-                Image tick = UITheme.NewImage("direction tick " + i, hudJoystick.transform, UITheme.CircleSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.24f));
-                Vector2 dir = i == 0 ? new Vector2(0f, 72f) : i == 1 ? new Vector2(0f, -72f) : i == 2 ? new Vector2(72f, 0f) : new Vector2(-72f, 0f);
-                UITheme.Place(tick.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dir, new Vector2(7f, 7f));
-            }
-            Image knobShadow = UITheme.NewImage("knob shadow", hudJoystick.transform, UITheme.SoftCircleSprite, new Color(0f, 0f, 0f, 0.24f));
-            UITheme.Place(knobShadow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -4f), new Vector2(78f, 78f));
-            Image knob = UITheme.NewImage("knob", hudJoystick.transform, UITheme.SoftCircleSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.18f));
-            hudJoystickKnob = knob.rectTransform;
-            UITheme.Place(hudJoystickKnob, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(70f, 70f));
-            Image knobRing = UITheme.NewImage("knob ring", knob.transform, UITheme.RingSprite, new Color(UITheme.PrimaryBright.r, UITheme.PrimaryBright.g, UITheme.PrimaryBright.b, 0.34f));
-            UITheme.Stretch(knobRing.rectTransform, -1f, -1f, -1f, -1f);
-
-            // hider controls
-            hudHiderControls = UITheme.NewImage("hider controls", hudScreen.transform, null, Color.clear).gameObject;
-            RectTransform hiderRect = hudHiderControls.GetComponent<RectTransform>();
-            UITheme.Place(hiderRect, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-36f, 36f), new Vector2(220f, 260f));
-
-            Button crouch = UITheme.NewButton("crouch", hudHiderControls.transform, "CROUCH", 17, new Vector2(190f, 58f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(crouch.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-8f, 8f), new Vector2(190f, 58f));
-            crouch.onClick.AddListener(() => OnCrouch?.Invoke());
-            hudCrouchLabel = crouch.GetComponentInChildren<Text>();
-
-            Button pose = UITheme.NewButton("pose", hudHiderControls.transform, "POSE", 17, new Vector2(190f, 58f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(pose.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-8f, 78f), new Vector2(190f, 58f));
-            pose.onClick.AddListener(() => OnPoseOpen?.Invoke());
-            hudPoseLabel = pose.GetComponentInChildren<Text>();
-
-            Button paint = UITheme.NewButton("paint", hudHiderControls.transform, "PAINT  STUDIO", 17, new Vector2(190f, 58f), UITheme.Primary, UITheme.Ink, Color.clear);
-            UITheme.Place(paint.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-8f, 148f), new Vector2(190f, 58f));
-            paint.onClick.AddListener(() => OnPaintOpen?.Invoke());
-            hudPaintButton = paint.gameObject;
-
-            // hunter controls
-            hudHunterControls = UITheme.NewImage("hunter controls", hudScreen.transform, null, Color.clear).gameObject;
-            RectTransform hunterRect = hudHunterControls.GetComponent<RectTransform>();
-            UITheme.Stretch(hunterRect);
-
-            Button fire = UITheme.NewButton("fire", hudHunterControls.transform, "FIRE", 22, new Vector2(126f, 126f), new Color(0.42f, 0.12f, 0.11f, 0.92f), UITheme.Cream, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.55f));
-            UITheme.Place(fire.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-64f, 64f), new Vector2(126f, 126f));
-            Image fireImage = fire.GetComponent<Image>();
-            fireImage.sprite = UITheme.CircleSprite;
-            fireImage.type = Image.Type.Simple;
-            Image fireRing = UITheme.NewImage("ring", fire.transform, UITheme.RingSprite, new Color(1f, 0.62f, 0.52f, 0.45f));
-            UITheme.Stretch(fireRing.rectTransform, -3f, -3f, -3f, -3f);
-            fire.onClick.AddListener(() => OnFire?.Invoke());
-
-            Button aim = UITheme.NewButton("aim", hudHunterControls.transform, "AIM", 17, new Vector2(96f, 96f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(aim.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-214f, 78f), new Vector2(96f, 96f));
-            Image aimImage = aim.GetComponent<Image>();
-            aimImage.sprite = UITheme.CircleSprite;
-            aimImage.type = Image.Type.Simple;
-            Image aimRing = UITheme.NewImage("ring", aim.transform, UITheme.RingSprite, new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, 0.38f));
-            UITheme.Stretch(aimRing.rectTransform, -3f, -3f, -3f, -3f);
-            aim.onClick.AddListener(() => OnAim?.Invoke(!aimHeld));
-            aimButton = aim;
-            aimLabel = aim.GetComponentInChildren<Text>();
-
-            Button reload = UITheme.NewButton("reload", hudHunterControls.transform, "RELOAD", 15, new Vector2(96f, 96f), UITheme.ButtonGhost, UITheme.Cream, Color.clear);
-            UITheme.Place(reload.GetComponent<RectTransform>(), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-64f, 206f), new Vector2(96f, 96f));
-            Image reloadImage = reload.GetComponent<Image>();
-            reloadImage.sprite = UITheme.CircleSprite;
-            reloadImage.type = Image.Type.Simple;
-            Image reloadRing = UITheme.NewImage("ring", reload.transform, UITheme.RingSprite, new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, 0.28f));
-            UITheme.Stretch(reloadRing.rectTransform, -3f, -3f, -3f, -3f);
-            reload.onClick.AddListener(() => OnReload?.Invoke());
-            hudReloadButton = reload.gameObject;
-
-            // ammo panel
-            hudAmmoPanel = UITheme.NewImage("ammo panel", hudScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep).gameObject;
-            Image ammoBg = hudAmmoPanel.GetComponent<Image>();
-            ammoBg.type = Image.Type.Sliced;
-            UITheme.Place(ammoBg.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-34f, -100f), new Vector2(230f, 108f));
-            Text ammoLabel = UITheme.NewText("label", hudAmmoPanel.transform, "R I F L E", 12, UITheme.Primary, UITheme.BodyBold, TextAnchor.UpperLeft);
-            UITheme.Place(ammoLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -12f), new Vector2(120f, 18f));
-            hudAmmoText = UITheme.NewText("ammo", hudAmmoPanel.transform, "6 / 6", 28, UITheme.Cream, UITheme.Display, TextAnchor.UpperRight);
-            UITheme.Place(hudAmmoText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -6f), new Vector2(100f, 32f));
-            for (int i = 0; i < 6; i++)
-            {
-                ammoPips[i] = UITheme.NewImage("pip" + i, hudAmmoPanel.transform, UITheme.SliderTrackSprite, UITheme.Primary);
-                UITheme.Place(ammoPips[i].rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f + i * 33f, 14f), new Vector2(26f, 10f));
-                ammoPips[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f);
-            }
-            hudHidersText = UITheme.NewText("hiders", hudAmmoPanel.transform, "3 HIDERS REMAIN", 12, UITheme.Muted, UITheme.BodyBold, TextAnchor.LowerLeft);
-            UITheme.Place(hudHidersText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(18f, 30f), new Vector2(180f, 18f));
-
-            // toast
-            toastObject = UITheme.NewImage("toast", hudScreen.transform, UITheme.PanelSprite, UITheme.PanelDeep).gameObject;
-            Image toastBg = toastObject.GetComponent<Image>();
-            toastBg.type = Image.Type.Sliced;
-            UITheme.Place(toastBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -212f), new Vector2(620f, 52f));
-            toastText = UITheme.NewText("text", toastObject.transform, "", 18, UITheme.Cream, UITheme.BodyBold);
-            UITheme.Stretch(toastText.rectTransform, 20f, 20f, 4f, 4f);
-            toastObject.SetActive(false);
+            BuildJoystick();
+            BuildHiderControls();
+            BuildHunterControls();
+            BuildAmmoPanel();
 
             UpdateRoleControls();
         }
 
-        private Button aimButton;
-        private Text aimLabel;
-        private bool aimHeld;
+        private void BuildJoystick()
+        {
+            hudJoystick = UITheme.NewImage("joystick", hudScreen.transform, UISprites.SoftCircle(), new Color(1f, 1f, 1f, 0.16f)).gameObject;
+            hudJoystickRect = hudJoystick.GetComponent<RectTransform>();
+            UITheme.Place(hudJoystickRect, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f), new Vector2(200f, 200f), new Vector2(230f, 230f));
+            Image ring = UITheme.NewImage("outer ring", hudJoystick.transform, UISprites.Ring(6f), new Color(1f, 1f, 1f, 0.6f));
+            UITheme.Stretch(ring.rectTransform, 6f, 6f, 6f, 6f);
+            for (int i = 0; i < 4; i++)
+            {
+                Image tick = UITheme.NewImage("direction tick " + i, hudJoystick.transform, UISprites.Circle(), new Color(1f, 1f, 1f, 0.6f));
+                Vector2 dir = i == 0 ? new Vector2(0f, 82f) : i == 1 ? new Vector2(0f, -82f) : i == 2 ? new Vector2(82f, 0f) : new Vector2(-82f, 0f);
+                UITheme.Place(tick.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dir, new Vector2(12f, 12f));
+            }
+            Image knobShadow = UITheme.NewImage("knob shadow", hudJoystick.transform, UISprites.SoftCircle(), new Color(0.08f, 0.02f, 0.3f, 0.4f));
+            UITheme.At(knobShadow.rectTransform, TextAnchor.MiddleCenter, 0f, -6f, 130f, 130f);
+            Image knobRim = UITheme.NewImage("knob", hudJoystick.transform, UISprites.Circle(), UITheme.Purple.Deep);
+            hudJoystickKnob = knobRim.rectTransform;
+            UITheme.At(hudJoystickKnob, TextAnchor.MiddleCenter, 0f, 0f, 96f, 96f);
+            Image knobFace = UITheme.NewImage("face", knobRim.transform, UISprites.Circle(), Color.white);
+            UITheme.Stretch(knobFace.rectTransform, 6f, 6f, 6f, 6f);
+            knobFace.gameObject.AddComponent<UIGradient>().Set(UITheme.Purple.Top, UITheme.Purple.Bottom);
+            Image knobGloss = UITheme.NewImage("gloss", knobRim.transform, UISprites.Circle(), new Color(1f, 1f, 1f, 0.5f));
+            UITheme.At(knobGloss.rectTransform, TextAnchor.UpperCenter, 0f, 12f, 52f, 26f);
+        }
+
+        private void BuildHiderControls()
+        {
+            RectTransform container = UITheme.NewRect("hider controls", hudScreen.transform);
+            UITheme.Stretch(container);
+            hudHiderControls = container.gameObject;
+
+            RectTransform paintWrap = Wrap("paint wrap", container, TextAnchor.LowerRight, 70f, 100f, 164f, 164f);
+            UIIdle pulse = paintWrap.gameObject.AddComponent<UIIdle>();
+            pulse.ScaleAmount = 0.03f;
+            pulse.Speed = 0.7f;
+            Button paint = UITheme.NewRoundButton("paint", paintWrap, UIIcon.Brush, 164f, UITheme.Pink, "PAINT", true);
+            Fit(paint);
+            paint.onClick.AddListener(() => OnPaintOpen?.Invoke());
+            hudPaintButton = paintWrap.gameObject;
+
+            Button pose = UITheme.NewRoundButton("pose", container, UIIcon.Stand, 116f, UITheme.Orange, "STAND");
+            UITheme.At(pose.GetComponent<RectTransform>(), TextAnchor.LowerRight, 270f, 104f, 116f, 116f);
+            pose.onClick.AddListener(() => OnPoseOpen?.Invoke());
+            hudPoseCandy = pose.GetComponent<CandyButton>();
+
+            Button crouch = UITheme.NewRoundButton("crouch", container, UIIcon.Crouch, 116f, UITheme.Blue, "CROUCH");
+            UITheme.At(crouch.GetComponent<RectTransform>(), TextAnchor.LowerRight, 94f, 352f, 116f, 116f);
+            crouch.onClick.AddListener(() => OnCrouch?.Invoke());
+            hudCrouchCandy = crouch.GetComponent<CandyButton>();
+        }
+
+        private void BuildHunterControls()
+        {
+            RectTransform container = UITheme.NewRect("hunter controls", hudScreen.transform);
+            UITheme.Stretch(container);
+            hudHunterControls = container.gameObject;
+
+            Button fire = UITheme.NewRoundButton("fire", container, UIIcon.Crosshair, 176f, UITheme.Red, "FIRE", true);
+            UITheme.At(fire.GetComponent<RectTransform>(), TextAnchor.LowerRight, 70f, 104f, 176f, 176f);
+            fire.onClick.AddListener(() => OnFire?.Invoke());
+
+            Button aim = UITheme.NewRoundButton("aim", container, UIIcon.Eye, 116f, UITheme.Purple, "AIM");
+            UITheme.At(aim.GetComponent<RectTransform>(), TextAnchor.LowerRight, 292f, 116f, 116f, 116f);
+            aim.onClick.AddListener(() => OnAim?.Invoke(!aimHeld));
+            aimButton = aim;
+            aimCandy = aim.GetComponent<CandyButton>();
+
+            Button reload = UITheme.NewRoundButton("reload", container, UIIcon.Reload, 116f, UITheme.Blue, "RELOAD");
+            UITheme.At(reload.GetComponent<RectTransform>(), TextAnchor.LowerRight, 98f, 356f, 116f, 116f);
+            reload.onClick.AddListener(() => OnReload?.Invoke());
+            hudReloadButton = reload.gameObject;
+        }
+
+        private void BuildAmmoPanel()
+        {
+            RectTransform ammo = UITheme.NewGlass("ammo panel", hudScreen.transform, new Vector2(380f, 184f), 52f, 0.84f);
+            UITheme.At(ammo, TextAnchor.UpperRight, 34f, 156f, 380f, 184f);
+            hudAmmoPanel = ammo.gameObject;
+            Text label = UITheme.Caption("label", ammo, "RIFLE", 25, UITheme.Sun, TextAnchor.MiddleLeft);
+            UITheme.At(label.rectTransform, TextAnchor.UpperLeft, 30f, 14f, 160f, 30f);
+            hudAmmoText = UITheme.Heading("ammo", ammo, "6 / 6", 62, Color.white, HudStroke, TextAnchor.MiddleRight, 4f, false);
+            UITheme.At(hudAmmoText.rectTransform, TextAnchor.UpperRight, 28f, 6f, 260f, 70f);
+            for (int i = 0; i < 6; i++)
+            {
+                ammoPips[i] = UITheme.NewRounded("pip" + i, ammo, 8f, UITheme.Sun);
+                UITheme.At(ammoPips[i].rectTransform, TextAnchor.UpperLeft, 30f + i * 55f, 90f, 44f, 20f);
+                ammoPips[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            }
+            hudHidersText = UITheme.Caption("hiders", ammo, "3 HIDERS REMAIN", 25, Color.white, TextAnchor.MiddleLeft);
+            UITheme.At(hudHidersText.rectTransform, TextAnchor.LowerLeft, 30f, 18f, 330f, 34f);
+        }
+
+        private void BuildCrosshair()
+        {
+            hudCrosshair = UITheme.NewImage("crosshair", canvas.transform, null, Color.clear).gameObject;
+            RectTransform crossRect = hudCrosshair.GetComponent<RectTransform>();
+            UITheme.Place(crossRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240f, 240f));
+            crosshairRing = UITheme.NewImage("ring", hudCrosshair.transform, UISprites.Ring(5f), new Color(1f, 1f, 1f, 0.55f));
+            UITheme.At(crosshairRing.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 84f, 84f);
+            Vector2[] positions = { new Vector2(0f, 20f), new Vector2(0f, -20f), new Vector2(-20f, 0f), new Vector2(20f, 0f) };
+            Vector2[] sizes = { new Vector2(5f, 18f), new Vector2(5f, 18f), new Vector2(18f, 5f), new Vector2(18f, 5f) };
+            for (int i = 0; i < 4; i++)
+            {
+                Image tick = UITheme.NewImage("tick " + i, hudCrosshair.transform, null, Color.white);
+                crosshairTicks[i] = tick.rectTransform;
+                UITheme.At(crosshairTicks[i], TextAnchor.MiddleCenter, positions[i].x, positions[i].y, sizes[i].x, sizes[i].y);
+                UITheme.AddOutline(tick, new Color(0.1f, 0.04f, 0.3f, 0.75f), new Vector2(1.6f, -1.6f));
+            }
+            crosshairDot = UITheme.NewImage("dot", hudCrosshair.transform, UISprites.Circle(), UITheme.Sun);
+            UITheme.At(crosshairDot.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 9f, 9f);
+            UITheme.AddOutline(crosshairDot, new Color(0.1f, 0.04f, 0.3f, 0.85f), new Vector2(1.6f, -1.6f));
+
+            hitMarkerRoot = UITheme.NewImage("hit marker", hudCrosshair.transform, null, Color.clear).gameObject;
+            UITheme.At(hitMarkerRoot.GetComponent<RectTransform>(), TextAnchor.MiddleCenter, 0f, 0f, 90f, 90f);
+            for (int i = 0; i < 4; i++)
+            {
+                Image tick = UITheme.NewImage("mark " + i, hitMarkerRoot.transform, null, UITheme.Cherry);
+                float sx = i < 2 ? 1f : -1f;
+                float sy = i % 2 == 0 ? 1f : -1f;
+                UITheme.At(tick.rectTransform, TextAnchor.MiddleCenter, sx * 15f, sy * 15f, 5f, 20f);
+                tick.rectTransform.localRotation = Quaternion.Euler(0f, 0f, sx * sy * 45f);
+                hitMarkerImages[i] = tick;
+            }
+            hitMarkerRoot.SetActive(false);
+            hudCrosshair.SetActive(false);
+        }
 
         private void UpdateRoleControls()
         {
@@ -304,12 +276,12 @@ namespace ChromaHide
             hudPhase.text = phase.ToUpperInvariant();
             hudTime.text = MathX.FormatTime(time);
             float urgency = time < 15f ? Mathf.Clamp01((15f - time) / 10f) : 0f;
-            hudTime.color = Color.Lerp(UITheme.Cream, UITheme.Crimson, Mathf.Clamp01(urgency * 1.6f));
-            hudTime.rectTransform.localScale = Vector3.one * (1f + urgency * (0.018f + Mathf.Sin(Time.unscaledTime * 8.5f) * 0.018f));
-            if (hudTimerFill != null)
+            hudTime.color = Color.Lerp(Color.white, MathX.Hex("#FFB3C0"), Mathf.Clamp01(urgency * 1.6f));
+            hudTime.rectTransform.localScale = Vector3.one * (1f + urgency * (0.03f + Mathf.Sin(Time.unscaledTime * 8.5f) * 0.03f));
+            if (hudTimerBar != null)
             {
-                hudTimerFill.fillAmount = total > 0f ? Mathf.Clamp01(time / total) : 0f;
-                hudTimerFill.color = Color.Lerp(UITheme.Primary, UITheme.Crimson, urgency);
+                hudTimerBar.Set(total > 0f ? Mathf.Clamp01(time / total) : 0f);
+                hudTimerBar.SetColor(Color.Lerp(UITheme.Yellow.Top, UITheme.Red.Top, urgency), Color.Lerp(UITheme.Yellow.Bottom, UITheme.Red.Bottom, urgency));
             }
         }
 
@@ -326,6 +298,7 @@ namespace ChromaHide
         public void SetObjective(string text)
         {
             if (hudObjective != null) hudObjective.text = text;
+            if (hudObjectivePill != null) hudObjectivePill.SetActive(!string.IsNullOrEmpty(text));
         }
 
         public void SetBlend(float value, Color swatch)
@@ -333,31 +306,38 @@ namespace ChromaHide
             if (hudBlendText == null) return;
             float v = Mathf.Clamp01(value);
             hudBlendText.text = Mathf.RoundToInt(v * 100f) + "%";
-            hudBlendFill.fillAmount = v;
-            hudBlendFill.color = Color.Lerp(UITheme.Crimson, UITheme.Emerald, v);
+            hudBlendBar.Set(v);
+            hudBlendBar.SetColor(Color.Lerp(UITheme.Red.Top, UITheme.Green.Top, v), Color.Lerp(UITheme.Red.Bottom, UITheme.Green.Bottom, v));
             hudBlendSwatch.color = swatch;
         }
 
         public void SetDetection(float value)
         {
-            if (hudDetectionFill == null) return;
-            hudDetectionFill.fillAmount = Mathf.Clamp01(value);
-            hudDetection.SetActive(value > 0.02f);
+            if (hudDetectionBar == null) return;
+            hudDetectionBar.Set(Mathf.Clamp01(value));
+            bool show = value > 0.02f;
+            if (hudDetection.activeSelf != show) hudDetection.SetActive(show);
         }
 
         public void SetDanger(float value)
         {
             danger = Mathf.Clamp01(value);
-            if (hudVignette != null) hudVignette.color = new Color(1f, 1f, 1f, danger * 0.65f);
+            if (hudVignette != null) hudVignette.color = new Color(0.95f, 0.15f, 0.3f, danger * 0.6f);
         }
 
         public void SetPose(PoseName pose)
         {
             currentPose = pose;
-            if (hudPoseLabel != null) hudPoseLabel.text = Poses.Label(pose);
-            if (hudCrouchLabel != null)
+            if (hudPoseCandy != null)
             {
-                hudCrouchLabel.text = pose == PoseName.Stand ? "CROUCH" : pose == PoseName.Crouch ? "STAND" : Poses.Label(pose);
+                hudPoseCandy.Icon.sprite = UISprites.Icon(PoseIcon(pose));
+                hudPoseCandy.SetLabel(Poses.Label(pose));
+            }
+            if (hudCrouchCandy != null)
+            {
+                PoseName shown = pose == PoseName.Stand ? PoseName.Crouch : pose == PoseName.Crouch ? PoseName.Stand : pose;
+                hudCrouchCandy.Icon.sprite = UISprites.Icon(PoseIcon(shown));
+                hudCrouchCandy.SetLabel(Poses.Label(shown));
             }
             UpdatePoseButtons();
         }
@@ -372,10 +352,11 @@ namespace ChromaHide
             if (hudAmmoText == null) return;
             bool unlimited = ammo < 0 || max < 0;
             if (hudReloadButton != null) hudReloadButton.SetActive(!unlimited);
-            hudAmmoText.text = unlimited ? "∞" : reloading ? "RELOADING" : ammo + " / " + max;
+            hudAmmoText.text = unlimited ? "UNLIMITED" : reloading ? "RELOADING" : ammo + " / " + max;
+            hudAmmoText.fontSize = unlimited || reloading ? 38 : 62;
             for (int i = 0; i < ammoPips.Length; i++)
             {
-                ammoPips[i].color = unlimited || i < ammo ? UITheme.Primary : new Color(0.18f, 0.25f, 0.35f, 0.8f);
+                ammoPips[i].color = unlimited || i < ammo ? UITheme.Sun : new Color(1f, 1f, 1f, 0.2f);
             }
         }
 
@@ -388,18 +369,17 @@ namespace ChromaHide
         {
             aimHeld = aiming;
             crosshairTarget = aiming ? 0f : 1f;
-            if (aimLabel != null) aimLabel.text = aiming ? "AIMING" : "AIM";
-            if (aimButton != null)
+            if (aimCandy != null)
             {
-                Image img = aimButton.GetComponent<Image>();
-                img.color = aiming ? new Color(UITheme.Violet.r, UITheme.Violet.g, UITheme.Violet.b, 0.95f) : UITheme.ButtonGhost;
+                aimCandy.Apply(aiming ? UITheme.Orange : UITheme.Purple);
+                aimCandy.SetLabel(aiming ? "AIMING" : "AIM");
             }
         }
 
         public void HitMarker()
         {
             if (hitMarkerRoot == null) return;
-            hitMarkerTime = 0.24f;
+            hitMarkerTime = 0.26f;
             hitMarkerRoot.SetActive(true);
         }
 
@@ -428,33 +408,32 @@ namespace ChromaHide
         {
             if (hudCrosshair == null || !hudCrosshair.activeSelf) return;
             crosshairSpread = Mathf.Lerp(crosshairSpread, crosshairTarget, 1f - Mathf.Exp(-13f * dt));
-            float off = Mathf.Lerp(8f, 25f, crosshairSpread);
+            float off = Mathf.Lerp(10f, 28f, crosshairSpread);
             crosshairTicks[0].anchoredPosition = new Vector2(0f, off);
             crosshairTicks[1].anchoredPosition = new Vector2(0f, -off);
             crosshairTicks[2].anchoredPosition = new Vector2(-off, 0f);
             crosshairTicks[3].anchoredPosition = new Vector2(off, 0f);
-            float tickAlpha = Mathf.Lerp(0.95f, 0.62f, crosshairSpread);
-            Color tickColor = new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, tickAlpha);
+            float tickAlpha = Mathf.Lerp(1f, 0.7f, crosshairSpread);
             for (int i = 0; i < crosshairTicks.Length; i++)
             {
                 Image image = crosshairTicks[i].GetComponent<Image>();
-                if (image != null) image.color = tickColor;
+                if (image != null) image.color = new Color(1f, 1f, 1f, tickAlpha);
             }
             crosshairRing.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.72f, 1.06f, crosshairSpread);
-            crosshairRing.color = new Color(UITheme.Cream.r, UITheme.Cream.g, UITheme.Cream.b, Mathf.Lerp(0.6f, 0.28f, crosshairSpread));
-            crosshairDot.color = new Color(UITheme.Primary.r, UITheme.Primary.g, UITheme.Primary.b, Mathf.Lerp(1f, 0.7f, crosshairSpread));
+            crosshairRing.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.8f, 0.4f, crosshairSpread));
+            crosshairDot.color = new Color(UITheme.Sun.r, UITheme.Sun.g, UITheme.Sun.b, Mathf.Lerp(1f, 0.8f, crosshairSpread));
 
             if (hitMarkerTime > 0f)
             {
                 hitMarkerTime -= dt;
-                float t = Mathf.Clamp01(hitMarkerTime / 0.24f);
+                float t = Mathf.Clamp01(hitMarkerTime / 0.26f);
                 float alpha = t * t;
                 for (int i = 0; i < hitMarkerImages.Length; i++)
                 {
                     Image image = hitMarkerImages[i];
-                    if (image != null) image.color = new Color(UITheme.Crimson.r, UITheme.Crimson.g, UITheme.Crimson.b, alpha);
+                    if (image != null) image.color = new Color(UITheme.Cherry.r, UITheme.Cherry.g, UITheme.Cherry.b, alpha);
                 }
-                hitMarkerRoot.transform.localScale = Vector3.one * Mathf.Lerp(1.35f, 1f, 1f - t);
+                hitMarkerRoot.transform.localScale = Vector3.one * Mathf.Lerp(1.4f, 1f, 1f - t);
                 if (hitMarkerTime <= 0f) hitMarkerRoot.SetActive(false);
             }
         }
@@ -478,8 +457,8 @@ namespace ChromaHide
             }
             else
             {
-                hudJoystickRect.anchoredPosition = new Vector2(190f, 190f);
-                hudJoystickRect.sizeDelta = new Vector2(210f, 210f);
+                hudJoystickRect.anchoredPosition = new Vector2(200f, 200f);
+                hudJoystickRect.sizeDelta = new Vector2(230f, 230f);
                 hudJoystickKnob.anchoredPosition = Vector2.zero;
             }
         }

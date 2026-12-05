@@ -306,6 +306,59 @@ namespace ChromaHide
             return c;
         }
 
+        public static PixelCanvas CandyChecker(Color a, Color b, uint seed, int size = 512, int tiles = 8)
+        {
+            PixelCanvas c = new PixelCanvas(size, size, a);
+            Rng rng = new Rng(seed);
+            float tile = size / (float)tiles;
+            Color grout = Color.Lerp(a, Color.white, 0.6f);
+            for (int ty = 0; ty < tiles; ty++)
+            for (int tx = 0; tx < tiles; tx++)
+            {
+                Color baseColor = (tx + ty) % 2 == 0 ? a : b;
+                int x0 = Mathf.RoundToInt(tx * tile);
+                int y0 = Mathf.RoundToInt(ty * tile);
+                int x1 = Mathf.RoundToInt((tx + 1) * tile);
+                int y1 = Mathf.RoundToInt((ty + 1) * tile);
+                for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                {
+                    float u = (x - x0) / tile;
+                    float v = (y - y0) / tile;
+                    float cloud = (Mathf.PerlinNoise(u * 2f + tx * 5.1f, v * 2f + ty * 2.7f) - 0.5f) * 0.05f;
+                    float gloss = Mathf.Clamp01(1f - (u + v) * 1.1f) * 0.06f;
+                    Color col = baseColor * (1f + cloud) + Color.white * gloss;
+                    c.Set(x, y, new Color(Mathf.Clamp01(col.r), Mathf.Clamp01(col.g), Mathf.Clamp01(col.b), 1f));
+                }
+                for (int i = 0; i < 2; i++)
+                {
+                    for (int x = x0; x < x1; x++)
+                    {
+                        c.Blend(x, y0 + i, grout, 0.55f);
+                        c.Blend(x, y1 - 1 - i, grout, 0.55f);
+                    }
+                    for (int y = y0; y < y1; y++)
+                    {
+                        c.Blend(x0 + i, y, grout, 0.55f);
+                        c.Blend(x1 - 1 - i, y, grout, 0.55f);
+                    }
+                }
+            }
+            c.AddNoise(rng, 0.01f);
+            return c;
+        }
+
+        public static void GenerateCandy(string folder)
+        {
+            if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+            CandyChecker(MathX.Hex("#FF8FBF"), MathX.Hex("#FFF3F8"), 31).SavePng(Path.Combine(folder, "checker_pink.png"));
+            CandyChecker(MathX.Hex("#4FD9B0"), MathX.Hex("#F2FFF9"), 33).SavePng(Path.Combine(folder, "checker_mint.png"));
+            CandyChecker(MathX.Hex("#FFB02E"), MathX.Hex("#FFF4D6"), 35).SavePng(Path.Combine(folder, "checker_sun.png"));
+            Rug(MathX.Hex("#FF6FA8"), MathX.Hex("#7A2BD9"), MathX.Hex("#FFD23F"), MathX.Hex("#FFF1B8"), 14).SavePng(Path.Combine(folder, "rug_candy_pink.png"));
+            Rug(MathX.Hex("#19C7B8"), MathX.Hex("#1B4FD6"), MathX.Hex("#FFD23F"), MathX.Hex("#FFF8D0"), 16).SavePng(Path.Combine(folder, "rug_candy_teal.png"));
+            Rug(MathX.Hex("#8B5CFF"), MathX.Hex("#FF4FA3"), MathX.Hex("#FFE066"), MathX.Hex("#FFFFFF"), 18).SavePng(Path.Combine(folder, "rug_candy_violet.png"));
+        }
+
         public static PixelCanvas MarbleInlay(int size = 512)
         {
             PixelCanvas c = new PixelCanvas(size, size, new Color(0.78f, 0.75f, 0.68f));
@@ -709,6 +762,7 @@ namespace ChromaHide
             DaySky().SavePng(Path.Combine(folder, "day_sky.png"));
             MirrorSheen().SavePng(Path.Combine(folder, "mirror_sheen.png"));
             Flame().SavePng(Path.Combine(folder, "flame.png"));
+            GenerateCandy(folder);
         }
     }
 }
