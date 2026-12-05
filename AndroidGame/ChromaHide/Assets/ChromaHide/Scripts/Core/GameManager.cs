@@ -175,6 +175,7 @@ namespace ChromaHide
             player.OnStrokeStart = () => audio.BrushStart();
             player.OnStrokeStop = () => audio.BrushStop();
             player.OnDrip = () => audio.Drip();
+            player.OnClimbChanged = on => ui.SetClimbing(on);
             player.Teleport(world.GetPlayerSpawn().x, world.GetPlayerSpawn().z, Mathf.PI);
             playerCharacter.SetPose(PoseName.Stand);
             Debug.Log("[ChromaHide] player rig built root=" + playerCharacter.Root.name + "@" + playerCharacter.Root.transform.position + " active=" + playerCharacter.Root.activeSelf + " mat=" + playerCharacter.Rig.Renderer.sharedMaterials[0].name);
@@ -238,6 +239,7 @@ namespace ChromaHide
                 audio.Bolt();
                 ui.ShowToast("You bumped a hider. They are running.", 2f);
             };
+            hunter.OnClimbChanged = on => ui.SetClimbing(on);
 
             Debug.Log("[ChromaHide] characters and AI built");
             audio = new AudioEngine();
@@ -300,11 +302,11 @@ namespace ChromaHide
             cam.farClipPlane = 90f;
             cam.fieldOfView = 60f;
             cam.allowHDR = true;
-            cam.allowMSAA = false;
+            cam.allowMSAA = true;
             UniversalAdditionalCameraData data = cam.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
-            data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
-            data.antialiasingQuality = AntialiasingQuality.Medium;
+            data.antialiasing = AntialiasingMode.None;
+            data.antialiasingQuality = AntialiasingQuality.High;
             cam.transform.position = new Vector3(0f, 2.2f, -10f);
             cam.transform.rotation = Quaternion.identity;
 
@@ -386,7 +388,7 @@ namespace ChromaHide
             tonemapping.mode.Override(TonemappingMode.ACES);
 
             vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.08f);
+            vignette.intensity.Override(0.22f);
             vignette.smoothness.Override(0.62f);
             vignette.color.Override(new Color(0.02f, 0.015f, 0.01f));
 
@@ -396,13 +398,13 @@ namespace ChromaHide
             grain.response.Override(0.8f);
 
             colorAdjustments = profile.Add<ColorAdjustments>(true);
-            colorAdjustments.postExposure.Override(0.28f);
-            colorAdjustments.contrast.Override(13f);
-            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? 10f : 22f);
+            colorAdjustments.postExposure.Override(0.1f);
+            colorAdjustments.contrast.Override(14f);
+            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? -4f : -9f);
 
             whiteBalance = profile.Add<WhiteBalance>(true);
-            whiteBalance.temperature.Override(-4f);
-            whiteBalance.tint.Override(2f);
+            whiteBalance.temperature.Override(5f);
+            whiteBalance.tint.Override(0f);
 
             liftGammaGain = profile.Add<LiftGammaGain>(true);
             liftGammaGain.lift.Override(new Vector4(1.012f, 1f, 1.028f, 0.012f));
@@ -566,6 +568,11 @@ namespace ChromaHide
                 }
             };
             ui.OnCrouch = ToggleCrouch;
+            ui.OnRelease = () =>
+            {
+                if (LocalIsHunter()) hunter.RequestRelease();
+                else player.RequestRelease();
+            };
             ui.OnFire = () =>
             {
                 if (!HunterControlsActive()) return;
@@ -605,6 +612,8 @@ namespace ChromaHide
             ui.ShowPoseWheel(false);
             ui.SetState(GameState.Menu);
             ui.SetRole(Role);
+            ui.SetBlind(false, 0f);
+            ui.SetClimbing(false);
             ui.SetPaintAvailable(false);
             world.ResetBarrier();
             seeker.Stop();
@@ -689,13 +698,15 @@ namespace ChromaHide
                 phaseTotal = GameConfig.HunterPrepTime;
                 playerCharacter.Root.SetActive(false);
                 seeker.Stop();
-                hunter.Spawn(world.GetHunterSpawn(), Mathf.PI);
+                // The hunter waits in a sealed room and only enters the arena when the hunt starts.
+                hunter.Spawn(HoldingRoom.Spawn, HoldingRoom.SpawnYaw);
+                ui.SetBlind(true, phaseTime);
                 hunter.CanFire = false;
                 hunter.SetAiming(false);
                 hunter.TouchAimLock = false;
                 for (int i = 0; i < hiders.Count; i++) hiders[i].Reset(i);
                 ui.SetPaintAvailable(false);
-                ui.SetObjective(Level == LevelId.Toymaker ? "The curtain lifts in 20 seconds. Three hiders are hiding among the toys." : "The rope drops in 20 seconds. Three hiders are painting themselves in.");
+                ui.SetObjective(Level == LevelId.Toymaker ? "The curtain lifts in 20 seconds. Three hiders are hiding among the toys." : "The doors open in 20 seconds. Three hiders are painting themselves in.");
                 ui.SetAmmo(hunter.MaxAmmo, hunter.MaxAmmo, false);
                 ui.SetHiders(GameConfig.HiderCount);
                 ui.SetAiming(false);
@@ -703,7 +714,7 @@ namespace ChromaHide
                 ui.SetDanger(0f);
             }
 
-            audio.PlayPrepMusic();
+            audio.FadeOutMusic();
             ui.ShowToast(Role == PlayerRole.Hider ? LevelDef.PrepToast : LevelDef.HunterToast, 2.6f);
             transitioning = false;
         }
@@ -887,6 +898,7 @@ namespace ChromaHide
         private void UpdateHud(float dt)
         {
             ui.SetPhase(State == GameState.Prep ? "PREPARATION" : "THE HUNT", phaseTime, phaseTotal);
+            if (Role == PlayerRole.Hunter && State == GameState.Prep) ui.SetBlindTime(phaseTime);
             Vector3 position = photoMode ? cam.transform.position : Role == PlayerRole.Hider ? player.Position : hunter.Position;
             ui.SetRoom(world.ZoneLabelAt(position.x, position.z));
         }
@@ -1022,7 +1034,6 @@ namespace ChromaHide
             phaseTotal = phaseTime;
             huntStartTime = Time.time;
             world.RemoveBarrier();
-            audio.PlayHuntMusic();
             ui.SetState(GameState.Hunt);
             ui.SetPhase("THE HUNT", phaseTime, phaseTotal);
             if (Role == PlayerRole.Hider)
@@ -1044,10 +1055,12 @@ namespace ChromaHide
             }
             else
             {
+                ui.SetBlind(false, 0f);
+                hunter.Spawn(world.GetHunterSpawn(), Mathf.PI);
                 hunter.CanFire = true;
                 foreach (Hider hider in hiders) hider.BeginHunt();
                 ui.SetObjective("Find three painted hiders. Six rounds. Make them count.");
-                ui.ShowToast("THE ROPE DROPS", 2.4f);
+                ui.ShowToast("THE DOORS OPEN  ·  THE HUNT BEGINS", 2.4f);
                 audio.Alarm();
             }
         }
@@ -1105,6 +1118,7 @@ namespace ChromaHide
             if (paintOpen) ClosePaint();
             State = GameState.Results;
             Time.timeScale = 1f;
+            ui.SetBlind(false, 0f);
             audio.StopMusic();
             audio.SetHeartbeat(0f);
             player.SetCursorLocked(false);
@@ -1215,7 +1229,7 @@ namespace ChromaHide
             {
                 if (level == QualityLevel.Low)
                 {
-                    urp.renderScale = 0.7f;
+                    urp.renderScale = 0.8f;
                     urp.mainLightShadowmapResolution = 512;
                     urp.additionalLightsShadowmapResolution = 512;
                     urp.shadowDistance = 16f;
@@ -1224,12 +1238,12 @@ namespace ChromaHide
                 }
                 else if (level == QualityLevel.Balanced)
                 {
-                    urp.renderScale = 0.92f;
+                    urp.renderScale = 1f;
                     urp.mainLightShadowmapResolution = 1024;
                     urp.additionalLightsShadowmapResolution = 1024;
                     urp.shadowDistance = 26f;
                     urp.shadowCascadeCount = 3;
-                    urp.msaaSampleCount = 1;
+                    urp.msaaSampleCount = 2;
                 }
                 else
                 {
@@ -1238,8 +1252,15 @@ namespace ChromaHide
                     urp.additionalLightsShadowmapResolution = 2048;
                     urp.shadowDistance = 34f;
                     urp.shadowCascadeCount = 3;
-                    urp.msaaSampleCount = 2;
+                    urp.msaaSampleCount = 4;
                 }
+            }
+            if (cam != null)
+            {
+                // MSAA resolves geometry edges; FXAA only stays on the Low tier where MSAA is off.
+                UniversalAdditionalCameraData camData = cam.GetUniversalAdditionalCameraData();
+                camData.antialiasing = level == QualityLevel.Low ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
+                camData.antialiasingQuality = AntialiasingQuality.High;
             }
 
             world.SetShadowQuality(level == QualityLevel.Low ? "off" : level == QualityLevel.High ? "high" : "low");
@@ -1264,6 +1285,14 @@ namespace ChromaHide
             foreach (string a in System.Environment.GetCommandLineArgs())
                 if (a == arg) return true;
             return false;
+        }
+
+        public string ArgValue(string arg, string fallback)
+        {
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == arg) return args[i + 1];
+            return fallback;
         }
 
         public void DebugStartRound() { StartRound(); }
@@ -1370,6 +1399,20 @@ namespace ChromaHide
             player.ResetCamera();
         }
         public void DebugPose(PoseName pose) { ui.OnPose?.Invoke(pose); }
+        public void DebugDriveInput(float x, float y) { touch.DebugMove = new Vector2(x, y); }
+        public void DebugReleaseClimb() { ui.OnRelease?.Invoke(); }
+        public void DebugClimbReport(string label)
+        {
+            bool hunterRole = Role == PlayerRole.Hunter;
+            Vector3 p = hunterRole ? hunter.Position : player.Position;
+            bool climbing = hunterRole ? hunter.Climbing : player.Climbing;
+            bool grounded = hunterRole ? hunter.Motor.Grounded : player.Motor.Grounded;
+            Debug.Log("[ChromaHide] CLIMB " + label + " role=" + Role + " climbing=" + climbing + " grounded=" + grounded + " pos=" + p);
+        }
+        public void DebugHunterReport()
+        {
+            Debug.Log("[ChromaHide] HUNTER pos=" + hunter.Position + " state=" + State + " holding=" + (hunter.Position.x > 100f));
+        }
         public void DebugSkipToHunt() { phaseTime = 0.05f; }
         public void DebugForceAlert() { if (seeker != null) seeker.ForceAlert(player.Position); }
         public void DebugSetPaintColor(string hex) { playerCharacter.Paint.SetColor(hex); ui.SetPaintColor(MathX.Hex(hex)); }
@@ -1497,7 +1540,7 @@ namespace ChromaHide
 
         private System.Collections.IEnumerator Start()
         {
-            dir = "/tmp/chroma-shots";
+            dir = Game.ArgValue("-shotdir", "/tmp/chroma-shots");
             System.IO.Directory.CreateDirectory(dir);
             yield return new WaitForSecondsRealtime(6f);
             yield return Capture("01-menu");
@@ -1560,6 +1603,21 @@ namespace ChromaHide
                 Game.DebugPhotoCamera(0f, 2.1f, -3.4f, 0f, 3.4f, 8.8f, 58f);
                 yield return new WaitForSecondsRealtime(0.4f);
                 yield return Capture("17-workshop-windows");
+                Game.DebugPhotoCamera(-12.6f, 2.5f, -8.8f, -19f, 0.9f, 1.5f, 58f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("18-west-wing");
+                Game.DebugPhotoCamera(12.6f, 2.5f, -8.8f, 19f, 0.7f, 0.5f, 58f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("19-east-wing");
+                Game.DebugPhotoCamera(0f, 2.5f, -10.6f, 0f, 1.2f, -19.5f, 58f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1a-south-wing");
+                Game.DebugPhotoCamera(0f, 2.5f, 10.6f, 0f, 1.3f, 19f, 58f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1b-north-wing");
+                Game.DebugPhotoCamera(-3f, 2.5f, 8.4f, -12f, 1.2f, 3f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1c-hall-west");
             }
             else
             {
@@ -1587,6 +1645,33 @@ namespace ChromaHide
                 Game.DebugPhotoCamera(0f, 2f, -2f, 0f, 6.9f, -6.2f, 60f);
                 yield return new WaitForSecondsRealtime(0.4f);
                 yield return Capture("17-ballroom-ceiling");
+                Game.DebugPhotoCamera(-3.5f, 2.4f, -5f, -7.9f, 2.5f, -5f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("18-ballroom-west-wall");
+                Game.DebugPhotoCamera(0f, 2.6f, -12.8f, 0f, 1.6f, -22f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("19-gallery");
+                Game.DebugPhotoCamera(6.8f, 2.4f, -13.4f, -7f, 2.2f, -20f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1a-gallery-b");
+                Game.DebugPhotoCamera(-8.9f, 2.3f, -22.2f, -13.6f, 1.4f, -27.4f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1b-study");
+                Game.DebugPhotoCamera(0f, 2.6f, -24.9f, 0f, 0.8f, -31f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1c-billiard");
+                Game.DebugPhotoCamera(8.9f, 2.4f, -25f, 14f, 1.1f, -31f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1d-cellar");
+                Game.DebugPhotoCamera(9.1f, 2.5f, -15f, 12.6f, 1f, -21.5f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1e-pantry");
+                Game.DebugPhotoCamera(15.9f, 2.8f, -6f, 22f, 1.1f, -16f, 62f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1f-kitchen");
+                Game.DebugPhotoCamera(-12.6f, 2.4f, 6.5f, -13.5f, 1.8f, -6f, 58f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("1g-hallway-west");
             }
             Game.DebugEndPhoto();
 
@@ -1606,9 +1691,11 @@ namespace ChromaHide
             Game.DebugSetRoleHunter();
             Game.DebugStartRound();
             yield return new WaitForSecondsRealtime(2.5f);
+            Game.DebugHunterReport();
             yield return Capture("20-hunter-prep");
             Game.DebugSkipToHunt();
             yield return new WaitForSecondsRealtime(3f);
+            Game.DebugHunterReport();
             yield return Capture("21-hunter-carry");
             Game.DebugDumpButtons();
             Game.DebugClickAim();
@@ -1628,6 +1715,37 @@ namespace ChromaHide
             Game.DebugHiderStates();
             yield return new WaitForSecondsRealtime(1f);
             Debug.Log("[ChromaHide] autocapture finished state=" + Game.DebugState + " time=" + Game.DebugPhaseTime);
+
+            // The hunter climbs too: walk into a wall and keep pushing.
+            if (Game.Level == LevelId.Toymaker) Game.DebugTeleportHunter(-11.0f, 9.0f, -1.5708f);
+            else Game.DebugTeleportHunter(-7.2f, 6.0f, -1.5708f);
+            Game.DebugDriveInput(0f, 1f);
+            yield return new WaitForSecondsRealtime(2.2f);
+            Game.DebugClimbReport("hunter-mid");
+            yield return Capture("24-hunter-climb");
+            Game.DebugDriveInput(0f, 0f);
+            Game.DebugReleaseClimb();
+            yield return new WaitForSecondsRealtime(1.2f);
+            Game.DebugClimbReport("hunter-released");
+
+            // Hider climbing: a wall, then a piece of furniture to mantle onto.
+            Game.DebugSetRoleHider();
+            Game.DebugStartRound();
+            yield return new WaitForSecondsRealtime(1.5f);
+            if (Game.Level == LevelId.Toymaker) Game.DebugTeleportPlayer(-4.25f, -2.4f, 0f);
+            else Game.DebugTeleportPlayer(-7.2f, -6f, -1.5708f);
+            Game.DebugDriveInput(0f, 1f);
+            yield return new WaitForSecondsRealtime(2.2f);
+            Game.DebugClimbReport("hider-mid");
+            yield return Capture("60-hider-climb");
+            yield return new WaitForSecondsRealtime(2.4f);
+            Game.DebugClimbReport("hider-high");
+            yield return Capture("61-hider-climb-high");
+            Game.DebugDriveInput(0f, 0f);
+            Game.DebugReleaseClimb();
+            yield return new WaitForSecondsRealtime(1.6f);
+            Game.DebugClimbReport("hider-released");
+            yield return Capture("62-hider-released");
 
             // The studio must survive the transition into the hunt.
             Game.DebugSetRoleHider();
@@ -1659,6 +1777,17 @@ namespace ChromaHide
                 MeshRenderer hitRenderer = centerHit.collider.GetComponent<MeshRenderer>();
                 Debug.Log("[ChromaHide] center hit " + name + " collider=" + centerHit.collider.name + " material=" + (hitRenderer != null && hitRenderer.sharedMaterial != null ? hitRenderer.sharedMaterial.name : "none") + " point=" + centerHit.point);
             }
+            int visibleRenderers = 0;
+            long visibleTriangles = 0;
+            foreach (MeshRenderer r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if (!r.isVisible) continue;
+                visibleRenderers++;
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                for (int sub = 0; sub < mf.sharedMesh.subMeshCount; sub++) visibleTriangles += mf.sharedMesh.GetIndexCount(sub) / 3;
+            }
+            Debug.Log("[ChromaHide] visible " + name + " renderers=" + visibleRenderers + " tris=" + visibleTriangles);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
             yield return null;
             yield return new WaitForEndOfFrame();

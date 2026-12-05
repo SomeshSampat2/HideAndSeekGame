@@ -61,8 +61,8 @@ namespace ChromaHide.EditorTools
             }
 
             pipeline.supportsHDR = true;
-            pipeline.renderScale = 0.92f;
-            pipeline.msaaSampleCount = 1;
+            pipeline.renderScale = 1f;
+            pipeline.msaaSampleCount = 2;
             pipeline.mainLightShadowmapResolution = 1024;
             pipeline.additionalLightsShadowmapResolution = 2048;
             pipeline.shadowDistance = 26f;
@@ -332,30 +332,7 @@ namespace ChromaHide.EditorTools
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (importer == null) continue;
-                bool normal = path.EndsWith("weave_normal.png") || path.EndsWith("brushed_normal.png") || path.EndsWith("/nor.jpg");
-                bool generated = path.Contains("/Generated/");
-                importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                importer.sRGBTexture = !normal;
-                importer.mipmapEnabled = true;
-                importer.wrapMode = TextureWrapMode.Repeat;
-                importer.filterMode = FilterMode.Trilinear;
-                importer.anisoLevel = 4;
-                importer.maxTextureSize = path.Contains("/portrait_") ? 512 : 1024;
-                importer.textureCompression = TextureImporterCompression.CompressedHQ;
-                TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
-                android.overridden = true;
-                android.maxTextureSize = path.Contains("/portrait_") ? 512 : 1024;
-                android.format = TextureImporterFormat.ASTC_6x6;
-                android.compressionQuality = 50;
-                importer.SetPlatformTextureSettings(android);
-                if (generated && (path.EndsWith("soft_circle.png") || path.EndsWith("shaft.png") || path.EndsWith("flame.png")))
-                {
-                    importer.alphaIsTransparency = true;
-                    importer.wrapMode = TextureWrapMode.Clamp;
-                    importer.textureCompression = TextureImporterCompression.Uncompressed;
-                    android.overridden = false;
-                    importer.SetPlatformTextureSettings(android);
-                }
+                if (!TextureImportRules.Configure(importer, path)) continue;
                 importer.SaveAndReimport();
             }
         }

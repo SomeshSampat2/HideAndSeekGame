@@ -10,16 +10,22 @@ namespace ChromaHide
         public readonly Character Character;
         public readonly TouchInput Input;
 
+        private const float DefaultCameraDistance = 2.7f;
+
         public Vector3 Position = new Vector3(0f, 0f, -3.2f);
         public Vector3 Velocity;
         public float Yaw;
         public float Pitch = 0f;
-        public float CameraDistance = 3.0f;
+        public float CameraDistance = DefaultCameraDistance;
         public bool PaintMode;
         public bool Eyedropper;
         public float Speed;
         public bool CursorLocked;
+        public readonly BodyMotor Motor = new BodyMotor();
+        public bool Climbing => Motor.Climbing;
+        public float BodyYaw => Character.Root.transform.eulerAngles.y * Mathf.Deg2Rad;
 
+        public Action<bool> OnClimbChanged;
         public Action<string> OnFootstep;
         public Action<Vector2> OnEyedropper;
         public Action OnStrokeStart;
@@ -68,6 +74,8 @@ namespace ChromaHide
             this.query = query;
             this.colliders = colliders;
             this.surfaceLookup = surfaceLookup;
+            Motor.Radius = GameConfig.PlayerRadius;
+            Motor.OnClimbChanged = HandleClimbChanged;
 
             ring = new GameObject("Brush Ring");
             ringLine = ring.AddComponent<LineRenderer>();
@@ -129,9 +137,25 @@ namespace ChromaHide
         {
             currentCam = Vector3.zero;
             smoothPivot = Vector3.zero;
-            CameraDistance = 3.0f;
+            CameraDistance = DefaultCameraDistance;
             shake = 0f;
             Velocity = Vector3.zero;
+            Motor.Velocity = Vector3.zero;
+        }
+
+        private bool releaseRequested;
+
+        public void RequestRelease()
+        {
+            releaseRequested = true;
+        }
+
+        private void HandleClimbChanged(bool climbing)
+        {
+            Character.SetPose(climbing ? PoseName.Climb : PoseName.Stand);
+            bakedValid = false;
+            bakeTimer = 0f;
+            OnClimbChanged?.Invoke(climbing);
         }
 
         private void SetPainting(bool active)
@@ -150,10 +174,11 @@ namespace ChromaHide
             ring.SetActive(false);
         }
 
-        public void Teleport(float x, float z, float? yaw = null)
+        public void Teleport(float x, float z, float? yaw = null, float y = 0f)
         {
-            Position = new Vector3(x, 0f, z);
+            Position = new Vector3(x, y, z);
             Velocity = Vector3.zero;
+            Motor.Teleport(Position);
             if (yaw.HasValue)
             {
                 Yaw = yaw.Value;
@@ -163,10 +188,11 @@ namespace ChromaHide
 
         public bool SetPose(PoseName pose)
         {
-            float height = Poses.Height(pose);
+            if (Motor.Climbing) return false;
+            float height = Poses.Height(pose) * Character.Rig.Scale / GameConfig.BaseCharacterScale;
             if (height > Character.GetHeight() + 0.01f)
             {
-                if (!Collision.CanStand(Position.x, 0f, Position.z, GameConfig.PlayerRadius, height, colliders)) return false;
+                if (!Collision.CanStand(Position.x, Position.y, Position.z, GameConfig.PlayerRadius, height, colliders)) return false;
             }
             Character.SetPose(pose);
             bakedValid = false;
@@ -183,6 +209,7 @@ namespace ChromaHide
             paintDist = CameraDistance;
             paintTurning = false;
             Velocity = Vector3.zero;
+            Motor.Velocity = Vector3.zero;
             dragMode = 0;
             pressMoved = false;
             ring.SetActive(false);
@@ -216,7 +243,7 @@ namespace ChromaHide
             dragMode = 0;
             Yaw = paintYaw;
             Pitch = paintPitch;
-            CameraDistance = 3.0f;
+            CameraDistance = DefaultCameraDistance;
         }
 
         public void AddShake(float amount)
@@ -236,16 +263,12 @@ namespace ChromaHide
                     Pitch = Mathf.Clamp(Pitch, -0.45f, 1.05f);
                 }
 
-                Vector2 move = Input.Move;
+                Vector2 move = Input.Move + Input.DebugMove;
                 if (Input.Key(KeyCode.W)) move.y += 1f;
                 if (Input.Key(KeyCode.S)) move.y -= 1f;
                 if (Input.Key(KeyCode.D)) move.x += 1f;
                 if (Input.Key(KeyCode.A)) move.x -= 1f;
                 if (move.sqrMagnitude > 1f) move = move.normalized;
-
-                Vector3 forward = new Vector3(Mathf.Sin(Yaw), 0f, Mathf.Cos(Yaw));
-                Vector3 right = new Vector3(Mathf.Cos(Yaw), 0f, -Mathf.Sin(Yaw));
-                Vector3 wish = forward * move.y + right * move.x;
 
                 PoseName pose = Character.GetPose();
                 float maxSpeed = pose == PoseName.Stand ? GameConfig.WalkSpeed
@@ -253,35 +276,38 @@ namespace ChromaHide
                     : pose == PoseName.Sit ? GameConfig.SitSpeed
                     : pose == PoseName.Lie ? GameConfig.ProneSpeed
                     : GameConfig.CurlSpeed;
-                Vector3 target = wish * maxSpeed;
-                Velocity.x = MathX.Damp(Velocity.x, target.x, 12f, dt);
-                Velocity.z = MathX.Damp(Velocity.z, target.z, 12f, dt);
-                if (Mathf.Abs(Velocity.x) < 0.005f) Velocity.x = 0f;
-                if (Mathf.Abs(Velocity.z) < 0.005f) Velocity.z = 0f;
+                bool release = releaseRequested || Input.KeyDown(KeyCode.Space);
+                releaseRequested = false;
+                bool canClimb = pose == PoseName.Stand || pose == PoseName.Crouch || pose == PoseName.Climb;
 
-                float dx = Velocity.x * dt;
-                float dz = Velocity.z * dt;
-                if (dx != 0f || dz != 0f)
+                Motor.Position = Position;
+                Motor.Velocity = Velocity;
+                Motor.Step(dt, move, Yaw, maxSpeed, release, canClimb, height, colliders);
+                Position = Motor.Position;
+                Velocity = Motor.Velocity;
+                height = Character.GetHeight();
+
+                Speed = Motor.Climbing ? 0f : Motor.HorizontalSpeed;
+                if (Motor.Climbing)
                 {
-                    MoveResult moved = Collision.MoveCapsule(Position.x, Position.z, dx, dz, 0f, GameConfig.PlayerRadius, height, colliders);
-                    Position.x = moved.X;
-                    Position.z = moved.Z;
-                    if (moved.HitX) Velocity.x = 0f;
-                    if (moved.HitZ) Velocity.z = 0f;
+                    Character.Root.transform.rotation = Quaternion.Euler(0f,
+                        MathX.DampAngle(Character.Root.transform.eulerAngles.y * Mathf.Deg2Rad, Motor.BodyYaw, 14f, dt) * Mathf.Rad2Deg, 0f);
+                    if (!Input.LookActive) Yaw = MathX.DampAngle(Yaw, Motor.BodyYaw, 2.6f, dt);
                 }
-
-                Speed = Mathf.Sqrt(Velocity.x * Velocity.x + Velocity.z * Velocity.z);
-                if (Speed > 0.08f)
+                else if (Speed > 0.08f)
                 {
                     float targetYaw = Mathf.Atan2(Velocity.x, Velocity.z);
                     Character.Root.transform.rotation = Quaternion.Euler(0f,
                         MathX.DampAngle(Character.Root.transform.eulerAngles.y * Mathf.Deg2Rad, targetYaw, 12f, dt) * Mathf.Rad2Deg, 0f);
-                    stepAccum += Speed * dt;
-                    float stride = pose == PoseName.Crouch ? 0.55f : pose == PoseName.Lie ? 0.45f : 0.85f;
-                    if (stepAccum > stride)
+                    if (Motor.Grounded)
                     {
-                        stepAccum = 0f;
-                        OnFootstep?.Invoke(SurfaceAt(Position.x, Position.z));
+                        stepAccum += Speed * dt;
+                        float stride = pose == PoseName.Crouch ? 0.55f : pose == PoseName.Lie ? 0.45f : 0.85f;
+                        if (stepAccum > stride)
+                        {
+                            stepAccum = 0f;
+                            OnFootstep?.Invoke(SurfaceAt(Position.x, Position.z));
+                        }
                     }
                 }
             }
@@ -292,7 +318,7 @@ namespace ChromaHide
             }
 
             Character.Root.transform.position = Position;
-            Character.Update(dt, Speed, Time.time);
+            Character.Update(dt, Motor.Climbing ? Motor.ClimbActivity * 2.6f : Speed, Time.time);
             if (PaintMode)
             {
                 bakeTimer -= dt;
@@ -540,7 +566,7 @@ namespace ChromaHide
             float camPitch = PaintMode ? paintPitch : Pitch;
             float camDistance = PaintMode ? paintDist : CameraDistance;
 
-            float pivotY = height * 0.66f;
+            float pivotY = Position.y + height * 0.66f;
             pivot = new Vector3(Position.x, pivotY, Position.z);
             if (smoothPivot.sqrMagnitude < 0.0001f) smoothPivot = pivot;
             smoothPivot.x = MathX.Damp(smoothPivot.x, pivot.x, 18f, dt);
@@ -556,7 +582,7 @@ namespace ChromaHide
             float len = toCam.magnitude;
             if (len > 0.001f && query.FirstHit(smoothPivot, toCam / len, len + 0.2f, out RaycastHit hit))
             {
-                float dist = Mathf.Max(0.8f, hit.distance - 0.22f);
+                float dist = Mathf.Max(Motor.Climbing ? 0.45f : 0.8f, hit.distance - 0.22f);
                 desiredCam = smoothPivot - dir * dist;
             }
             if (currentCam.sqrMagnitude < 0.0001f) currentCam = desiredCam;

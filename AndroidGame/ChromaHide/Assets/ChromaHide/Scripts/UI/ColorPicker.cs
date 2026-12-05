@@ -13,7 +13,8 @@ namespace ChromaHide
     {
         public Action<Color> Changed;
 
-        private const int SvResolution = 48;
+        private const int SvResolution = 160;
+        private const int HueResolution = 512;
 
         private float hue;
         private float sat = 0.5f;
@@ -75,7 +76,7 @@ namespace ChromaHide
             Mask clip = mask.gameObject.AddComponent<Mask>();
             clip.showMaskGraphic = false;
 
-            texture = new Texture2D(isSv ? SvResolution : 256, isSv ? SvResolution : 1, TextureFormat.RGBA32, false)
+            texture = new Texture2D(isSv ? SvResolution : HueResolution, isSv ? SvResolution : 1, TextureFormat.RGBA32, false)
             {
                 name = isSv ? "picker sv" : "picker hue",
                 wrapMode = TextureWrapMode.Clamp,
@@ -130,9 +131,23 @@ namespace ChromaHide
 
         private void RebuildSv()
         {
+            // HSV to RGB is v * lerp(white, pureHue, s), so the square needs no per-pixel conversion.
+            Color pure = Color.HSVToRGB(hue, 1f, 1f);
+            float inv = 1f / (SvResolution - 1);
             for (int y = 0; y < SvResolution; y++)
-            for (int x = 0; x < SvResolution; x++)
-                svPixels[y * SvResolution + x] = Color.HSVToRGB(hue, x / (float)(SvResolution - 1), y / (float)(SvResolution - 1));
+            {
+                float v = y * inv;
+                for (int x = 0; x < SvResolution; x++)
+                {
+                    float s = x * inv;
+                    float white = 1f - s;
+                    svPixels[y * SvResolution + x] = new Color32(
+                        (byte)Mathf.RoundToInt(v * (white + s * pure.r) * 255f),
+                        (byte)Mathf.RoundToInt(v * (white + s * pure.g) * 255f),
+                        (byte)Mathf.RoundToInt(v * (white + s * pure.b) * 255f),
+                        255);
+                }
+            }
             svTexture.SetPixels32(svPixels);
             svTexture.Apply(false);
         }

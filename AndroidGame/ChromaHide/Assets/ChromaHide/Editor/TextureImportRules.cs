@@ -7,23 +7,54 @@ namespace ChromaHide.EditorTools
     {
         private void OnPreprocessTexture()
         {
-            if (!assetPath.Contains("Resources/Textures") && !assetPath.Contains("Resources/Generated")) return;
-            TextureImporter importer = (TextureImporter)assetImporter;
-            bool normal = assetPath.EndsWith("/nor.jpg") || assetPath.EndsWith("weave_normal.png") || assetPath.EndsWith("brushed_normal.png");
+            Configure((TextureImporter)assetImporter, assetPath);
+        }
+
+        /// <summary>
+        /// One rule set for every runtime texture. Albedo and normal maps use ASTC 4x4 at the best
+        /// quality (6x6 smeared fine procedural detail), the large floor and wood scans keep their
+        /// native 2048 px, and the Kenney colour-palette atlases stay uncompressed without mipmaps so
+        /// neighbouring palette cells never bleed into each other.
+        /// </summary>
+        public static bool Configure(TextureImporter importer, string path)
+        {
+            bool textures = path.Contains("Resources/Textures");
+            bool generated = path.Contains("Resources/Generated");
+            bool models = path.Contains("Resources/Models");
+            if (!textures && !generated && !models) return false;
+
+            bool normal = path.EndsWith("/nor.jpg") || path.EndsWith("weave_normal.png") || path.EndsWith("brushed_normal.png");
+            bool palette = models && path.EndsWith("colormap.png");
+            bool overlay = path.EndsWith("soft_circle.png") || path.EndsWith("shaft.png") || path.EndsWith("flame.png");
+            bool big = path.Contains("/marble_01/") || path.Contains("/dark_wood/") || path.Contains("/dark_paneled_wood/");
+            int size = normal ? 1024 : big ? 2048 : 1024;
+            if (path.Contains("/portrait_")) size = 512;
+
             importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.sRGBTexture = !normal;
-            importer.mipmapEnabled = true;
-            importer.filterMode = FilterMode.Trilinear;
-            importer.anisoLevel = 4;
-            importer.maxTextureSize = assetPath.Contains("/portrait_") ? 512 : 1024;
-            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            importer.mipmapEnabled = !palette && !overlay;
+            importer.filterMode = palette ? FilterMode.Bilinear : FilterMode.Trilinear;
+            importer.anisoLevel = palette || overlay ? 0 : normal ? 4 : 8;
+            importer.wrapMode = palette || overlay ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            importer.maxTextureSize = palette ? 512 : size;
+            importer.alphaIsTransparency = overlay;
 
             TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
-            android.overridden = true;
-            android.maxTextureSize = assetPath.Contains("/portrait_") ? 512 : 1024;
-            android.format = TextureImporterFormat.ASTC_6x6;
-            android.compressionQuality = 50;
+            if (palette || overlay)
+            {
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                android.overridden = false;
+            }
+            else
+            {
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                android.overridden = true;
+                android.maxTextureSize = size;
+                android.format = TextureImporterFormat.ASTC_4x4;
+                android.compressionQuality = 100;
+            }
             importer.SetPlatformTextureSettings(android);
+            return true;
         }
     }
 }

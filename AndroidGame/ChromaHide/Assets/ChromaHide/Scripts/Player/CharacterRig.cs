@@ -114,6 +114,22 @@ namespace ChromaHide
             aim.Joints[11] = new Vector3(0.04f, 0f, 0f);
             d[PoseName.Aim] = aim;
 
+            PoseData climb = new PoseData(1.52f, 0f, 0.05f, 0f);
+            climb.Joints[0] = new Vector3(0.08f, 0f, 0f);
+            climb.Joints[1] = new Vector3(0.04f, 0f, 0f);
+            climb.Joints[2] = new Vector3(-0.25f, 0f, 0f);
+            climb.Joints[3] = new Vector3(-2.75f, 0f, 0.22f);
+            climb.Joints[5] = new Vector3(-2.75f, 0f, -0.22f);
+            climb.Joints[4] = new Vector3(-0.35f, 0f, 0f);
+            climb.Joints[6] = new Vector3(-0.35f, 0f, 0f);
+            climb.Joints[7] = new Vector3(-0.55f, 0f, 0.14f);
+            climb.Joints[10] = new Vector3(-0.55f, 0f, -0.14f);
+            climb.Joints[8] = new Vector3(0.9f, 0f, 0f);
+            climb.Joints[11] = new Vector3(0.9f, 0f, 0f);
+            climb.Joints[9] = new Vector3(0.2f, 0f, 0f);
+            climb.Joints[12] = new Vector3(0.2f, 0f, 0f);
+            d[PoseName.Climb] = climb;
+
             return d;
         }
 
@@ -138,6 +154,7 @@ namespace ChromaHide
                 case PoseName.Curl: return "CURL";
                 case PoseName.Lie: return "LIE FLAT";
                 case PoseName.Sit: return "SIT";
+                case PoseName.Climb: return "CLIMB";
                 default: return "AIM";
             }
         }
@@ -304,6 +321,19 @@ namespace ChromaHide
                     if (i == 7) target.x += sin * 0.1f * s;
                     if (i == 10) target.x += -sin * 0.1f * s;
                 }
+                if (Pose == PoseName.Climb)
+                {
+                    float reach = Mathf.Sin(phase * 0.85f) * (0.1f + 0.9f * s);
+                    if (i == 3) target.x += reach * 0.55f;
+                    if (i == 5) target.x -= reach * 0.55f;
+                    if (i == 4) target.x += Mathf.Max(0f, -reach) * 0.45f;
+                    if (i == 6) target.x += Mathf.Max(0f, reach) * 0.45f;
+                    if (i == 7) target.x -= reach * 0.4f;
+                    if (i == 10) target.x += reach * 0.4f;
+                    if (i == 8) target.x += Mathf.Max(0f, reach) * 0.7f;
+                    if (i == 11) target.x += Mathf.Max(0f, -reach) * 0.7f;
+                    if (i == 0) target.z += reach * 0.05f;
+                }
                 if (Pose == PoseName.Curl) target.z += Mathf.Sin(elapsed * 1.2f) * 0.012f;
                 if (i == 2 && s < 0.25f)
                 {
@@ -374,11 +404,6 @@ namespace ChromaHide
         public readonly GameObject Root;
         public readonly int AtlasSize;
         public GameObject Shadow;
-        private Material faceBackingMaterial;
-        private Material faceInkMaterial;
-        private Transform eyeL;
-        private Transform eyeR;
-        private float blinkOffset;
 
         public Character(int atlasSize, Texture2D weave, MaterialLibrary library, float scale = GameConfig.BaseCharacterScale)
         {
@@ -388,7 +413,6 @@ namespace ChromaHide
             Animator = new PoseAnimator(Rig);
             Root = Rig.Root;
             CreateShadow();
-            CreateFace();
         }
 
         private float HeightScale => Rig.Scale / GameConfig.BaseCharacterScale;
@@ -428,44 +452,6 @@ namespace ChromaHide
             renderer.receiveShadows = false;
         }
 
-        private void CreateFace()
-        {
-            faceBackingMaterial = new Material(Shaders.Unlit) { name = "face backing" };
-            faceInkMaterial = new Material(Shaders.Unlit) { name = "face ink" };
-            faceBackingMaterial.SetColor("_BaseColor", MathX.Hex("#F3E9DC"));
-            faceInkMaterial.SetColor("_BaseColor", MathX.Hex("#111018"));
-            blinkOffset = UnityEngine.Random.Range(0f, 5f);
-
-            eyeL = FacePart("eye backing L", PrimitiveType.Sphere, new Vector3(-0.056f, 0.13f, 0.154f), new Vector3(0.048f, 0.06f, 0.012f), faceBackingMaterial);
-            FacePart("pupil L", PrimitiveType.Sphere, Vector3.zero, new Vector3(0.019f, 0.027f, 0.007f), faceInkMaterial, eyeL);
-            eyeR = FacePart("eye backing R", PrimitiveType.Sphere, new Vector3(0.056f, 0.13f, 0.154f), new Vector3(0.048f, 0.06f, 0.012f), faceBackingMaterial);
-            FacePart("pupil R", PrimitiveType.Sphere, Vector3.zero, new Vector3(0.019f, 0.027f, 0.007f), faceInkMaterial, eyeR);
-            FacePart("mouth", PrimitiveType.Cube, new Vector3(0f, 0.066f, 0.151f), new Vector3(0.052f, 0.008f, 0.006f), faceInkMaterial);
-        }
-
-        private Transform FacePart(string name, PrimitiveType type, Vector3 localPosition, Vector3 localScale, Material material, Transform parentOverride = null)
-        {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            UnityEngine.Object.Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(parentOverride != null ? parentOverride : Rig.HeadPivot, false);
-            if (parentOverride != null)
-            {
-                go.transform.localPosition = new Vector3(0f, 0f, 0.65f);
-                go.transform.localScale = new Vector3(localScale.x / 0.048f, localScale.y / 0.06f, localScale.z / 0.012f);
-            }
-            else
-            {
-                go.transform.localPosition = localPosition;
-                go.transform.localScale = localScale;
-            }
-            MeshRenderer renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return go.transform;
-        }
-
         public void SetPose(PoseName pose)
         {
             Animator.SetPose(pose);
@@ -473,6 +459,7 @@ namespace ChromaHide
             {
                 float scale = pose == PoseName.Lie ? 1.35f : pose == PoseName.Curl ? 0.9f : pose == PoseName.Crouch || pose == PoseName.Sit ? 1.08f : 1f;
                 Shadow.transform.localScale = new Vector3(1.3f * scale * HeightScale, 1.3f * scale * HeightScale, 1f);
+                Shadow.SetActive(pose != PoseName.Climb);
             }
         }
 
@@ -490,24 +477,6 @@ namespace ChromaHide
         {
             Animator.Update(dt, speed, elapsed);
             Paint.Update();
-            if (faceBackingMaterial != null && faceInkMaterial != null)
-            {
-                Color head = Paint.SamplePart("head", 0.5f, 0.5f);
-                Color backing = Color.Lerp(head, new Color(1f, 0.94f, 0.84f), 0.42f);
-                faceBackingMaterial.SetColor("_BaseColor", backing);
-                Color ink = Color.Lerp(new Color(0.035f, 0.028f, 0.04f), head, 0.18f);
-                faceInkMaterial.SetColor("_BaseColor", ink);
-                float cycle = Mathf.Repeat(elapsed + blinkOffset, 4.6f);
-                float blink = cycle < 0.075f ? Mathf.Sin(cycle / 0.075f * Mathf.PI) : 0f;
-                float poseClose = Animator.Pose == PoseName.Curl || Animator.Pose == PoseName.Lie ? 0.48f : Animator.Pose == PoseName.Crouch ? 0.28f : 0f;
-                float close = Mathf.Max(blink, poseClose);
-                Vector3 scaleL = eyeL.localScale;
-                scaleL.y = 0.06f * (1f - close * 0.76f);
-                eyeL.localScale = scaleL;
-                Vector3 scaleR = eyeR.localScale;
-                scaleR.y = 0.06f * (1f - close * 0.76f);
-                eyeR.localScale = scaleR;
-            }
         }
 
         public List<CamoSample> GetSamplePoints()

@@ -132,18 +132,13 @@ namespace ChromaHide
             curatorMaterials = new[] { porcelain, coat, trousers, boots };
             playerMaterials = new[] { playerSkin, playerCoat, playerTrousers, playerBoots };
 
-            Rig = new CharacterRig(curatorMaterials, 0.88f, 1024, PartMaterial);
+            Rig = new CharacterRig(curatorMaterials, GameConfig.CuratorCharacterScale, 1024, PartMaterial);
             Animator = new PoseAnimator(Rig);
             Root = Rig.Root;
             Root.SetActive(false);
             Root.transform.SetParent(parent, false);
             armL = Rig.Bone(4);
             armR = Rig.Bone(5);
-
-            Material faceInk = Lit(lit, "curator face ink", MathX.Hex("#111018"), 0.32f, 0f, null);
-            Primitive(Rig.HeadPivot, PrimitiveType.Sphere, "eye L", new Vector3(-0.056f, 0.13f, 0.158f), new Vector3(0.022f, 0.032f, 0.008f), faceInk, Quaternion.identity);
-            Primitive(Rig.HeadPivot, PrimitiveType.Sphere, "eye R", new Vector3(0.056f, 0.13f, 0.158f), new Vector3(0.022f, 0.032f, 0.008f), faceInk, Quaternion.identity);
-            Primitive(Rig.HeadPivot, PrimitiveType.Cube, "mouth", new Vector3(0f, 0.066f, 0.151f), new Vector3(0.05f, 0.007f, 0.006f), faceInk, Quaternion.identity);
 
             // top hat
             GameObject hat = new GameObject("Top Hat");
@@ -258,7 +253,7 @@ namespace ChromaHide
             shadowGo.transform.SetParent(Root.transform, false);
             shadowGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             shadowGo.transform.localPosition = new Vector3(0f, 0.012f, 0f);
-            shadowGo.transform.localScale = new Vector3(1.32f, 1.32f, 1f);
+            shadowGo.transform.localScale = new Vector3(1.1f, 1.1f, 1f);
             shadowGo.GetComponent<MeshRenderer>().sharedMaterial = BlobShadowMaterial();
             shadowGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             shadow = shadowGo;
@@ -442,7 +437,7 @@ namespace ChromaHide
             bool player = form == SeekerForm.Player;
             foreach (GameObject part in dress) part.SetActive(!player);
             Rig.Renderer.sharedMaterials = player ? playerMaterials : curatorMaterials;
-            Rig.BodyRoot.localScale = Vector3.one * (player ? 0.82f : 0.88f);
+            Rig.BodyRoot.localScale = Vector3.one * (player ? GameConfig.HunterCharacterScale : GameConfig.CuratorCharacterScale);
             shadow.SetActive(player);
             spot.enabled = !player && Active;
 
@@ -465,11 +460,20 @@ namespace ChromaHide
             }
         }
 
+        public bool Climbing;
+        private float climbWeight;
+
+        public void SetClimbing(bool climbing)
+        {
+            Climbing = climbing;
+            if (Form == SeekerForm.Player) Animator.SetPose(climbing ? PoseName.Climb : Aiming ? PoseName.Aim : PoseName.Stand);
+        }
+
         public void SetAim(bool aiming, float pitch)
         {
             Aiming = aiming;
             AimPitch = pitch;
-            if (Form == SeekerForm.Player) Animator.SetPose(aiming ? PoseName.Aim : PoseName.Stand);
+            if (Form == SeekerForm.Player) Animator.SetPose(Climbing ? PoseName.Climb : aiming ? PoseName.Aim : PoseName.Stand);
         }
 
         public void SetReloading(bool reloading)
@@ -541,6 +545,8 @@ namespace ChromaHide
             Danger = 0f;
             speed = 0f;
             Aiming = false;
+            Climbing = false;
+            climbWeight = 0f;
             AimPitch = 0f;
             Reloading = false;
             aimWeight = 0f;
@@ -655,6 +661,15 @@ namespace ChromaHide
             }
             gunPivot.localRotation = Quaternion.Euler(visualPitch * Mathf.Rad2Deg, visualYaw * Mathf.Rad2Deg, reloadWeight * 49f);
 
+            climbWeight = MathX.Damp(climbWeight, Climbing ? 1f : 0f, 12f, dt);
+            if (climbWeight > 0.001f)
+            {
+                // Sling the rifle across the back and let the climb animation use both hands.
+                gunPivot.localPosition = Vector3.Lerp(gunPivot.localPosition, new Vector3(0.06f, 1.0f, -0.27f), climbWeight);
+                gunPivot.localRotation = Quaternion.Slerp(gunPivot.localRotation, Quaternion.Euler(-72f, 0f, 8f), climbWeight);
+                if (climbWeight > 0.55f) return;
+            }
+
             // Two-bone IK: trigger hand on the grip, support hand on the fore-end, so the
             // rifle is actually held instead of floating beside the body.
             Vector3 grip = gunPivot.TransformPoint(new Vector3(0f, -0.05f, -0.115f));
@@ -713,14 +728,14 @@ namespace ChromaHide
             aimTimer = Mathf.Max(0f, aimTimer);
 
             Vector3 forward = new Vector3(Mathf.Sin(Yaw), 0f, Mathf.Cos(Yaw));
-            Vector3 eye = Position + new Vector3(0f, 1.7f, 0f) + forward * 0.12f;
+            Vector3 eye = Position + new Vector3(0f, GameConfig.SeekerEyeHeight, 0f) + forward * 0.12f;
             Vector3 toPlayer = playerPos - Position;
             toPlayer.y = 0f;
             DistanceToPlayer = toPlayer.magnitude;
             Vector3 dirToPlayer = DistanceToPlayer > 0.001f ? toPlayer / DistanceToPlayer : forward;
             float dot = Vector3.Dot(forward, dirToPlayer);
             bool inFov = dot > 0.6f;
-            bool los = !query.Blocked(eye, playerPos + new Vector3(0f, 1f, 0f), 0.15f);
+            bool los = !query.Blocked(eye, playerPos + new Vector3(0f, GameConfig.PlayerChestHeight, 0f), 0.15f);
             visibleNow = inFov && los && grace <= 0f && DistanceToPlayer < GameConfig.VisionRange;
 
             if (visibleNow)
@@ -958,11 +973,12 @@ namespace ChromaHide
             shotCooldown = GameConfig.ShotCooldown;
             flashTimer = 0.09f;
             tracerTimer = 0.12f;
-            Vector3 eye = Position + new Vector3(0f, 1.7f, 0f) + new Vector3(Mathf.Sin(Yaw), 0f, Mathf.Cos(Yaw)) * 0.12f;
-            bool los = !query.Blocked(eye, playerPos + new Vector3(0f, 1f, 0f), 0.15f);
+            Vector3 eye = Position + new Vector3(0f, GameConfig.SeekerEyeHeight, 0f) + new Vector3(Mathf.Sin(Yaw), 0f, Mathf.Cos(Yaw)) * 0.12f;
+            Vector3 chest = playerPos + new Vector3(0f, GameConfig.PlayerChestHeight, 0f);
+            bool los = !query.Blocked(eye, chest, 0.15f);
             bool hit = los && DistanceToPlayer < GameConfig.ShotRange;
             Vector3 target = hit
-                ? playerPos + new Vector3(0f, 1f, 0f)
+                ? chest
                 : new Vector3(Position.x + Mathf.Sin(Yaw) * 12f, 1.1f, Position.z + Mathf.Cos(Yaw) * 12f);
             Vector3 start = MuzzleWorld();
             tracer.SetPosition(0, start);
@@ -996,7 +1012,7 @@ namespace ChromaHide
             delta /= dist;
             Yaw = MathX.DampAngle(Yaw, Mathf.Atan2(delta.x, delta.z), 10f, dt);
             MoveResult moved = Collision.MoveCapsule(Position.x, Position.z, delta.x * speedValue * dt, delta.z * speedValue * dt,
-                0f, GameConfig.SeekerRadius, 1.62f, colliders);
+                0f, GameConfig.SeekerRadius, 1.5f, colliders);
             Position.x = moved.X;
             Position.z = moved.Z;
             speed = speedValue;

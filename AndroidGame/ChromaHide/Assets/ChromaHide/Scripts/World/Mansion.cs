@@ -18,6 +18,8 @@ namespace ChromaHide
             if (x > 9.1f && x < 14.3f && z > -3.6f && z < 2.0f) return "rug";
             if (x > -3.1f && x < 3.1f && z > 3.5f && z < 7.7f) return "rug";
 
+            if (x > 15f || (x > 8f && z < -24f)) return "marble";
+            if (x >= -8f && x <= 8f && z < -12f && z > -24f) return "marble";
             if (x >= -8f && x <= 8f)
             {
                 if (z >= -12f && z <= 2f) return "marble";
@@ -127,11 +129,17 @@ namespace ChromaHide
             Colliders = Builder.Colliders;
 
             Rooms.Add(new RoomDef("ballroom", "The Grand Ballroom", -8f, 8f, -12f, 2f, 7.5f, "wood", "marble"));
-            Rooms.Add(new RoomDef("hallway", "The Green Hall", -15f, -8f, -12f, 8f, 3.9f, "wallpaper", "checker"));
+            Rooms.Add(new RoomDef("hallway", "The West Hall", -15f, -8f, -12f, 8f, 3.9f, "wallpaper", "checker"));
             Rooms.Add(new RoomDef("library", "The Library", -15f, -8f, -21f, -12f, 4.5f, "wood", "parquet"));
             Rooms.Add(new RoomDef("dining", "The Dining Room", 8f, 15f, -14f, -5f, 4.6f, "wallpaper", "parquet"));
-            Rooms.Add(new RoomDef("parlor", "The Blue Parlor", 8f, 15f, -5f, 4f, 4.3f, "wallpaper", "oak"));
+            Rooms.Add(new RoomDef("parlor", "The Parlor", 8f, 15f, -5f, 4f, 4.3f, "wallpaper", "oak"));
             Rooms.Add(new RoomDef("foyer", "The Entrance Hall", -8f, 8f, 2f, 9f, 5.0f, "plaster", "checker"));
+            Rooms.Add(new RoomDef("gallery", "The Long Gallery", -8f, 8f, -24f, -12f, 5.4f, "plaster", "checker"));
+            Rooms.Add(new RoomDef("study", "The Study", -15f, -8f, -30f, -21f, 4.2f, "wood", "parquet"));
+            Rooms.Add(new RoomDef("billiard", "The Billiard Room", -8f, 8f, -34f, -24f, 4.6f, "wood", "oak"));
+            Rooms.Add(new RoomDef("cellar", "The Wine Cellar", 8f, 18f, -34f, -24f, 3.4f, "stone", "tile"));
+            Rooms.Add(new RoomDef("pantry", "The Servants' Hall", 8f, 15f, -24f, -14f, 3.8f, "plaster", "oak"));
+            Rooms.Add(new RoomDef("kitchen", "The Kitchen", 15f, 27f, -24f, -5f, 4.2f, "plaster", "tile"));
 
             openings = new Dictionary<string, Dictionary<string, List<Opening>>>
             {
@@ -156,30 +164,68 @@ namespace ChromaHide
                     ["n"] = new List<Opening> { new Opening(-13f, -10f, 0f, 3f, "arch") },
                     ["w"] = new List<Opening>
                     {
-                        new Opening(-8f, -6f, 0.9f, 3.2f, "window"), new Opening(-2f, 0f, 0.9f, 3.2f, "window"),
-                        new Opening(3f, 5f, 0.9f, 3.2f, "window")
+                        new Opening(-8f, -6f, 1.05f, 3.2f, "window"), new Opening(-2f, 0f, 1.05f, 3.2f, "window"),
+                        new Opening(3f, 5f, 1.05f, 3.2f, "window")
                     },
-                    ["s"] = new List<Opening> { new Opening(-13f, -10f, 0.9f, 3.2f, "window") }
+                    ["s"] = new List<Opening> { new Opening(-13f, -10f, 1.05f, 3.2f, "window") }
                 },
                 ["library"] = new Dictionary<string, List<Opening>>
                 {
                     ["s"] = new List<Opening> { new Opening(-13f, -10f, 0f, 3f, "arch") },
-                    ["w"] = new List<Opening> { new Opening(-19f, -17f, 1f, 3.6f, "window"), new Opening(-15f, -13.5f, 1f, 3.6f, "window") },
-                    ["n"] = new List<Opening> { new Opening(-13f, -10f, 1f, 3.6f, "window") }
+                    ["w"] = new List<Opening> { new Opening(-19f, -17f, 2.95f, 4.15f, "window"), new Opening(-15f, -13.5f, 2.95f, 4.15f, "window") },
+                    ["n"] = new List<Opening> { new Opening(-13f, -10f, 0f, 3f, "arch") },
+                    ["e"] = new List<Opening> { new Opening(-15.2f, -13.2f, 0f, 3f, "arch") }
                 },
                 ["dining"] = new Dictionary<string, List<Opening>>
                 {
                     ["w"] = new List<Opening> { new Opening(-10f, -8f, 0f, 2.95f, "arch") },
                     ["s"] = new List<Opening> { new Opening(10.5f, 12.5f, 0f, 2.95f, "arch") },
-                    ["n"] = new List<Opening> { new Opening(10f, 13f, 1f, 3.4f, "window") },
-                    ["e"] = new List<Opening> { new Opening(-12f, -10f, 1f, 3.4f, "window") }
+                    ["n"] = new List<Opening> { new Opening(10.2f, 12.2f, 0f, 2.95f, "arch") },
+                    ["e"] = new List<Opening> { new Opening(-10.8f, -9f, 0f, 2.95f, "arch") }
                 },
                 ["parlor"] = new Dictionary<string, List<Opening>>
                 {
                     ["w"] = new List<Opening> { new Opening(-2f, 0f, 0f, 2.95f, "arch"), new Opening(2.4f, 3.6f, 0f, 2.95f, "arch") },
                     ["n"] = new List<Opening> { new Opening(10.5f, 12.5f, 0f, 2.95f, "arch") },
-                    ["e"] = new List<Opening> { new Opening(0f, 2f, 1f, 3.4f, "window") },
                     ["s"] = new List<Opening> { new Opening(10f, 13f, 1f, 3.4f, "window") }
+                },
+                ["gallery"] = new Dictionary<string, List<Opening>>
+                {
+                    ["w"] = new List<Opening> { new Opening(-23.5f, -21.5f, 0f, 3f, "arch"), new Opening(-15.2f, -13.2f, 0f, 3f, "arch") },
+                    ["e"] = new List<Opening> { new Opening(-20f, -18f, 0f, 3f, "arch") },
+                    ["n"] = new List<Opening> { new Opening(-2.5f, 2.5f, 0f, 3.2f, "arch") }
+                },
+                ["study"] = new Dictionary<string, List<Opening>>
+                {
+                    ["s"] = new List<Opening> { new Opening(-13f, -10f, 0f, 3f, "arch") },
+                    ["e"] = new List<Opening> { new Opening(-29f, -27f, 0f, 3f, "arch"), new Opening(-23.5f, -21.5f, 0f, 3f, "arch") },
+                    ["n"] = new List<Opening> { new Opening(-13f, -10f, 1f, 3.4f, "window") }
+                },
+                ["billiard"] = new Dictionary<string, List<Opening>>
+                {
+                    ["s"] = new List<Opening> { new Opening(-2.5f, 2.5f, 0f, 3.2f, "arch") },
+                    ["w"] = new List<Opening> { new Opening(-29f, -27f, 0f, 3f, "arch") },
+                    ["e"] = new List<Opening> { new Opening(-31f, -29f, 0f, 3f, "arch") },
+                    ["n"] = new List<Opening> { new Opening(-5.5f, -3.5f, 1f, 3.6f, "window"), new Opening(3.5f, 5.5f, 1f, 3.6f, "window") }
+                },
+                ["cellar"] = new Dictionary<string, List<Opening>>
+                {
+                    ["w"] = new List<Opening> { new Opening(-31f, -29f, 0f, 2.8f, "arch") },
+                    ["s"] = new List<Opening> { new Opening(11f, 13f, 0f, 2.8f, "arch") }
+                },
+                ["pantry"] = new Dictionary<string, List<Opening>>
+                {
+                    ["s"] = new List<Opening> { new Opening(10.2f, 12.2f, 0f, 2.95f, "arch") },
+                    ["w"] = new List<Opening> { new Opening(-20f, -18f, 0f, 3f, "arch") },
+                    ["n"] = new List<Opening> { new Opening(11f, 13f, 0f, 2.8f, "arch") },
+                    ["e"] = new List<Opening> { new Opening(-20f, -18f, 0f, 3f, "arch") }
+                },
+                ["kitchen"] = new Dictionary<string, List<Opening>>
+                {
+                    ["w"] = new List<Opening> { new Opening(-20f, -18f, 0f, 3f, "arch"), new Opening(-10.8f, -9f, 0f, 2.95f, "arch") },
+                    ["e"] = new List<Opening> { new Opening(-20f, -17f, 1.1f, 3.4f, "window"), new Opening(-12f, -9f, 1.1f, 3.4f, "window") },
+                    ["n"] = new List<Opening> { new Opening(18f, 21f, 1.1f, 3.4f, "window"), new Opening(23f, 26f, 1.1f, 3.4f, "window") },
+                    ["s"] = new List<Opening> { new Opening(18f, 21f, 1.1f, 3.4f, "window"), new Opening(22f, 25f, 1.1f, 3.4f, "window") }
                 },
                 ["foyer"] = new Dictionary<string, List<Opening>>
                 {
@@ -188,8 +234,8 @@ namespace ChromaHide
                     ["n"] = new List<Opening> { new Opening(-3.2f, 3.2f, 0f, 4f, "arch") },
                     ["s"] = new List<Opening>
                     {
-                        new Opening(-1.8f, 1.8f, 0f, 3.2f, "door"), new Opening(-6f, -3f, 1f, 3.6f, "window"),
-                        new Opening(3f, 6f, 1f, 3.6f, "window")
+                        new Opening(-1.8f, 1.8f, 0f, 3.2f, "door"), new Opening(-6f, -3f, 1.1f, 3.6f, "window"),
+                        new Opening(3f, 6f, 1.1f, 3.6f, "window")
                     }
                 }
             };
@@ -197,11 +243,14 @@ namespace ChromaHide
 
         public void Build()
         {
-            foreach (RoomDef room in Rooms) BuildFloor(room);
-            foreach (RoomDef room in Rooms) BuildWalls(room);
-            foreach (RoomDef room in Rooms) BuildCeiling(room);
+            Collision.Zones.Clear();
+            Collision.Zones.Add(new Rect(-15.6f, -34.6f, 43.2f, 44.2f));
+
+            foreach (RoomDef room in Rooms) { Builder.Chunk = room.Name; BuildFloor(room); }
+            foreach (RoomDef room in Rooms) { Builder.Chunk = room.Name; BuildCeiling(room); }
 
             // Ballroom inlay and border
+            Builder.Chunk = "ballroom";
             MeshBuilder inlay = Builder.Batch(m.MarbleInlay);
             inlay.Cylinder(new Vector3(0f, 0.014f, -4.5f), 2.15f, 2.15f, 0.02f, 48, 0.25f, Color.white);
             MeshBuilder dark = Builder.Batch(m.MarbleDark);
@@ -214,24 +263,52 @@ namespace ChromaHide
             Box(m.MarbleDark, new Vector3(-7.72f, 0.012f, -5f), new Vector3(0.36f, 0.02f, 13.8f));
             Box(m.MarbleDark, new Vector3(7.72f, 0.012f, -5f), new Vector3(0.36f, 0.02f, 13.8f));
 
-            BuildBallroomDetails();
-            BuildHallwayDetails();
-            BuildLibraryDetails();
-            BuildDiningDetails();
-            BuildParlorDetails();
-            BuildFoyerDetails();
+            Builder.Chunk = "ballroom"; BuildBallroomDetails();
+            Builder.Chunk = "hallway"; BuildHallwayDetails();
+            Builder.Chunk = "library"; BuildLibraryDetails();
+            Builder.Chunk = "dining"; BuildDiningDetails();
+            Builder.Chunk = "parlor"; BuildParlorDetails();
+            Builder.Chunk = "foyer"; BuildFoyerDetails();
+            Builder.Chunk = "gallery"; BuildGalleryDetails();
+            Builder.Chunk = "study"; BuildStudyDetails();
+            Builder.Chunk = "billiard"; BuildBilliardDetails();
+            Builder.Chunk = "cellar"; BuildCellarDetails();
+            Builder.Chunk = "pantry"; BuildPantryDetails();
+            Builder.Chunk = "kitchen"; BuildKitchenDetails();
+
+            // Furniture is placed; now cut the wall mouldings, panels and pilasters around it.
+            ReserveFromColliders();
+            foreach (RoomDef room in Rooms) { Builder.Chunk = room.Name; BuildWalls(room); }
+            foreach (RoomDef room in Rooms)
+                Builder.AddCollider(room.X1, room.X2, room.Height, room.Height + 0.3f, room.Z1, room.Z2, "ceiling");
+
+            Builder.Chunk = "foyer";
             BuildBarrier();
             BuildLights();
             BuildDust();
             BuildShafts();
             BuildWaypoints();
             BuildWindows();
+            HoldingRoom.Build(Builder, m, m.WallPaint, m.WoodFloor, m.CeilingCream, new Color(1f, 0.8f, 0.55f));
+            Builder.ReportOverlaps("mansion");
 
             List<GameObject> staticObjects = Builder.BuildStatic();
 
+            // Only the camera's room and the rooms visible through open archways are drawn.
+            culling = new RoomCulling(Builder.ChunkObjects, (x, z) => RoomAt(x, z)?.Name);
+            foreach (string[] link in new[]
+            {
+                new[] { "ballroom", "hallway" }, new[] { "ballroom", "dining" }, new[] { "ballroom", "parlor" }, new[] { "ballroom", "foyer" },
+                new[] { "hallway", "library" }, new[] { "hallway", "foyer" }, new[] { "library", "gallery" }, new[] { "library", "study" },
+                new[] { "dining", "parlor" }, new[] { "dining", "pantry" }, new[] { "dining", "kitchen" }, new[] { "parlor", "foyer" },
+                new[] { "gallery", "study" }, new[] { "gallery", "pantry" }, new[] { "gallery", "billiard" }, new[] { "study", "billiard" },
+                new[] { "billiard", "cellar" }, new[] { "cellar", "pantry" }, new[] { "pantry", "kitchen" }
+            })
+                culling.Link(link[0], link[1]);
+
             List<NavGrid.Rect2> rects = new List<NavGrid.Rect2>();
             foreach (RoomDef room in Rooms) rects.Add(new NavGrid.Rect2(room.X1, room.X2, room.Z1, room.Z2));
-            Nav = new NavGrid(-15.3f, 15.3f, -21.3f, 9.3f, rects, Colliders, 0.31f, 1.7f);
+            Nav = new NavGrid(-15.3f, 27.3f, -34.3f, 9.3f, rects, Colliders, 0.31f, 1.7f);
 
             foreach (GameObject go in Builder.Dynamic)
             {
@@ -253,11 +330,13 @@ namespace ChromaHide
                 case "checker": mat = room.Name == "hallway" ? m.CheckerMint : m.MarbleChecker; uv = 6.4f; break;
                 case "parquet": mat = m.WoodFloor; uv = 2.4f; break;
                 case "oak": mat = m.WoodOak; uv = 2.2f; break;
+                case "tile": mat = m.MarbleDark; uv = 3f; break;
                 default: mat = m.MarbleCream; uv = 4f; break;
             }
             float w = room.X2 - room.X1;
             float d = room.Z2 - room.Z1;
             Box(mat, new Vector3(room.CenterX, -0.06f, room.CenterZ), new Vector3(w, 0.12f, d), uv);
+            if (room.Floor == "tile") return;
             float border = 0.22f;
             Box(m.MarbleDark, new Vector3(room.CenterX, 0.005f, room.Z1 + border * 0.5f), new Vector3(w, 0.02f, border), 1f);
             Box(m.MarbleDark, new Vector3(room.CenterX, 0.005f, room.Z2 - border * 0.5f), new Vector3(w, 0.02f, border), 1f);
@@ -396,17 +475,17 @@ namespace ChromaHide
 
         private void WallMaterials(RoomDef room, out Material wall, out Material wainscot, out Material trim, out float uv)
         {
-            wainscot = m.PaintCream;
+            // One wall colour for the whole house; rooms differ by floor, panelling and furniture.
+            wall = m.WallPaint;
+            wainscot = m.WoodPanel;
             trim = m.TrimWhite;
             uv = 3f;
-            switch (room.Name)
+            if (room.Name == "cellar")
             {
-                case "ballroom": wall = m.PaintAqua; break;
-                case "hallway": wall = m.PaintEmerald; break;
-                case "library": wall = m.PaintViolet; break;
-                case "dining": wall = m.PaintCoral; break;
-                case "parlor": wall = m.PaintCobalt; break;
-                default: wall = m.PaintSun; break;
+                wall = m.MarbleDark;
+                wainscot = m.WoodDark;
+                trim = m.WoodDark;
+                uv = 2f;
             }
         }
 
@@ -421,16 +500,162 @@ namespace ChromaHide
             }
         }
 
+        // ------------------------------------------------------------ wall decor reservations
+
+        private struct DecorReserve
+        {
+            public RoomDef Room;
+            public string Side;
+            public float A0, A1, Y0, Y1;
+            public string Label;
+        }
+
+        private readonly List<DecorReserve> reserves = new List<DecorReserve>();
+        private RoomCulling culling;
+        private const float WallFaceOffset = 0.14f;
+
+        private static float WallFace(RoomDef r, string side)
+        {
+            return side == "w" ? r.X1 + WallFaceOffset : side == "e" ? r.X2 - WallFaceOffset : side == "n" ? r.Z1 + WallFaceOffset : r.Z2 - WallFaceOffset;
+        }
+
+        /// <summary>
+        /// Marks a patch of wall (along the wall and up it) as occupied. Mouldings, panel frames and
+        /// pilasters are cut around it, and overlaps with openings or other decor are reported.
+        /// </summary>
+        private void Reserve(RoomDef room, string side, float a0, float a1, float y0, float y1, string label)
+        {
+            if (openings.TryGetValue(room.Name, out Dictionary<string, List<Opening>> bySide) && bySide.TryGetValue(side, out List<Opening> list))
+            {
+                foreach (Opening o in list)
+                {
+                    if (a1 > o.Start - 0.1f && a0 < o.End + 0.1f && y1 > o.Bottom - 0.02f && y0 < o.Top + 0.15f)
+                        Debug.LogWarning("[ChromaHide] overlap: " + label + " blocks an opening in " + room.Name + " " + side + " (" + a0.ToString("0.00") + " to " + a1.ToString("0.00") + ")");
+                }
+            }
+            foreach (DecorReserve r in reserves)
+            {
+                if (r.Room == room && r.Side == side && a1 > r.A0 + 0.03f && a0 < r.A1 - 0.03f && y1 > r.Y0 + 0.03f && y0 < r.Y1 - 0.03f)
+                    Debug.LogWarning("[ChromaHide] overlap: " + label + " and " + r.Label + " in " + room.Name + " " + side + " (" + a0.ToString("0.00") + " to " + a1.ToString("0.00") + ")");
+            }
+            reserves.Add(new DecorReserve { Room = room, Side = side, A0 = a0, A1 = a1, Y0 = y0, Y1 = y1, Label = label });
+        }
+
+        private bool IsReserved(RoomDef room, string side, float a0, float a1, float y0, float y1)
+        {
+            foreach (DecorReserve r in reserves)
+                if (r.Room == room && r.Side == side && a1 > r.A0 && a0 < r.A1 && y1 > r.Y0 && y0 < r.Y1) return true;
+            return false;
+        }
+
+        private List<Vector2> ReservedSpans(RoomDef room, string side, float a0, float a1, float y0, float y1)
+        {
+            List<Vector2> spans = new List<Vector2>();
+            foreach (DecorReserve r in reserves)
+            {
+                if (r.Room != room || r.Side != side || r.A1 <= a0 || r.A0 >= a1 || r.Y1 <= y0 || r.Y0 >= y1) continue;
+                spans.Add(new Vector2(Mathf.Max(a0, r.A0), Mathf.Min(a1, r.A1)));
+            }
+            spans.Sort((p, q) => p.x.CompareTo(q.x));
+            return spans;
+        }
+
+        /// <summary>Furniture that stands against a wall reserves that stretch of wall automatically.</summary>
+        private void ReserveFromColliders()
+        {
+            for (int i = 0; i < Colliders.Count; i++)
+            {
+                BoxCollider3D c = Colliders[i];
+                if (c.Tag == "door" || c.Tag == "ceiling" || c.Tag == "wall" || c.Tag == "glass" || c.Tag == "window sill") continue;
+                RoomDef room = RoomAt((c.MinX + c.MaxX) * 0.5f, (c.MinZ + c.MaxZ) * 0.5f);
+                if (room == null) continue;
+                const float reach = 0.26f;
+                string label = "furniture '" + c.Tag + "'";
+                if (c.MinX - (room.X1 + WallFaceOffset) < reach) Reserve(room, "w", c.MinZ, c.MaxZ, c.MinY, c.MaxY, label);
+                if ((room.X2 - WallFaceOffset) - c.MaxX < reach) Reserve(room, "e", c.MinZ, c.MaxZ, c.MinY, c.MaxY, label);
+                if (c.MinZ - (room.Z1 + WallFaceOffset) < reach) Reserve(room, "n", c.MinX, c.MaxX, c.MinY, c.MaxY, label);
+                if ((room.Z2 - WallFaceOffset) - c.MaxZ < reach) Reserve(room, "s", c.MinX, c.MaxX, c.MinY, c.MaxY, label);
+            }
+        }
+
+        private bool WallFrame(float x, float z, float yaw, out RoomDef room, out string side, out float along)
+        {
+            room = RoomAt(x, z);
+            side = null;
+            along = 0f;
+            float a = Mathf.Repeat(yaw + Mathf.PI, MathX.Tau) - Mathf.PI;
+            if (Mathf.Abs(a) < 0.3f) side = "n";
+            else if (Mathf.Abs(Mathf.Abs(a) - Mathf.PI) < 0.3f) side = "s";
+            else if (Mathf.Abs(a - Mathf.PI * 0.5f) < 0.3f) side = "w";
+            else if (Mathf.Abs(a + Mathf.PI * 0.5f) < 0.3f) side = "e";
+            if (room == null || side == null) return false;
+            along = side == "w" || side == "e" ? z : x;
+            return true;
+        }
+
+        private static void SeatOnWall(RoomDef room, string side, float standoff, ref float x, ref float z)
+        {
+            float face = WallFace(room, side);
+            float dir = side == "w" || side == "n" ? 1f : -1f;
+            if (side == "w" || side == "e") x = face + dir * standoff;
+            else z = face + dir * standoff;
+        }
+
+        private void Painting(float x, float y, float z, float yaw, float w, float h, int variant)
+        {
+            if (WallFrame(x, z, yaw, out RoomDef room, out string side, out float along))
+            {
+                Reserve(room, side, along - (w + 0.14f) * 0.5f, along + (w + 0.14f) * 0.5f, y - (h + 0.14f) * 0.5f, y + (h + 0.14f) * 0.5f, "painting");
+                SeatOnWall(room, side, 0.034f, ref x, ref z);
+            }
+            Props.Painting(Builder, m, x, y, z, yaw, w, h, variant);
+        }
+
+        private void WallMirror(float x, float y, float z, float yaw, float w, float h)
+        {
+            if (WallFrame(x, z, yaw, out RoomDef room, out string side, out float along))
+            {
+                Reserve(room, side, along - (w + 0.12f) * 0.5f, along + (w + 0.12f) * 0.5f, y - (h + 0.12f) * 0.5f, y + (h + 0.12f) * 0.5f, "mirror");
+                SeatOnWall(room, side, 0.03f, ref x, ref z);
+            }
+            Props.Mirror(Builder, m, x, y, z, yaw, w, h);
+        }
+
+        private void Niche(float x, float y, float z, float yaw, float width, float height)
+        {
+            if (WallFrame(x, z, yaw, out RoomDef room, out string side, out float along))
+            {
+                Reserve(room, side, along - (width + 0.3f) * 0.5f, along + (width + 0.3f) * 0.5f, y - 0.1f, y + height + 0.3f, "niche");
+                SeatOnWall(room, side, 0.032f, ref x, ref z);
+            }
+            Props.WallNiche(Builder, m, x, y, z, yaw, width, height);
+        }
+
+        private void Sconce(float x, float y, float z, float yaw)
+        {
+            if (WallFrame(x, z, yaw, out RoomDef room, out string side, out float along))
+            {
+                Reserve(room, side, along - 0.16f, along + 0.16f, y - 0.42f, y + 0.3f, "sconce");
+                SeatOnWall(room, side, -0.04f, ref x, ref z);
+            }
+            Props.WallSconce(Builder, m, x, y, z, yaw);
+        }
+
+        // ------------------------------------------------------------ walls
+
         private void BuildWall(RoomDef room, string side, List<Opening> openingList, Material wall, Material wainscot, Material trim, float wallUv)
         {
             float inset = 0.08f;
             float thickness = 0.12f;
+            float face = thickness * 0.5f;
             bool horizontal = side == "n" || side == "s";
             float start = horizontal ? room.X1 : room.Z1;
             float end = horizontal ? room.X2 : room.Z2;
             float fixedPos = side == "w" ? room.X1 + inset : side == "e" ? room.X2 - inset : side == "n" ? room.Z1 + inset : room.Z2 - inset;
             float dir = side == "w" ? 1f : side == "e" ? -1f : side == "n" ? 1f : -1f;
             float h = room.Height;
+            bool service = room.Name == "cellar" || room.Name == "pantry" || room.Name == "kitchen";
+            bool formal = room.Name == "ballroom" || room.Name == "foyer" || room.Name == "dining" || room.Name == "gallery";
 
             List<Opening> sorted = new List<Opening>(openingList);
             sorted.Sort((a, b) => a.Start.CompareTo(b.Start));
@@ -443,7 +668,7 @@ namespace ChromaHide
             }
             if (cursor < end) segments.Add(new Vector2(cursor, end));
 
-            void AddBox(float len, float height, float thick, float along, float y, float offset, Material mat, float uv, bool cast = true)
+            void AddBox(float len, float height, float thick, float along, float y, float offset, Material mat, float uv)
             {
                 Vector3 size = horizontal ? new Vector3(len, height, thick) : new Vector3(thick, height, len);
                 Vector3 pos = horizontal
@@ -452,19 +677,38 @@ namespace ChromaHide
                 Builder.Box(mat, pos, size, uv);
             }
 
-            void Panel(float alongCenter, float width, float y0, float y1, Material frame, Material inner)
+            // A moulding that runs along the wall, cut wherever decor or furniture occupies that height.
+            void Run(float a0, float a1, float y, float height, float thick, float offset, Material mat, float uv)
             {
-                float yc = (y0 + y1) * 0.5f;
+                if (a1 - a0 < 0.05f) return;
+                float at = a0;
+                foreach (Vector2 span in ReservedSpans(room, side, a0, a1, y - height * 0.5f - 0.02f, y + height * 0.5f + 0.02f))
+                {
+                    float cut = span.x - 0.03f;
+                    if (cut > at + 0.04f) AddBox(cut - at, height, thick, (at + cut) * 0.5f, y, offset, mat, uv);
+                    at = Mathf.Max(at, span.y + 0.03f);
+                }
+                if (a1 > at + 0.04f) AddBox(a1 - at, height, thick, (at + a1) * 0.5f, y, offset, mat, uv);
+            }
+
+            // A discrete trim piece, dropped when it would land on decor.
+            void Piece(float along, float width, float y0, float y1, float thick, float offset, Material mat)
+            {
+                if (IsReserved(room, side, along - width * 0.5f - 0.04f, along + width * 0.5f + 0.04f, y0 - 0.04f, y1 + 0.04f)) return;
+                AddBox(width, y1 - y0, thick, along, (y0 + y1) * 0.5f, offset, mat, 0.8f);
+            }
+
+            void Panel(float alongCenter, float width, float y0, float y1, Material frame)
+            {
                 float ph = y1 - y0;
                 if (width < 0.3f || ph < 0.25f) return;
-                float proud = thickness * 0.5f + 0.045f;
+                if (IsReserved(room, side, alongCenter - width * 0.5f - 0.04f, alongCenter + width * 0.5f + 0.04f, y0 - 0.04f, y1 + 0.04f)) return;
+                float yc = (y0 + y1) * 0.5f;
+                float proud = face + 0.045f;
                 AddBox(width, 0.05f, 0.05f, alongCenter, y0 + 0.025f, proud, frame, 0.8f);
                 AddBox(width, 0.05f, 0.05f, alongCenter, y1 - 0.025f, proud, frame, 0.8f);
                 AddBox(0.05f, ph, 0.05f, alongCenter - width * 0.5f + 0.025f, yc, proud, frame, 0.8f);
                 AddBox(0.05f, ph, 0.05f, alongCenter + width * 0.5f - 0.025f, yc, proud, frame, 0.8f);
-                if (inner != null)
-                    AddBox(width - 0.14f, ph - 0.14f, 0.025f, alongCenter, yc, thickness * 0.5f + 0.03f, inner,
-                        inner == m.WoodPanel ? 2.4f : 1.2f);
             }
 
             foreach (Vector2 seg in segments)
@@ -476,85 +720,87 @@ namespace ChromaHide
                 else Builder.AddCollider(fixedPos - thickness * 0.5f, fixedPos + thickness * 0.5f, 0f, h, seg.x, seg.y, "wall");
 
                 // baseboard, wainscot board, chair rail, crown
-                AddBox(len, 0.14f, 0.06f, center, 0.07f, thickness * 0.5f + 0.03f, trim, 0.8f);
-                AddBox(len, 0.8f, 0.035f, center, 0.51f, thickness * 0.5f + 0.02f, wainscot, 1.2f);
-                AddBox(len, 0.06f, 0.07f, center, 0.95f, thickness * 0.5f + 0.035f, trim, 0.8f);
-                AddBox(len, 0.16f, 0.12f, center, h - 0.1f, thickness * 0.5f + 0.05f, trim, 0.8f);
-                AddBox(len, 0.055f, 0.09f, center, h - 0.2f, thickness * 0.5f + 0.045f, trim, 0.8f);
-                if (h > 3.4f) AddBox(len, 0.035f, 0.05f, center, 2.65f, thickness * 0.5f + 0.04f, trim, 0.8f);
+                Run(seg.x, seg.y, 0.07f, 0.14f, 0.06f, face + 0.03f, trim, 0.8f);
+                Run(seg.x, seg.y, 0.51f, 0.8f, 0.035f, face + 0.02f, wainscot, 1.2f);
+                Run(seg.x, seg.y, 0.95f, 0.06f, 0.07f, face + 0.035f, trim, 0.8f);
+                Run(seg.x, seg.y, h - 0.1f, 0.16f, 0.12f, face + 0.05f, trim, 0.8f);
+                if (!service)
+                {
+                    Run(seg.x, seg.y, h - 0.2f, 0.055f, 0.09f, face + 0.045f, trim, 0.8f);
+                    if (h > 3.4f) Run(seg.x, seg.y, 2.65f, 0.035f, 0.05f, face + 0.04f, trim, 0.8f);
 
-                // wainscot bays: stiles and slim frames so the lower wall is not one flat board
-                int bays = Mathf.Clamp(Mathf.RoundToInt(len / 0.95f), 1, 12);
-                for (int i = 0; i < bays; i++)
-                {
-                    float bw = len / bays;
-                    float cx = seg.x + (i + 0.5f) * bw;
-                    if (bw > 0.55f) Panel(cx, bw - 0.12f, 0.2f, 0.9f, trim, null);
-                    if (i > 0) AddBox(0.05f, 0.78f, 0.045f, seg.x + i * bw, 0.51f, thickness * 0.5f + 0.04f, trim, 0.8f);
+                    // wainscot bays: stiles and slim frames so the lower wall is not one flat board
+                    int bays = Mathf.Clamp(Mathf.RoundToInt(len / 0.95f), 1, 12);
+                    for (int i = 0; i < bays; i++)
+                    {
+                        float bw = len / bays;
+                        float cx = seg.x + (i + 0.5f) * bw;
+                        if (bw > 0.55f) Panel(cx, bw - 0.12f, 0.2f, 0.9f, trim);
+                        if (i > 0) Piece(seg.x + i * bw, 0.05f, 0.12f, 0.9f, 0.045f, face + 0.04f, trim);
+                    }
+
+                    // upper wall: framed panels in tiers
+                    List<Vector2> tiers = new List<Vector2>();
+                    if (h > 6f)
+                    {
+                        tiers.Add(new Vector2(1.12f, 2.55f));
+                        tiers.Add(new Vector2(2.75f, 4.55f));
+                        tiers.Add(new Vector2(4.75f, h - 0.55f));
+                    }
+                    else
+                    {
+                        tiers.Add(new Vector2(1.12f, Mathf.Min(h - 0.55f, 3.32f)));
+                        if (h > 4.55f) tiers.Add(new Vector2(Mathf.Min(h - 0.55f, 3.5f), h - 0.55f));
+                    }
+                    int cols = room.Name == "ballroom"
+                        ? Mathf.Clamp(Mathf.RoundToInt(len / 2.7f), 1, 5)
+                        : Mathf.Clamp(Mathf.RoundToInt(len / 1.32f), 1, 9);
+                    for (int c = 0; c < cols; c++)
+                    {
+                        float pw = len / cols;
+                        float cx = seg.x + (c + 0.5f) * pw;
+                        if (pw <= 0.7f) continue;
+                        foreach (Vector2 tier in tiers) Panel(cx, pw - 0.2f, tier.x, tier.y, trim);
+                    }
+
+                    // frieze band under the crown in tall rooms
+                    if (h > 4.0f)
+                    {
+                        Run(seg.x, seg.y, h - 0.46f, 0.24f, 0.04f, face + 0.03f, wainscot, 1.1f);
+                        Run(seg.x, seg.y, h - 0.6f, 0.022f, 0.065f, face + 0.05f, m.Gold, 0.8f);
+                    }
+
+                    // pilasters give each room a different rhythm; none are placed at corners or openings
+                    if (room.Name == "ballroom")
+                    {
+                        int count = Mathf.Max(1, Mathf.RoundToInt(len / 3.2f));
+                        for (int i = 0; i <= count; i++)
+                        {
+                            float p = seg.x + len * i / count;
+                            if (p < seg.x + 0.25f || p > seg.y - 0.25f) continue;
+                            Piece(p, 0.12f, 0.1f, h - 0.1f, 0.1f, face + 0.04f, trim);
+                        }
+                    }
+                    else if (len > 2.2f)
+                    {
+                        int count = Mathf.Clamp(Mathf.RoundToInt(len / 3.1f), 1, 4);
+                        for (int i = 1; i <= count; i++)
+                        {
+                            float p = seg.x + len * i / (count + 1f);
+                            if (IsReserved(room, side, p - 0.16f, p + 0.16f, 0.1f, h - 0.1f)) continue;
+                            AddBox(0.17f, h - 0.28f, 0.1f, p, h * 0.5f, face + 0.045f, trim, 0.8f);
+                            AddBox(0.24f, 0.1f, 0.13f, p, 1.02f, face + 0.06f, trim, 0.8f);
+                            AddBox(0.24f, 0.1f, 0.13f, p, h - 0.34f, face + 0.06f, trim, 0.8f);
+                        }
+                    }
                 }
 
-                // upper wall: framed panels in tiers, wallpaper or panelled wood inside
-                Material panelFrame = trim;
-                Material panelInner = null;
-                List<Vector2> tiers = new List<Vector2>();
-                if (h > 6f)
-                {
-                    tiers.Add(new Vector2(1.12f, 2.55f));
-                    tiers.Add(new Vector2(2.75f, 4.55f));
-                    tiers.Add(new Vector2(4.75f, h - 0.55f));
-                }
-                else
-                {
-                    tiers.Add(new Vector2(1.12f, Mathf.Min(h - 0.55f, 3.32f)));
-                    if (h > 4.55f) tiers.Add(new Vector2(Mathf.Min(h - 0.55f, 3.5f), h - 0.55f));
-                }
-                int cols = room.Name == "ballroom"
-                    ? Mathf.Clamp(Mathf.RoundToInt(len / 2.7f), 1, 5)
-                    : Mathf.Clamp(Mathf.RoundToInt(len / 1.32f), 1, 9);
-                for (int c = 0; c < cols; c++)
-                {
-                    float pw = len / cols;
-                    float cx = seg.x + (c + 0.5f) * pw;
-                    if (pw <= 0.7f) continue;
-                    foreach (Vector2 tier in tiers) Panel(cx, pw - 0.2f, tier.x, tier.y, panelFrame, panelInner);
-                }
-
-                // frieze band under the crown in tall rooms
-                if (h > 4.0f)
-                {
-                    AddBox(len, 0.24f, 0.04f, center, h - 0.46f, thickness * 0.5f + 0.03f, wainscot, 1.1f);
-                    AddBox(len, 0.022f, 0.065f, center, h - 0.6f, thickness * 0.5f + 0.05f, m.Gold, 0.8f);
-                }
-
-                // dentil cornice in the three formal rooms
-                if (room.Name == "ballroom" || room.Name == "foyer" || room.Name == "dining")
+                // dentil cornice in the formal rooms
+                if (formal)
                 {
                     int dentils = Mathf.Clamp(Mathf.RoundToInt(len / 0.36f), 2, 56);
                     for (int i = 0; i < dentils; i++)
-                        AddBox(0.085f, 0.075f, 0.085f, seg.x + (i + 0.5f) * len / dentils, h - 0.285f,
-                            thickness * 0.5f + 0.07f, trim, 0.8f);
-                }
-
-                // pilasters give each room a different rhythm
-                if (room.Name == "ballroom")
-                {
-                    int count = Mathf.Max(1, Mathf.RoundToInt(len / 3.2f));
-                    for (int i = 0; i <= count; i++)
-                    {
-                        float p = seg.x + len * i / count;
-                        AddBox(0.12f, h - 0.2f, 0.1f, p, h * 0.5f, thickness * 0.5f + 0.04f, trim, 0.8f);
-                    }
-                }
-                else if (len > 2.2f)
-                {
-                    int count = Mathf.Clamp(Mathf.RoundToInt(len / 3.1f), 1, 4);
-                    for (int i = 1; i <= count; i++)
-                    {
-                        float p = seg.x + len * i / (count + 1f);
-                        AddBox(0.17f, h - 0.28f, 0.1f, p, h * 0.5f, thickness * 0.5f + 0.045f, trim, 0.8f);
-                        AddBox(0.24f, 0.1f, 0.13f, p, 1.02f, thickness * 0.5f + 0.06f, trim, 0.8f);
-                        AddBox(0.24f, 0.1f, 0.13f, p, h - 0.34f, thickness * 0.5f + 0.06f, trim, 0.8f);
-                    }
+                        Piece(seg.x + (i + 0.5f) * len / dentils, 0.085f, h - 0.3225f, h - 0.2475f, 0.085f, face + 0.07f, trim);
                 }
             }
 
@@ -571,14 +817,22 @@ namespace ChromaHide
                 if (o.Kind == "window")
                 {
                     AddBox(len, o.Bottom, thickness, center, o.Bottom * 0.5f, 0f, wall, wallUv);
-                    if (horizontal) Builder.AddCollider(o.Start, o.End, 0f, o.Bottom, fixedPos - thickness * 0.5f, fixedPos + thickness * 0.5f, "window sill");
-                    else Builder.AddCollider(fixedPos - thickness * 0.5f, fixedPos + thickness * 0.5f, 0f, o.Bottom, o.Start, o.End, "window sill");
+                    if (horizontal)
+                    {
+                        Builder.AddCollider(o.Start, o.End, 0f, o.Bottom, fixedPos - thickness * 0.5f, fixedPos + thickness * 0.5f, "window sill");
+                        Builder.AddCollider(o.Start, o.End, o.Bottom, o.Top, fixedPos - thickness * 0.5f, fixedPos + thickness * 0.5f, "glass");
+                    }
+                    else
+                    {
+                        Builder.AddCollider(fixedPos - thickness * 0.5f, fixedPos + thickness * 0.5f, 0f, o.Bottom, o.Start, o.End, "window sill");
+                        Builder.AddCollider(fixedPos - thickness * 0.5f, fixedPos + thickness * 0.5f, o.Bottom, o.Top, o.Start, o.End, "glass");
+                    }
                 }
                 foreach (float s in new[] { o.Start, o.End })
                     AddBox(0.12f, o.Top, thickness + 0.06f, s, o.Top * 0.5f, 0f, trim, 0.8f);
                 AddBox(len + 0.24f, 0.13f, thickness + 0.08f, center, o.Top, 0f, trim, 0.8f);
                 if (o.Kind == "door" || o.Kind == "arch")
-                    AddBox(len, 0.025f, 0.5f, center, 0.0125f, 0f, m.MarbleDark, 0.8f, false);
+                    AddBox(len, 0.025f, 0.5f, center, 0.0125f, 0f, m.MarbleDark, 0.8f);
             }
         }
 
@@ -586,6 +840,7 @@ namespace ChromaHide
         {
             foreach (RoomDef room in Rooms)
             {
+                Builder.Chunk = room.Name;
                 foreach (KeyValuePair<string, List<Opening>> entry in openings[room.Name])
                 {
                     foreach (Opening o in entry.Value)
@@ -617,8 +872,8 @@ namespace ChromaHide
 
         private void BuildBallroomDetails()
         {
-            Props.Staircase(Builder, m, 0f, -8.3f, 4.6f);
-            Props.Sign(Builder, m, 0f, -7.55f, "PRIVATE");
+            Props.Staircase(Builder, m, 0f, -7.7f, 4.6f);
+            Props.Sign(Builder, m, 0f, -6.95f, "PRIVATE");
             Props.Chandelier(Builder, m, 0f, 5.1f, -6.2f, 1.25f, 7.5f);
             Props.Chandelier(Builder, m, -4.6f, 5.7f, -0.5f, 0.95f, 7.5f);
             Props.Chandelier(Builder, m, 4.6f, 5.7f, -0.5f, 0.95f, 7.5f);
@@ -627,77 +882,57 @@ namespace ChromaHide
             Props.GrandPiano(Builder, m, -5.1f, -1.9f, 0.35f);
             Props.Rug(Builder, m.RugRed, -5.1f, -1.9f, 4.4f, 3.6f, 0.35f);
             Props.RoundTable(Builder, m, 4.9f, -5.6f, m.VelvetCream);
-            Props.RoundTable(Builder, m, 4.9f, -0.7f, m.VelvetCream);
+            Props.RoundTable(Builder, m, 4.6f, -2.9f, m.VelvetCream);
             Props.RoundTable(Builder, m, -4.9f, 0.7f, m.VelvetCream);
-            Props.ConsoleTable(Builder, m, -7.35f, -5.3f, Mathf.PI * 0.5f, 1.4f);
-            Props.ConsoleTable(Builder, m, -7.35f, 1.4f, Mathf.PI * 0.5f, 1.4f);
-            Props.ConsoleTable(Builder, m, 7.35f, -4.1f, -Mathf.PI * 0.5f, 1.4f);
-            Props.ConsoleTable(Builder, m, 7.35f, -6.5f, -Mathf.PI * 0.5f, 1.4f);
-            Props.Vase(Builder, m, -7.25f, -6.9f, 1.0f, m.CeramicWhite, true);
-            Props.Vase(Builder, m, 7.25f, -2.9f, 1.0f, m.CeramicWhite, true);
-            Props.Vase(Builder, m, -7.25f, -2.9f, 1.0f, m.CeramicBlue, true);
-            Props.Vase(Builder, m, 7.25f, -6.9f, 1.0f, m.CeramicWhite, true);
-            Props.Painting(Builder, m, -7.8f, 2.2f, -6.9f, Mathf.PI * 0.5f, 1.1f, 1.5f, 0);
-            Props.Painting(Builder, m, -7.8f, 2.2f, -3f, Mathf.PI * 0.5f, 1f, 1.3f, 1);
-            Props.Painting(Builder, m, 7.8f, 2.2f, -6.9f, -Mathf.PI * 0.5f, 1.1f, 1.5f, 2);
-            Props.Painting(Builder, m, 7.8f, 2.2f, -3f, -Mathf.PI * 0.5f, 1f, 1.3f, 3);
-            Props.Mirror(Builder, m, 5.5f, 2f, 1.78f, Mathf.PI, 1.6f, 2.2f);
-            foreach (Vector2 p in new[] { new Vector2(-7.6f, -5.8f), new Vector2(7.6f, -5.8f), new Vector2(-7.6f, 1.2f), new Vector2(7.6f, 1.2f) })
-                Props.WallSconce(Builder, m, p.x, 3f, p.y, p.x < 0f ? Mathf.PI * 0.5f : -Mathf.PI * 0.5f);
-            Props.Statue(Builder, m, -6.8f, -10.7f, 0.2f);
-            Props.GrandfatherClock(Builder, m, 7.15f, -10.9f, -0.1f);
-            Props.CoatRack(Builder, m, -7.35f, -10.9f);
-            Props.FoldingScreen(Builder, m, 6.35f, 1.15f, -0.4f);
-            Props.Plant(Builder, m, -7.25f, 1.35f, 1f);
-            Props.Plant(Builder, m, 7.25f, 1.35f, 1f);
-            Props.BalloonCluster(Builder, m, -3.2f, 3.1f, -8f, 8, 0.45f, Builder.Dynamic);
-            Props.BalloonCluster(Builder, m, 3.2f, 3.1f, -8f, 8, 0.45f, Builder.Dynamic);
-            Props.BalloonCluster(Builder, m, 0f, 3.6f, -9.6f, 6, 0.55f, Builder.Dynamic);
-            Props.BalloonCluster(Builder, m, -6.55f, 1.35f, -8.15f, 6, 0.38f, Builder.Dynamic);
-            Props.BalloonCluster(Builder, m, 6.55f, 1.35f, -8.15f, 6, 0.38f, Builder.Dynamic);
-            Props.Bunting(Builder, m, new Vector3(-7.6f, 5.4f, -9.2f), new Vector3(7.6f, 5.4f, -9.2f), 1.1f, 22);
-            Props.Bunting(Builder, m, new Vector3(-7.6f, 5f, 1.4f), new Vector3(7.6f, 5f, 1.4f), 1f, 22);
-            Props.Bunting(Builder, m, new Vector3(-7.6f, 4.6f, -3.8f), new Vector3(7.6f, 4.6f, -3.8f), 0.9f, 22);
-            Props.PedestalFan(Builder, m, -5.55f, -8.65f, 0.95f);
-            Props.GiftCluster(Builder, m, 5.55f, -8.75f, -0.3f, 5);
-            Props.GiftCluster(Builder, m, -6.35f, 0.45f, 0.25f, 4);
-            Props.Confetti(Builder, m, 0f, -5.9f, 4.7f, 100, 9182u);
-            Props.Confetti(Builder, m, 0f, -9.3f, 3.4f, 56, 1829u);
+
+            // Side walls: a console, its vase and a painting stacked on one centre line, with sconces between.
+            foreach (float z in new[] { -5.2f, -3f })
+            {
+                bool first = z < -4f;
+                Props.ConsoleTable(Builder, m, -7.62f, z, Mathf.PI * 0.5f, 1.4f);
+                Props.ConsoleTable(Builder, m, 7.62f, z, -Mathf.PI * 0.5f, 1.4f);
+                Props.Vase(Builder, m, -7.62f, z, 0.89f, first ? m.CeramicWhite : m.CeramicBlue, true);
+                Props.Vase(Builder, m, 7.62f, z, 0.89f, first ? m.CeramicBlue : m.CeramicWhite, true);
+                Painting(-7.8f, 2.2f, z, Mathf.PI * 0.5f, 1f, 1.3f, first ? 0 : 1);
+                Painting(7.8f, 2.2f, z, -Mathf.PI * 0.5f, 1f, 1.3f, first ? 2 : 3);
+            }
+            foreach (float z in new[] { -6.6f, -4.1f })
+            {
+                Sconce(-7.6f, 3f, z, Mathf.PI * 0.5f);
+                Sconce(7.6f, 3f, z, -Mathf.PI * 0.5f);
+            }
+            WallMirror(5.5f, 2f, 1.78f, Mathf.PI, 1.6f, 2.2f);
+
+            // Corners hold one piece each, clear of the columns and of the doorways.
+            Props.Statue(Builder, m, -5.9f, -11.2f, 0.2f);
+            Props.GrandfatherClock(Builder, m, 5.9f, -11.55f, 0f);
+            Props.FoldingScreen(Builder, m, 5.6f, 0.55f, -0.4f);
+            Props.Plant(Builder, m, -5.9f, 1.45f, 1f);
         }
 
         private void BuildHallwayDetails()
         {
             Props.Rug(Builder, m.RugRed, -11.5f, -1.5f, 2.2f, 15.5f);
-            Props.ConsoleTable(Builder, m, -14.25f, -4.5f, Mathf.PI * 0.5f, 1.4f);
-            Props.ConsoleTable(Builder, m, -14.25f, 1.5f, Mathf.PI * 0.5f, 1.4f);
-            Props.ConsoleTable(Builder, m, -14.25f, 6.5f, Mathf.PI * 0.5f, 1.4f);
-            Props.Vase(Builder, m, -14.15f, -4.5f, 1f, m.CeramicBlue, true);
-            Props.Vase(Builder, m, -14.15f, 1.5f, 1f, m.CeramicWhite, false);
-            Props.Vase(Builder, m, -14.15f, 6.5f, 1f, m.CeramicWhite, true);
-            Props.Painting(Builder, m, -14.82f, 2.1f, -4.5f, Mathf.PI * 0.5f, 0.9f, 1.2f, 1);
-            Props.Painting(Builder, m, -14.82f, 2.1f, 1.5f, Mathf.PI * 0.5f, 0.9f, 1.2f, 2);
-            Props.Painting(Builder, m, -14.82f, 2.1f, 6.5f, Mathf.PI * 0.5f, 0.9f, 1.2f, 3);
-            Props.Painting(Builder, m, -8.18f, 2.1f, -5f, -Mathf.PI * 0.5f, 0.9f, 1.2f, 4);
-            Props.Painting(Builder, m, -8.18f, 2.1f, 2f, -Mathf.PI * 0.5f, 0.9f, 1.2f, 5);
-            Props.GrandfatherClock(Builder, m, -14.3f, 7.6f, Mathf.PI * 0.5f);
-            Props.CoatRack(Builder, m, -14.2f, 3.4f);
-            Props.UmbrellaStand(Builder, m, -14.2f, 2.4f);
-            Props.Sideboard(Builder, m, -14.2f, -10.6f, Mathf.PI * 0.5f, 1.6f);
+            foreach (float z in new[] { -4.5f, 1.5f, 6f })
+            {
+                Props.ConsoleTable(Builder, m, -14.62f, z, Mathf.PI * 0.5f, 1.4f);
+                Painting(-14.82f, 2.1f, z, Mathf.PI * 0.5f, 0.9f, 1.2f, z < 0f ? 1 : z < 3f ? 2 : 3);
+            }
+            Props.Vase(Builder, m, -14.62f, -4.5f, 0.89f, m.CeramicBlue, true);
+            Props.Vase(Builder, m, -14.62f, 1.5f, 0.89f, m.CeramicWhite, false);
+            Props.Vase(Builder, m, -14.62f, 6f, 0.89f, m.CeramicWhite, true);
+            Painting(-8.18f, 2.1f, -5f, -Mathf.PI * 0.5f, 0.9f, 1.2f, 4);
+            Painting(-8.18f, 2.1f, 2f, -Mathf.PI * 0.5f, 0.9f, 1.2f, 5);
+            Props.GrandfatherClock(Builder, m, -14.62f, 7.45f, Mathf.PI * 0.5f);
+            Props.CoatRack(Builder, m, -14.5f, -8.6f);
+            Niche(-14.9f, 0.7f, -10.6f, Mathf.PI * 0.5f, 1.05f, 1.8f);
+            Props.Bust(Builder, m, -14.2f, -10.6f, Mathf.PI * 0.5f, 0.9f);
+            Props.UmbrellaStand(Builder, m, -14.5f, -9.3f);
             Props.Statue(Builder, m, -9.2f, -6f, -0.3f);
             Props.Plant(Builder, m, -9.1f, 7f, 0.9f);
-            Props.WallNiche(Builder, m, -14.9f, 0.7f, -6.5f, Mathf.PI * 0.5f, 1.05f, 1.8f);
-            Props.WallNiche(Builder, m, -14.9f, 0.7f, 4.5f, Mathf.PI * 0.5f, 1.05f, 1.8f);
-            Props.Bust(Builder, m, -14.2f, -6.5f, Mathf.PI * 0.5f, 0.9f);
-            Props.Bust(Builder, m, -14.2f, 4.5f, Mathf.PI * 0.5f, 0.9f);
-            Props.Bench(Builder, m, -14.25f, -1.2f, Mathf.PI * 0.5f, m.VelvetGreen);
-            foreach (float z in new[] { -9f, -5f, 1f, 6f })
-                Props.WallSconce(Builder, m, -14.9f, 2.55f, z, Mathf.PI * 0.5f);
-            Props.BalloonCluster(Builder, m, -9.2f, 2.5f, -8.3f, 7, 0.4f, Builder.Dynamic);
-            Props.BalloonCluster(Builder, m, -9.2f, 2.5f, 0.6f, 7, 0.4f, Builder.Dynamic);
-            Props.Bunting(Builder, m, new Vector3(-14.4f, 3.35f, -11f), new Vector3(-14.4f, 3.35f, 7f), 0.35f, 20);
-            Props.Bunting(Builder, m, new Vector3(-9f, 3.35f, -11f), new Vector3(-9f, 3.35f, 7f), 0.35f, 20);
-            Props.GiftCluster(Builder, m, -13.65f, -1.35f, Mathf.PI * 0.5f, 4);
-            Props.Confetti(Builder, m, -11.4f, -1.5f, 5.2f, 72, 7123u);
+            Props.Bench(Builder, m, -14.6f, -1.2f, Mathf.PI * 0.5f, m.VelvetGreen);
+            foreach (float z in new[] { -9f, -3f, 2.5f })
+                Sconce(-14.9f, 2.55f, z, Mathf.PI * 0.5f);
             Props.BooksStack(Builder, m, -14f, -12.5f);
         }
 
@@ -707,12 +942,9 @@ namespace ChromaHide
             Props.Bookshelf(Builder, m, -14.55f, -19.4f, Mathf.PI * 0.5f, 2.4f, 2.7f);
             Props.Bookshelf(Builder, m, -14.55f, -16.7f, Mathf.PI * 0.5f, 2.4f, 2.7f);
             Props.Bookshelf(Builder, m, -14.55f, -14f, Mathf.PI * 0.5f, 2.4f, 2.7f);
-            Props.Bookshelf(Builder, m, -13.2f, -20.55f, 0f, 2.6f, 2.7f);
-            Props.Bookshelf(Builder, m, -10.3f, -20.55f, 0f, 2.6f, 2.7f);
             Props.Bookshelf(Builder, m, -8.55f, -19.2f, -Mathf.PI * 0.5f, 2.2f, 2.7f);
-            Props.Bookshelf(Builder, m, -8.55f, -14.2f, -Mathf.PI * 0.5f, 2.2f, 2.7f);
             Props.Ladder(Builder, m, -14.1f, -17.8f, Mathf.PI * 0.5f, 2.6f);
-            Props.Fireplace(Builder, m, -8.45f, -16.5f, -Mathf.PI * 0.5f);
+            Props.Fireplace(Builder, m, -8.54f, -16.5f, -Mathf.PI * 0.5f);
             Props.RoundTable(Builder, m, -11.4f, -16.2f, m.VelvetGreen);
             Props.Armchair(Builder, m, -9.7f, -18.6f, -0.7f, m.LeatherGreen);
             Props.Armchair(Builder, m, -9.7f, -14.2f, 2.4f, m.LeatherBrown);
@@ -720,7 +952,7 @@ namespace ChromaHide
             Props.BooksStack(Builder, m, -13.6f, -12.9f);
             Props.BooksStack(Builder, m, -9.3f, -20f);
             Props.Vase(Builder, m, -8.6f, -12.6f, 0.9f, m.CeramicBlue, false);
-            Props.Painting(Builder, m, -8.2f, 2.4f, -16.5f, -Mathf.PI * 0.5f, 1.2f, 1.4f, 0);
+            Painting(-8.2f, 2.4f, -16.5f, -Mathf.PI * 0.5f, 1.2f, 1.4f, 0);
             Props.Candelabra(Builder, m, -11.4f, 0.84f, -16.2f, 0.8f);
         }
 
@@ -729,16 +961,16 @@ namespace ChromaHide
             Props.Rug(Builder, m.RugRed, 11.5f, -9.5f, 5.6f, 6.4f);
             Props.LongTable(Builder, m, 11.5f, -9.5f, Mathf.PI * 0.5f, 4.2f);
             Props.ChinaCabinet(Builder, m, 14.35f, -12f, -Mathf.PI * 0.5f);
-            Props.Sideboard(Builder, m, 10.6f, -13.5f, 0f, 1.8f);
+            Props.Sideboard(Builder, m, 13.3f, -13.5f, 0f, 1.8f);
             Props.Chandelier(Builder, m, 11.5f, 3.22f, -9.5f, 0.72f, 4.6f);
-            Props.Painting(Builder, m, 8.2f, 2.3f, -12f, Mathf.PI * 0.5f, 1f, 1.3f, 2);
-            Props.Painting(Builder, m, 8.2f, 2.3f, -6.4f, Mathf.PI * 0.5f, 1f, 1.3f, 4);
-            Props.WallNiche(Builder, m, 14.9f, 0.7f, -7.6f, -Mathf.PI * 0.5f, 1.05f, 1.8f);
+            Painting(8.2f, 2.3f, -12f, Mathf.PI * 0.5f, 1f, 1.3f, 2);
+            Painting(8.2f, 2.3f, -6.4f, Mathf.PI * 0.5f, 1f, 1.3f, 4);
+            Niche(14.9f, 0.7f, -7.6f, -Mathf.PI * 0.5f, 1.05f, 1.8f);
             Props.Bust(Builder, m, 14.2f, -7.6f, -Mathf.PI * 0.5f, 0.9f);
-            Props.Candelabra(Builder, m, 10.6f, 1.02f, -13.5f, 0.5f);
+            Props.Candelabra(Builder, m, 13.3f, 1.02f, -13.5f, 0.5f);
             Props.Plant(Builder, m, 14.2f, -6f, 0.9f);
-            Props.WallSconce(Builder, m, 14.85f, 2.6f, -6.2f, -Mathf.PI * 0.5f);
-            Props.WallSconce(Builder, m, 14.85f, 2.6f, -13f, -Mathf.PI * 0.5f);
+            Sconce(14.85f, 2.6f, -6.2f, -Mathf.PI * 0.5f);
+            Sconce(14.85f, 2.6f, -13f, -Mathf.PI * 0.5f);
         }
 
         private void BuildParlorDetails()
@@ -749,17 +981,15 @@ namespace ChromaHide
             Props.Armchair(Builder, m, 9.8f, -2f, Mathf.PI * 0.5f, m.VelvetBlue);
             Props.Armchair(Builder, m, 9.8f, 1f, Mathf.PI * 0.5f, m.VelvetBlue);
             Props.CoffeeTable(Builder, m, 11.9f, -0.4f);
-            Props.Bookshelf(Builder, m, 8.55f, 1f, Mathf.PI * 0.5f, 2f, 2.2f);
-            Props.Mirror(Builder, m, 12.5f, 1.9f, -4.88f, 0f, 1.2f, 1.7f);
-            Props.Gramophone(Builder, m, 13.8f, 3.1f, -0.4f);
-            Props.Plant(Builder, m, 9.1f, 3.3f, 1f);
-            Props.Vase(Builder, m, 14f, 2.8f, 0.9f, m.CeramicBlue, true);
-            Props.Painting(Builder, m, 11.5f, 2.2f, 3.8f, Mathf.PI, 1f, 1.3f, 1);
-            Props.Painting(Builder, m, 14.82f, 2.2f, -3.3f, -Mathf.PI * 0.5f, 0.9f, 1.2f, 3);
-            Props.WallNiche(Builder, m, 14.9f, 0.7f, 3.2f, -Mathf.PI * 0.5f, 1.05f, 1.8f);
-            Props.Bust(Builder, m, 14.2f, 3.2f, -Mathf.PI * 0.5f, 0.9f);
-            Props.WallSconce(Builder, m, 8.2f, 2.5f, -3f, Mathf.PI * 0.5f);
-            Props.WallSconce(Builder, m, 8.2f, 2.5f, 2f, Mathf.PI * 0.5f);
+            Props.Bookshelf(Builder, m, 8.55f, 1.25f, Mathf.PI * 0.5f, 2f, 2.2f);
+            WallMirror(13.7f, 1.9f, -4.88f, 0f, 1.2f, 1.7f);
+            Props.Gramophone(Builder, m, 13.6f, 3.2f, -0.4f);
+            Props.Plant(Builder, m, 14.3f, 3.4f, 1f);
+            Painting(14.82f, 2.2f, -3.3f, -Mathf.PI * 0.5f, 0.9f, 1.2f, 3);
+            Niche(14.9f, 0.7f, 2f, -Mathf.PI * 0.5f, 1.05f, 1.8f);
+            Props.Bust(Builder, m, 14.2f, 2f, -Mathf.PI * 0.5f, 0.9f);
+            Sconce(8.2f, 2.5f, -3f, Mathf.PI * 0.5f);
+            Sconce(8.2f, 2.5f, -4.2f, Mathf.PI * 0.5f);
         }
 
         private void BuildFoyerDetails()
@@ -777,25 +1007,131 @@ namespace ChromaHide
             Box(m.Gold, new Vector3(0f, 4.16f, 8.82f), new Vector3(4f, 0.14f, 0.2f), 0.8f);
             Box(m.Gold, new Vector3(0f, 4.26f, 8.82f), new Vector3(0.5f, 0.1f, 0.18f), 0.8f);
             Props.ConsoleTable(Builder, m, 7.62f, 5f, -Mathf.PI * 0.5f, 1.4f);
-            Props.Mirror(Builder, m, 7.88f, 2f, 5f, -Mathf.PI * 0.5f, 1.2f, 1.8f);
+            WallMirror(7.88f, 2f, 5f, -Mathf.PI * 0.5f, 1.2f, 1.8f);
             Props.CoatRack(Builder, m, -7.4f, 7.3f, Mathf.PI * 0.5f);
             Props.Bench(Builder, m, -3.2f, 8.4f, 0f, m.VelvetRed);
             Props.Plant(Builder, m, -7.2f, 3f, 1.15f);
             Props.Plant(Builder, m, 7.2f, 7.8f, 1.15f);
             Props.UmbrellaStand(Builder, m, -7.4f, 8.25f);
-            Props.Painting(Builder, m, -7.8f, 2.3f, 2.8f, Mathf.PI * 0.5f, 1f, 1.3f, 5);
-            Props.Painting(Builder, m, 7.8f, 2.3f, 7.4f, -Mathf.PI * 0.5f, 1f, 1.3f, 0);
-            Props.WallNiche(Builder, m, -5.5f, 0.7f, 2.1f, 0f, 1.05f, 1.8f);
-            Props.WallNiche(Builder, m, 5.5f, 0.7f, 2.1f, 0f, 1.05f, 1.8f);
+            Painting(-7.8f, 2.3f, 2.6f, Mathf.PI * 0.5f, 1f, 1.3f, 5);
+            Painting(7.8f, 2.3f, 7.4f, -Mathf.PI * 0.5f, 1f, 1.3f, 0);
+            Niche(-5.5f, 0.7f, 2.1f, 0f, 1.05f, 1.8f);
+            Niche(5.5f, 0.7f, 2.1f, 0f, 1.05f, 1.8f);
             Props.Bust(Builder, m, -5.5f, 2.75f, 0f, 0.9f);
             Props.Bust(Builder, m, 5.5f, 2.75f, 0f, 0.9f);
-            Props.WallSconce(Builder, m, -7.9f, 2.8f, 3.8f, Mathf.PI * 0.5f);
-            Props.WallSconce(Builder, m, 7.9f, 2.8f, 6.4f, -Mathf.PI * 0.5f);
-            Props.WallSconce(Builder, m, -2.6f, 2.7f, 8.82f, Mathf.PI);
-            Props.WallSconce(Builder, m, 2.6f, 2.7f, 8.82f, Mathf.PI);
-            Props.BalloonCluster(Builder, m, -2.5f, 3.2f, 7.8f, 6, 0.4f, Builder.Dynamic);
-            Props.BalloonCluster(Builder, m, 2.5f, 3.2f, 7.8f, 6, 0.4f, Builder.Dynamic);
-            Props.Bunting(Builder, m, new Vector3(-7.6f, 4.4f, 3.2f), new Vector3(7.6f, 4.4f, 3.2f), 0.8f, 20);
+            Sconce(-7.9f, 2.8f, 3.55f, Mathf.PI * 0.5f);
+            Sconce(7.9f, 2.8f, 6.4f, -Mathf.PI * 0.5f);
+            Sconce(-2.6f, 2.7f, 8.82f, Mathf.PI);
+            Sconce(2.6f, 2.7f, 8.82f, Mathf.PI);
+        }
+
+        private void BuildGalleryDetails()
+        {
+            Props.Rug(Builder, m.RugRed, 0f, -18f, 3f, 10.6f);
+            foreach (float z in new[] { -14.2f, -18f, -21.8f })
+                Props.Chandelier(Builder, m, 0f, 3.9f, z, 0.8f, 5.4f);
+            Props.Statue(Builder, m, -6.4f, -17.4f, 0.4f);
+            Props.Statue(Builder, m, -6.4f, -20.2f, -0.2f);
+            Props.Statue(Builder, m, 6.4f, -15f, -0.4f);
+            Props.Statue(Builder, m, 6.4f, -22.6f, 0.3f);
+            Props.ChinaCabinet(Builder, m, 7.35f, -15.6f, -Mathf.PI * 0.5f);
+            Props.ChinaCabinet(Builder, m, 7.35f, -22.5f, -Mathf.PI * 0.5f);
+            Props.Bench(Builder, m, 0f, -16.4f, Mathf.PI * 0.5f, m.VelvetRed);
+            Props.Bench(Builder, m, 0f, -20.2f, Mathf.PI * 0.5f, m.VelvetRed);
+            Props.Plant(Builder, m, -7.1f, -12.7f, 1.1f);
+            Props.Plant(Builder, m, 7.1f, -12.7f, 1.1f);
+            foreach (float x in new[] { -6f, -2.5f, 2.5f, 6f })
+                Painting(x, 2.6f, -12.14f, Mathf.PI, 1.3f, 1.7f, Mathf.Abs((int)(x * 3f)) % 6);
+            Painting(-7.86f, 2.6f, -17.2f, Mathf.PI * 0.5f, 1.3f, 1.7f, 1);
+            Painting(-7.86f, 2.6f, -19.9f, Mathf.PI * 0.5f, 1.3f, 1.7f, 4);
+            Painting(7.86f, 3.2f, -15.6f, -Mathf.PI * 0.5f, 1.2f, 1.2f, 2);
+            Painting(7.86f, 3.2f, -22.5f, -Mathf.PI * 0.5f, 1.2f, 1.2f, 5);
+            Sconce(-7.9f, 3f, -18.55f, Mathf.PI * 0.5f);
+            Sconce(7.9f, 3f, -16.8f, -Mathf.PI * 0.5f);
+            Sconce(7.9f, 3f, -21f, -Mathf.PI * 0.5f);
+        }
+
+        private void BuildStudyDetails()
+        {
+            Props.Rug(Builder, m.RugBlue, -11.6f, -25.5f, 4.6f, 5.6f);
+            Props.Bookshelf(Builder, m, -14.55f, -28.8f, Mathf.PI * 0.5f, 2.2f, 2.7f);
+            Props.Bookshelf(Builder, m, -14.55f, -26.4f, Mathf.PI * 0.5f, 2.2f, 2.7f);
+            Props.Bookshelf(Builder, m, -14.55f, -24f, Mathf.PI * 0.5f, 2.2f, 2.7f);
+            Props.Desk(Builder, m, -11.6f, -27.6f, 0f);
+            Props.Armchair(Builder, m, -11.6f, -28.55f, 0f, m.LeatherBrown);
+            Props.Fireplace(Builder, m, -8.54f, -25.3f, -Mathf.PI * 0.5f);
+            Props.Armchair(Builder, m, -10.2f, -23.4f, 2.4f, m.LeatherGreen);
+            Props.Globe(Builder, m, -13.6f, -22.2f, 0.3f);
+            Props.BooksStack(Builder, m, -9.4f, -28.4f);
+            Props.Plant(Builder, m, -9.2f, -29.45f, 0.9f);
+            Painting(-8.2f, 2.4f, -25.3f, -Mathf.PI * 0.5f, 1.2f, 1.4f, 3);
+            Sconce(-14.2f, 2.6f, -29.86f, 0f);
+            Sconce(-8.8f, 2.6f, -29.86f, 0f);
+        }
+
+        private void BuildBilliardDetails()
+        {
+            Props.Rug(Builder, m.RugGreen, 0f, -29f, 6.4f, 4.6f);
+            Props.BilliardTable(Builder, m, 0f, -29f, 0f);
+            Props.Chandelier(Builder, m, 0f, 3.5f, -29f, 0.85f, 4.6f);
+            Props.Sofa(Builder, m, 0f, -33.2f, 0f, m.VelvetRed, 2.4f);
+            Props.Armchair(Builder, m, -5.8f, -26.2f, 0.9f, m.LeatherBrown);
+            Props.Armchair(Builder, m, 5.8f, -26.2f, -0.9f, m.LeatherBrown);
+            Props.RoundTable(Builder, m, -5.6f, -31.5f, m.VelvetGreen);
+            Props.RoundTable(Builder, m, 5.6f, -31.5f, m.VelvetGreen);
+            Props.ChinaCabinet(Builder, m, 7.35f, -26.2f, -Mathf.PI * 0.5f);
+            Props.Sideboard(Builder, m, 7.4f, -32.6f, -Mathf.PI * 0.5f, 1.8f);
+            Props.Bookshelf(Builder, m, -7.55f, -32.2f, Mathf.PI * 0.5f, 2.2f, 2.7f);
+            Props.Bookshelf(Builder, m, -7.55f, -25.6f, Mathf.PI * 0.5f, 1.6f, 2.7f);
+            Painting(-5.5f, 2.4f, -24.14f, Mathf.PI, 1.2f, 1.5f, 0);
+            Painting(5.5f, 2.4f, -24.14f, Mathf.PI, 1.2f, 1.5f, 3);
+            Sconce(-7.9f, 2.6f, -30.2f, Mathf.PI * 0.5f);
+            Sconce(7.9f, 2.6f, -27.9f, -Mathf.PI * 0.5f);
+        }
+
+        private void BuildCellarDetails()
+        {
+            Props.WineRack(Builder, m, 13f, -33.55f, 0f, 4.2f);
+            Props.WineRack(Builder, m, 17.55f, -29f, -Mathf.PI * 0.5f, 3.8f);
+            foreach (Vector2 p in new[] { new Vector2(9.7f, -25.6f), new Vector2(10.55f, -26.5f), new Vector2(9.7f, -27.3f),
+                new Vector2(16.9f, -25.4f), new Vector2(16.9f, -26.4f), new Vector2(15.9f, -25.8f), new Vector2(10.3f, -32.4f) })
+                Props.Barrel(Builder, m, p.x, p.y);
+            Props.Barrel(Builder, m, 14.1f, -31f, 1.3f);
+            Props.Barrel(Builder, m, 15.6f, -31.1f, 1.3f);
+            Props.RoundTable(Builder, m, 13f, -28.4f, m.VelvetCream);
+            Props.Candelabra(Builder, m, 13f, 0.79f, -28.4f, 0.6f);
+            Props.CrateStack(Builder, m, 16.6f, -32.8f, 0.2f);
+            Props.CrateStack(Builder, m, 9.1f, -32.9f, -0.3f, 2);
+        }
+
+        private void BuildPantryDetails()
+        {
+            Props.LongTable(Builder, m, 11.5f, -19f, Mathf.PI * 0.5f, 3.6f);
+            Props.Counter(Builder, m, 14.51f, -22.3f, -Mathf.PI * 0.5f, 2.8f);
+            Props.Counter(Builder, m, 14.51f, -15.7f, -Mathf.PI * 0.5f, 2.4f);
+            Props.Counter(Builder, m, 8.49f, -22.4f, Mathf.PI * 0.5f, 2.6f);
+            Props.Counter(Builder, m, 8.49f, -15.4f, Mathf.PI * 0.5f, 2.2f);
+            Props.Barrel(Builder, m, 9.5f, -23.0f);
+            Props.CrateStack(Builder, m, 13.45f, -20.75f, 0.15f);
+        }
+
+        private void BuildKitchenDetails()
+        {
+            Props.Counter(Builder, m, 21f, -14.5f, 0f, 4.6f, 1.1f);
+            Props.LongTable(Builder, m, 21.5f, -19.5f, 0f, 4.4f);
+            Props.Stove(Builder, m, 26.45f, -14.6f, -Mathf.PI * 0.5f);
+            Props.Counter(Builder, m, 26.5f, -21.6f, -Mathf.PI * 0.5f, 2.6f);
+            Props.Counter(Builder, m, 26.5f, -10.5f, -Mathf.PI * 0.5f, 2.4f);
+            Props.Counter(Builder, m, 20f, -23.5f, 0f, 4.4f);
+            Props.Counter(Builder, m, 24.8f, -23.5f, 0f, 2.4f);
+            Props.Barrel(Builder, m, 16.1f, -6.4f, 1.1f);
+            Props.Barrel(Builder, m, 17f, -6.9f, 1.1f);
+            Props.Barrel(Builder, m, 26.2f, -6.3f, 1.1f);
+            Props.CrateStack(Builder, m, 16.4f, -22.9f, 0.3f);
+            Props.CrateStack(Builder, m, 24.6f, -6.4f, -0.2f);
+            Props.Bookshelf(Builder, m, 15.34f, -15.2f, Mathf.PI * 0.5f, 2.2f, 2.7f);
+            Props.Bookshelf(Builder, m, 15.34f, -7.2f, Mathf.PI * 0.5f, 2.2f, 2.7f);
+            Props.RoundTable(Builder, m, 19f, -9f, m.VelvetCream);
         }
 
         private void BuildBarrier()
@@ -844,20 +1180,20 @@ namespace ChromaHide
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.0024f;
-            RenderSettings.fogColor = new Color(0.42f, 0.36f, 0.58f);
+            RenderSettings.fogDensity = 0.0032f;
+            RenderSettings.fogColor = new Color(0.085f, 0.08f, 0.075f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.66f, 0.7f, 0.86f);
-            RenderSettings.ambientEquatorColor = new Color(0.78f, 0.66f, 0.62f);
-            RenderSettings.ambientGroundColor = new Color(0.36f, 0.3f, 0.3f);
-            RenderSettings.ambientIntensity = 1.2f;
+            RenderSettings.ambientSkyColor = new Color(0.34f, 0.35f, 0.4f);
+            RenderSettings.ambientEquatorColor = new Color(0.3f, 0.26f, 0.22f);
+            RenderSettings.ambientGroundColor = new Color(0.13f, 0.11f, 0.1f);
+            RenderSettings.ambientIntensity = 1f;
 
             GameObject moonGo = new GameObject("Moonlight");
             moonGo.transform.SetParent(Root, false);
             moon = moonGo.AddComponent<Light>();
             moon.type = LightType.Directional;
-            moon.color = new Color(0.66f, 0.75f, 1f);
-            moon.intensity = 1.6f;
+            moon.color = new Color(0.6f, 0.68f, 0.9f);
+            moon.intensity = 0.9f;
             moon.shadows = LightShadows.Soft;
             moon.shadowStrength = 0.82f;
             moon.shadowBias = 0.02f;
@@ -871,7 +1207,7 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = new Color(1f, 0.84f, 0.66f);
-            fill.intensity = 0.5f;
+            fill.intensity = 0.35f;
             fill.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.LookRotation((new Vector3(0f, 1.2f, -5f) - new Vector3(0f, 6f, 12f)).normalized);
 
@@ -880,7 +1216,7 @@ namespace ChromaHide
             spot = spotGo.AddComponent<Light>();
             spot.type = LightType.Spot;
             spot.color = new Color(1f, 0.84f, 0.66f);
-            spot.intensity = 20.5f;
+            spot.intensity = 15f;
             spot.range = 29f;
             spot.spotAngle = 112f;
             spot.innerSpotAngle = 58f;
@@ -889,27 +1225,40 @@ namespace ChromaHide
             spot.transform.position = new Vector3(0f, 7.1f, -6.2f);
             spot.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
 
-            AddShadowSpot(new Vector3(-13.1f, 4.15f, -18f), new Vector3(-10.5f, 0f, -15.2f), 7f, 9f, 76f, new Color(1f, 0.82f, 0.58f));
-            AddShadowSpot(new Vector3(13.2f, 4.25f, -11.2f), new Vector3(10.3f, 0f, -8.2f), 6.5f, 9f, 78f, new Color(1f, 0.68f, 0.56f));
-            AddShadowSpot(new Vector3(-11.5f, 3.55f, -4.1f), new Vector3(-11.4f, 0f, -1.1f), 5f, 8.5f, 80f, new Color(0.7f, 1f, 0.86f));
-            AddShadowSpot(new Vector3(13.1f, 3.95f, -2.1f), new Vector3(10.9f, 0f, 0.1f), 5f, 8.5f, 78f, new Color(0.64f, 0.8f, 1f));
+            Color warm = new Color(1f, 0.82f, 0.6f);
+            Color candle = new Color(1f, 0.78f, 0.52f);
+            AddShadowSpot(new Vector3(-13.1f, 4.15f, -18f), new Vector3(-10.5f, 0f, -15.2f), 5.5f, 9f, 76f, warm);
+            AddShadowSpot(new Vector3(13.2f, 4.25f, -11.2f), new Vector3(10.3f, 0f, -8.2f), 5.2f, 9f, 78f, warm);
+            AddShadowSpot(new Vector3(-11.5f, 3.55f, -4.1f), new Vector3(-11.4f, 0f, -1.1f), 4.2f, 8.5f, 80f, candle);
+            AddShadowSpot(new Vector3(13.1f, 3.95f, -2.1f), new Vector3(10.9f, 0f, 0.1f), 4.2f, 8.5f, 78f, candle);
 
-            AddPoint(new Vector3(-4.6f, 5f, -0.5f), 6.5f, 15f, new Color(1f, 0.88f, 0.7f));
-            AddPoint(new Vector3(4.6f, 5f, -0.5f), 6.5f, 15f, new Color(1f, 0.88f, 0.7f));
-            AddPoint(new Vector3(0f, 4.2f, 5.6f), 6.5f, 17f, new Color(0.9f, 0.8f, 1f));
-            AddPoint(new Vector3(-11.5f, 2.9f, -3f), 2.8f, 12f, new Color(0.72f, 1f, 0.86f));
-            AddPoint(new Vector3(-11.5f, 3.1f, -16.5f), 3.2f, 13f, new Color(1f, 0.84f, 0.62f));
-            AddPoint(new Vector3(11.5f, 3.4f, -9.5f), 2.8f, 13f, new Color(1f, 0.62f, 0.58f));
-            AddPoint(new Vector3(11.7f, 2.9f, -0.6f), 2.4f, 11f, new Color(0.62f, 0.8f, 1f));
-            AddPoint(new Vector3(0f, 3.0f, 1.0f), 3.8f, 13f, new Color(0.86f, 0.8f, 1f));
-            AddPoint(new Vector3(-5.1f, 3.4f, -2.2f), 2.7f, 9f, new Color(1f, 0.78f, 0.6f));
-            AddPoint(new Vector3(0f, 2.6f, -9.6f), 3.4f, 12f, new Color(1f, 0.82f, 0.66f));
-            Light fire = AddPoint(new Vector3(14f, 1f, -0.5f), 4f, 8f, new Color(1f, 0.45f, 0.16f));
+            AddPoint(new Vector3(-4.6f, 5f, -0.5f), 5f, 15f, warm);
+            AddPoint(new Vector3(4.6f, 5f, -0.5f), 5f, 15f, warm);
+            AddPoint(new Vector3(0f, 4.2f, 5.6f), 5f, 17f, warm);
+            AddPoint(new Vector3(-11.5f, 2.9f, -3f), 2.4f, 12f, candle);
+            AddPoint(new Vector3(-11.5f, 3.1f, -16.5f), 2.8f, 13f, candle);
+            AddPoint(new Vector3(11.5f, 3.4f, -9.5f), 2.4f, 13f, candle);
+            AddPoint(new Vector3(11.7f, 2.9f, -0.6f), 2.2f, 11f, candle);
+            AddPoint(new Vector3(0f, 3.0f, 1.0f), 3f, 13f, warm);
+            AddPoint(new Vector3(-5.1f, 3.4f, -2.2f), 2.3f, 9f, candle);
+            AddPoint(new Vector3(0f, 2.6f, -9.6f), 2.8f, 12f, warm);
+            AddPoint(new Vector3(0f, 3.6f, -16f), 4.2f, 13f, warm);
+            AddPoint(new Vector3(0f, 3.6f, -21f), 4.2f, 13f, warm);
+            AddPoint(new Vector3(-11.5f, 3.0f, -25.5f), 2.8f, 11f, candle);
+            AddPoint(new Vector3(0f, 3.2f, -29f), 4.5f, 13f, warm);
+            AddPoint(new Vector3(13f, 2.6f, -29f), 3f, 11f, candle);
+            AddPoint(new Vector3(11.5f, 2.8f, -19f), 2.8f, 10f, candle);
+            AddPoint(new Vector3(21f, 3.2f, -17f), 4.2f, 14f, warm);
+            AddPoint(new Vector3(21f, 3.2f, -9f), 3.2f, 12f, warm);
+            Light fire = AddPoint(new Vector3(14f, 1f, -0.5f), 3.6f, 8f, new Color(1f, 0.5f, 0.2f));
             fireLights.Add(fire);
-            fireBase.Add(4f);
-            Light fire2 = AddPoint(new Vector3(-8.8f, 1f, -16.5f), 3.5f, 7f, new Color(1f, 0.45f, 0.16f));
+            fireBase.Add(3.6f);
+            Light fire2 = AddPoint(new Vector3(-8.8f, 1f, -16.5f), 3.2f, 7f, new Color(1f, 0.5f, 0.2f));
             fireLights.Add(fire2);
-            fireBase.Add(3.5f);
+            fireBase.Add(3.2f);
+            Light fire3 = AddPoint(new Vector3(-8.8f, 1f, -25.3f), 3f, 7f, new Color(1f, 0.5f, 0.2f));
+            fireLights.Add(fire3);
+            fireBase.Add(3f);
         }
 
         private Light AddShadowSpot(Vector3 position, Vector3 target, float intensity, float range, float angle, Color color)
@@ -1043,6 +1392,8 @@ namespace ChromaHide
         public void Update(float dt)
         {
             time += dt;
+            Camera view = Camera.main;
+            if (culling != null && view != null) culling.Update(view.transform.position);
             float flicker = 0.85f + Mathf.Sin(time * 13.1f) * 0.08f + Mathf.Sin(time * 7.3f + 1.2f) * 0.06f;
             for (int i = 0; i < fireLights.Count; i++)
                 fireLights[i].intensity = (i < fireBase.Count ? fireBase[i] : 3f) * flicker;
@@ -1090,6 +1441,7 @@ namespace ChromaHide
         public string SurfaceAt(float x, float z) { return Surfaces.At(x, z); }
         public string ZoneLabelAt(float x, float z)
         {
+            if (x > 100f) return "The Holding Room";
             RoomDef room = RoomAt(x, z);
             return room != null ? room.Label : Definition.Name;
         }

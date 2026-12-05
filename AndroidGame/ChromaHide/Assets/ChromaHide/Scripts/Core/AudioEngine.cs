@@ -37,6 +37,33 @@ namespace ChromaHide
         private AudioClip whoosh;
         private AudioClip alarm;
         private float volume = 0.8f;
+        private MusicFader musicFader;
+
+        /// <summary>Unscaled-time fade-out driver living on the audio host.</summary>
+        private class MusicFader : MonoBehaviour
+        {
+            public AudioSource Source;
+            public float From;
+            public float Left;
+            public float Total;
+            public bool Active;
+
+            private void Update()
+            {
+                if (!Active || Source == null) return;
+                Left -= Time.unscaledDeltaTime;
+                if (Left <= 0f)
+                {
+                    Active = false;
+                    Source.Stop();
+                    Source.volume = From;
+                }
+                else
+                {
+                    Source.volume = Mathf.Lerp(0f, From, Left / Total);
+                }
+            }
+        }
 
         public void Init(GameObject host)
         {
@@ -44,6 +71,9 @@ namespace ChromaHide
             music.loop = true;
             music.playOnAwake = false;
             music.volume = 0.34f;
+
+            musicFader = host.AddComponent<MusicFader>();
+            musicFader.Source = music;
 
             ambience = host.AddComponent<AudioSource>();
             ambience.loop = true;
@@ -119,6 +149,7 @@ namespace ChromaHide
 
         public void PlayPrepMusic()
         {
+            if (musicFader != null) musicFader.Active = false;
             music.clip = waltz;
             music.volume = 0.34f * volume;
             if (!music.isPlaying) music.Play();
@@ -126,6 +157,7 @@ namespace ChromaHide
 
         public void PlayHuntMusic()
         {
+            if (musicFader != null) musicFader.Active = false;
             music.clip = drone;
             music.volume = 0.42f * volume;
             if (!music.isPlaying) music.Play();
@@ -134,7 +166,18 @@ namespace ChromaHide
 
         public void StopMusic()
         {
+            if (musicFader != null) musicFader.Active = false;
             music.Stop();
+        }
+
+        /// <summary>Rounds play without music: fade whatever is currently looping over a couple of seconds.</summary>
+        public void FadeOutMusic(float duration = 2.2f)
+        {
+            if (!music.isPlaying || musicFader == null) return;
+            musicFader.From = music.volume;
+            musicFader.Total = Mathf.Max(0.01f, duration);
+            musicFader.Left = musicFader.Total;
+            musicFader.Active = true;
         }
 
         public void DuckMusic(float amount)

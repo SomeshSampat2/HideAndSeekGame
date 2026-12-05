@@ -1,16 +1,19 @@
 # Chroma Hide — Android (Unity)
 
-A single-player paint-and-hide stealth game for Android, built in Unity 6 with a fully procedural
-mansion, character rig, paint studio and AI. This is the Unity port of the Three.js demo in
-`../ThreeJS game`.
+A paint-and-hide stealth game for Android, built in Unity 6 with a fully procedural
+mansion, character rig, paint studio and AI. Playable solo against the AI Curator, or online
+with 2-5 friends (one hunter, up to four hiders) through Unity Multiplayer Services rooms.
+This is the Unity port of the Three.js demo in `../ThreeJS game`.
 
 You are a blank white figure in a hostile little world. Sample the room with the eyedropper, paint
 your body to match the wall, fold yourself into a silhouette that does not belong, and hold still
 while the seeker searches with a lantern and a rifle. Or turn the hunt around: play the seeker,
 find three painted hiders, and clear the map with a six-round rifle.
 
-The Android game currently includes two procedural environments: the candlelit Grand Mansion and
-the cluttered Toymaker's Workshop.
+The Android game currently includes two procedural environments: the candlelit Grand Mansion,
+a twelve-room house with a service wing, and the cluttered Toymaker's Workshop, an attic hall
+with four annex wings. Both are sized for real hiding: long sight lines are rare, and every room
+has furniture worth climbing on.
 
 ![The Grand Mansion](Docs/menu.png)
 
@@ -82,6 +85,8 @@ The APK is written to `ChromaHide/Builds/ChromaHide.apk`.
 | Left thumb (floating joystick) | Move |
 | Right thumb drag | Look |
 | CROUCH / STAND button | Toggle crouch |
+| Push against a wall or furniture + move up | Climb it (both roles) |
+| LET GO button | Drop off a climb |
 | POSE button | Open the pose wheel (prep only) |
 | PAINT STUDIO button | Open the paint studio (hider, prep and hunt) |
 | Drag the body / drag the room | Paint / orbit in the studio |
@@ -93,21 +98,27 @@ The APK is written to `ChromaHide/Builds/ChromaHide.apk`.
 ### Keyboard / mouse (desktop smoke build)
 
 `WASD` move · mouse look · `Ctrl` crouch · `F` paint studio · `R` pose wheel · `E` eyedropper ·
-`[` `]` brush size · `Esc` pause/close.
+push into a surface and keep moving to climb, `Space` lets go · `[` `]` brush size · `Esc` pause/close.
 ## The loop
 
 - **Hider** — 90 s preparation, 120 s hunt. Explore, sample a surface, paint the body, choose a pose,
   and survive the Curator. The paint studio stays open when the hunt begins, so a late brush stroke is
   a real risk: the world keeps moving while you paint. The HUD **BLEND** gauge estimates how well the
   paint matches the surface behind you from your own camera; the Curator judges you from his eyes.
-- **Hunter** — 20 s preparation, 150 s hunt. Three hiders scatter through the active map, sample
-  nearby surfaces, paint themselves, and curl up. Find all three with six rounds.
+- **Hunter** — 20 s preparation, 150 s hunt. During preparation the hunter waits in a sealed
+  holding room away from the arena and cannot see the hiders at all; the doors open when the clock
+  ends and the hunter enters at the arena entrance. Three hiders scatter through the active map,
+  sample nearby surfaces, paint themselves, and curl up. Find all three with six rounds.
+- **Climbing** — both roles can climb any wall or piece of furniture: push into it and keep moving
+  upward. Climbing is fully kinematic, works on every static surface, and ends with a mantle onto
+  the top or a drop with LET GO. Painted hiders on a bookshelf are legal prey.
 
 ## Visual language
 
 - Deep indigo/violet UI surfaces; amber is the primary action, emerald marks the hider, coral the
-  hunter, magenta and sky carry the paint accents. Room lighting is jewel-toned: mint Green Hall,
-  amber Library, rose Dining Room, azure Blue Parlor, lavender Entrance Hall, gold Ballroom.
+  hunter, magenta and sky carry the paint accents. The rooms themselves stay muted and dark —
+  plaster, panelling, marble and candlelight — so colour belongs to the props: upholstery, rugs,
+  books, toys and paintings carry the accents, the way a real house does.
 - Luckiest Guy sets wordmarks and screen titles, Bebas Neue sets headings and numbers, Lato carries
   body copy.
 - Buttons have no outline. They use a derived drop shadow and a soft top gloss for depth.
@@ -126,11 +137,13 @@ Assets/ChromaHide/Scripts/
     Shaders.cs              build-safe shader lookup (URP proxies)
   World/
     LevelDefinition.cs        level metadata, catalog and the shared ILevelWorld contract
-    Mansion.cs              six-room floor plan, walls, openings, props, lights, dust
-    ToymakerWorkshop.cs     open attic workshop, toy zones, workbenches, rope barrier, lights
+    Mansion.cs              twelve-room floor plan, walls, openings, props, lights, dust
+    ToymakerWorkshop.cs     attic workshop plus four annex wings, toy zones, workbenches, lights
+    HoldingRoom.cs          sealed hunter waiting room, built far outside the arena
+    RoomCulling.cs          portal-style room visibility (only rooms past open archways draw)
     Props.cs                procedural furniture library
     MeshBuilder.cs          boxes, cylinders, spheres, cones, tori, lofts, shared transforms
-    Builder.cs              material batches, static meshes, AABB colliders
+    Builder.cs              material batches, per-room chunked meshes, AABB colliders
     WorldQuery.cs           physics raycasts, nav grid + A*
     MaterialLibrary.cs      PBR materials from Poly Haven CC0 + generated damask/marble/rugs
     TextureFactory.cs       CPU canvas: damask, checker marble, rugs, portraits, normals
@@ -138,6 +151,7 @@ Assets/ChromaHide/Scripts/
     BodyMesh.cs             procedural skinned body, lofted rings, atlas UVs, bone weights
     CharacterRig.cs         skeleton, SkinnedMeshRenderer, poses, animator, sample points
     PaintSystem.cs          1024² paint atlas, brush stamps, gloss map, throttled uploads
+    BodyMotor.cs            shared kinematic walking/step-up/climbing motor for both roles
     PlayerController.cs     third-person camera, paint studio, eyedropper callback
     HunterController.cs     over-the-shoulder camera, rifle, reload, hit resolution
     SkinnedRaycaster.cs     baked-mesh raycasts for painting and shots
@@ -166,8 +180,10 @@ surface look dark. This was the single most expensive bug in the port.
 - URP Forward, HDR, ACES tonemapping, bloom, vignette and film grain on high quality.
 - One directional moon with soft shadows, one chandelier spot, warm point lights, a warm fill
   directional and a small camera fill for character readability.
-- Static world geometry is merged into one mesh per material (~30 draw calls) with MeshColliders for
-  raycasts. Characters are single skinned meshes (~1k vertices) with a dedicated matte paint shader.
+- Static world geometry is merged into one mesh per material per room chunk, with MeshColliders for
+  raycasts. A portal-style culling pass draws only the camera's room and the rooms visible through
+  open archways, so a typical view stays near a hundred draws even though the house is large.
+  Characters are single skinned meshes (~1k vertices) with a dedicated matte paint shader.
 - Reflection probe at the ballroom centre, baked once at startup.
 - Android: ASTC 6×6 textures, render scale 0.85 (balanced), 1024 shadow map, 60 fps target.
 
@@ -183,7 +199,8 @@ have been smoke-tested there; full fast-iteration capture remains easier in the 
 
 ## Known limitations
 
-- Single-player only; no multiplayer, wall-sticking, glow paint or character creator.
+- No glow paint or character creator. Multiplayer is client-hosted (the host is a player), so a
+  host leaving ends the room.
 - Hider auto-paint samples the wall behind the spot, the wainscot and the floor; it does not perform
   a full visibility solve.
 - The body is a stylised procedural mannequin; it is not a sculpted character.

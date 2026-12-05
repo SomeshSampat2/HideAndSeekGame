@@ -10,6 +10,7 @@ namespace ChromaHide
     public class TouchInput : MonoBehaviour
     {
         public Vector2 Move;
+        public Vector2 DebugMove;
         public Vector2 LookDelta;
         public bool LookActive;
         public bool PrimaryDown;

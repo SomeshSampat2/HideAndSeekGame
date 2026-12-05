@@ -68,6 +68,17 @@ The screenshot harness writes to `/tmp/chroma-shots`; audio samples to `/tmp/chr
 - `TouchInput` must clear latched finger ids when `Input.touchCount` reaches zero; a finger that
   lifts between frames never delivers `TouchPhase.Ended`, which leaves the paint pointer stuck
   after the first stroke.
+- Movement for both roles is the shared kinematic `BodyMotor` (walk, step-up, climb, mantle);
+  do not add Rigidbody-based movement. Climbing reads blocker info from `Builder` collision,
+  so new climbable geometry must register colliders through `Builder.AddCollider`.
+- Static geometry is chunked per room (`Builder.Chunk`) and drawn through `RoomCulling` portal
+  visibility; when adding a room, wire its archway links into the culling link list or it will
+  pop. Colliders stay active regardless of visibility — do not cull by deactivating GameObjects.
+- `Builder.ReportOverlaps` runs in development builds and logs `[ChromaHide] overlap` warnings;
+  run a capture after moving furniture and keep the report clean. Wall decor additionally
+  reserves wall patches (`Mansion.Reserve`) so mouldings and pilasters are cut around it.
+- The hunter waits in `HoldingRoom` (far outside the arena) during preparation in every mode;
+  remote hider visuals are hidden from hunter clients during networked prep as a second layer.
 - UI canvases are screen-space overlay; only panels and buttons may be raycast targets, or touch
   painting and look drags are swallowed. Sliders are an exception: their transparent hit zone, track,
   fill and handle must remain touchable.

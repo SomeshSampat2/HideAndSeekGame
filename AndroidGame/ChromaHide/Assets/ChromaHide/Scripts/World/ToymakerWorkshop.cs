@@ -60,17 +60,25 @@ namespace ChromaHide
 
         public void Build()
         {
+            Collision.Zones.Clear();
+            Collision.Zones.Add(new Rect(-24.6f, -22.6f, 49.2f, 45.2f));
+
+            Builder.Chunk = "hall";
             BuildShell();
             BuildFloorDetails();
             BuildWorkbenches();
             BuildStorage();
             BuildToyZones();
             BuildWallDetails();
+            BuildWings();
+            Builder.Chunk = "hall";
             BuildBarrier();
             BuildLights();
             BuildDust();
             BuildShafts();
             BuildWaypoints();
+            HoldingRoom.Build(Builder, m, m.WoodPlywood, m.WoodToyFloor, m.CeilingCream, new Color(1f, 0.82f, 0.58f));
+            Builder.ReportOverlaps("workshop");
             List<GameObject> staticObjects = Builder.BuildStatic();
             foreach (GameObject staticObject in staticObjects)
             {
@@ -80,11 +88,23 @@ namespace ChromaHide
                     renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
+            culling = new RoomCulling(Builder.ChunkObjects, RegionAt);
+            foreach (string wing in new[] { "west", "east", "north", "south" }) culling.Link("hall", wing);
+
             List<NavGrid.Rect2> rects = new List<NavGrid.Rect2>
             {
-                new NavGrid.Rect2(-11.65f, 11.65f, -9.65f, 9.65f)
+                new NavGrid.Rect2(-11.65f, 11.65f, -9.65f, 9.65f),
+                new NavGrid.Rect2(-23.65f, -12.35f, -9.65f, 9.65f),
+                new NavGrid.Rect2(12.35f, 23.65f, -9.65f, 9.65f),
+                new NavGrid.Rect2(-11.65f, 11.65f, 10.35f, 21.65f),
+                new NavGrid.Rect2(-11.65f, 11.65f, -21.65f, -10.35f),
+                new NavGrid.Rect2(-12.4f, -11.6f, -1.5f, 0.9f),
+                new NavGrid.Rect2(11.6f, 12.4f, -0.9f, 1.5f),
+                new NavGrid.Rect2(-3.9f, -1.9f, 9.6f, 10.4f),
+                new NavGrid.Rect2(1.9f, 3.9f, 9.6f, 10.4f),
+                new NavGrid.Rect2(-0.9f, 0.9f, -10.4f, -9.6f)
             };
-            Nav = new NavGrid(-12f, 12f, -10f, 10f, rects, Colliders, 0.31f, 1.7f);
+            Nav = new NavGrid(-24.3f, 24.3f, -22.3f, 22.3f, rects, Colliders, 0.31f, 1.7f);
         }
 
         private void Box(Material material, Vector3 center, Vector3 size, float uv = 1f)
@@ -114,27 +134,38 @@ namespace ChromaHide
             Builder.Batch(material).Sphere(center, radius, segments, rings, m.BaseColor(material));
         }
 
+        private const float DoorTop = 3.3f;
+        private RoomCulling culling;
+
+        private static string RegionAt(float x, float z)
+        {
+            if (Mathf.Abs(x) <= 12f && Mathf.Abs(z) <= 10f) return "hall";
+            if (x < -12f && x > -24.5f && Mathf.Abs(z) <= 10f) return "west";
+            if (x > 12f && x < 24.5f && Mathf.Abs(z) <= 10f) return "east";
+            if (z > 10f && z < 22.5f && Mathf.Abs(x) <= 12f) return "north";
+            if (z < -10f && z > -22.5f && Mathf.Abs(x) <= 12f) return "south";
+            return null;
+        }
+        private float[] battenSkip;
+        private List<Vector2> activeGaps = new List<Vector2>();
+
+        private static Vector3 WallPos(bool alongX, float fixedCoord, float along, float y)
+        {
+            return alongX ? new Vector3(along, y, fixedCoord) : new Vector3(fixedCoord, y, along);
+        }
+
+        private static Vector3 WallSize(bool alongX, float along, float y, float depth)
+        {
+            return alongX ? new Vector3(along, y, depth) : new Vector3(depth, y, along);
+        }
+
         private void BuildShell()
         {
+            // ---- the central hall: floor, ceiling and roof structure
             Box(m.WoodToyFloor, new Vector3(0f, -0.035f, 0f), new Vector3(24f, 0.07f, 20f), 2.0f);
             Box(m.CeilingCream, new Vector3(0f, 4.62f, 0f), new Vector3(24f, 0.16f, 20f), 1.8f);
+            Builder.AddCollider(-12f, 12f, 4.55f, 4.8f, -10f, 10f, "ceiling");
 
-            // Warm plaster above a darker plank wainscot; chunky skirting makes the walls read at mobile scale.
-            Solid(m.PlasterToy, new Vector3(0f, 2.3f, 10.08f), new Vector3(24.3f, 4.6f, 0.24f), "wall", 1.2f);
-            Solid(m.PlasterToy, new Vector3(0f, 2.3f, -10.08f), new Vector3(24.3f, 4.6f, 0.24f), "wall", 1.2f);
-            Solid(m.PlasterToy, new Vector3(-12.08f, 2.3f, 0f), new Vector3(0.24f, 4.6f, 20.3f), "wall", 1.2f);
-            Solid(m.PlasterToy, new Vector3(12.08f, 2.3f, 0f), new Vector3(0.24f, 4.6f, 20.3f), "wall", 1.2f);
-
-            Box(m.ToyPaintSage, new Vector3(0f, 0.72f, 9.91f), new Vector3(23.8f, 1.34f, 0.08f), 1.1f);
-            Box(m.ToyPaintSage, new Vector3(0f, 0.72f, -9.91f), new Vector3(23.8f, 1.34f, 0.08f), 1.1f);
-            Box(m.ToyPaintSage, new Vector3(-11.91f, 0.72f, 0f), new Vector3(0.08f, 1.34f, 19.8f), 1.1f);
-            Box(m.ToyPaintSage, new Vector3(11.91f, 0.72f, 0f), new Vector3(0.08f, 1.34f, 19.8f), 1.1f);
-            Box(m.WoodPlywood, new Vector3(0f, 1.43f, 9.86f), new Vector3(23.9f, 0.09f, 0.13f), 1.1f);
-            Box(m.WoodPlywood, new Vector3(0f, 1.43f, -9.86f), new Vector3(23.9f, 0.09f, 0.13f), 1.1f);
-            Box(m.WoodPlywood, new Vector3(-11.86f, 1.43f, 0f), new Vector3(0.13f, 0.09f, 19.8f), 1.1f);
-            Box(m.WoodPlywood, new Vector3(11.86f, 1.43f, 0f), new Vector3(0.13f, 0.09f, 19.8f), 1.1f);
-
-            // Roof beams and upright posts give the attic scale without blocking navigation.
             for (int i = 0; i < 6; i++)
             {
                 float z = -8.2f + i * 3.25f;
@@ -146,27 +177,8 @@ namespace ChromaHide
                 Box(m.WoodPlywood, new Vector3(x, 2.2f, z), new Vector3(0.22f, 4.4f, 0.22f), 1.2f);
                 Builder.AddColliderCentered(x, z, 0.28f, 0.28f, 4.2f, "post");
             }
-
-            // Cross-beams, wall battens, skirting and diagonal attic braces break the large flat shell
-            // into crafted joinery instead of untextured boxes.
             foreach (float x in new[] { -8f, -4f, 0f, 4f, 8f })
                 Box(m.WoodPlywood, new Vector3(x, 4.43f, 0f), new Vector3(0.18f, 0.18f, 19.8f), 1.2f);
-            for (int i = 0; i < 8; i++)
-            {
-                float x = -10.5f + i * 3f;
-                Box(m.WoodPlywood, new Vector3(x, 2.95f, 9.88f), new Vector3(0.1f, 2.9f, 0.1f), 1.1f);
-                Box(m.WoodPlywood, new Vector3(x, 2.95f, -9.88f), new Vector3(0.1f, 2.9f, 0.1f), 1.1f);
-            }
-            for (int i = 0; i < 6; i++)
-            {
-                float z = -7.5f + i * 3f;
-                Box(m.WoodPlywood, new Vector3(-11.88f, 2.95f, z), new Vector3(0.1f, 2.9f, 0.1f), 1.1f);
-                Box(m.WoodPlywood, new Vector3(11.88f, 2.95f, z), new Vector3(0.1f, 2.9f, 0.1f), 1.1f);
-            }
-            Box(m.WoodPlywood, new Vector3(0f, 0.12f, 9.84f), new Vector3(23.9f, 0.22f, 0.14f), 1.1f);
-            Box(m.WoodPlywood, new Vector3(0f, 0.12f, -9.84f), new Vector3(23.9f, 0.22f, 0.14f), 1.1f);
-            Box(m.WoodPlywood, new Vector3(-11.84f, 0.12f, 0f), new Vector3(0.14f, 0.22f, 19.8f), 1.1f);
-            Box(m.WoodPlywood, new Vector3(11.84f, 0.12f, 0f), new Vector3(0.14f, 0.22f, 19.8f), 1.1f);
             foreach (float x in new[] { -10.9f, 10.9f })
             foreach (float z in new[] { -7.6f, -2.6f, 2.6f, 7.6f })
             {
@@ -182,6 +194,263 @@ namespace ChromaHide
                 Box(m.WoodPlywood, new Vector3(x + 1.68f, 4.48f, -0.8f), new Vector3(0.12f, 0.12f, 1.85f), 1f);
                 Box(m.WoodPlywood, new Vector3(x, 4.47f, -0.8f), new Vector3(0.1f, 0.1f, 1.7f), 1f);
             }
+
+            // ---- walls shared by the hall and its wings carry a framed doorway and trim on both faces
+            battenSkip = new[] { -7.5f, 7.5f };
+            Wall(true, 10.08f, -12.12f, 12.12f, 0, new Vector2(-4.2f, -1.6f), new Vector2(1.6f, 4.2f));
+            Wall(true, -10.08f, -12.12f, 12.12f, 0, new Vector2(-1.2f, 1.2f));
+            battenSkip = null;
+            Wall(false, -12.08f, -10.2f, 10.2f, 0, new Vector2(-1.8f, 1.2f));
+            Wall(false, 12.08f, -10.2f, 10.2f, 0, new Vector2(-1.2f, 1.8f));
+
+            // ---- the four wings
+            WingShell("west", -24f, -12f, -10f, 10f);
+            Wall(false, -24.08f, -10.2f, 10.2f, 1);
+            Wall(true, 10.08f, -24.12f, -11.88f, -1);
+            Wall(true, -10.08f, -24.12f, -11.88f, 1);
+
+            WingShell("east", 12f, 24f, -10f, 10f);
+            Wall(false, 24.08f, -10.2f, 10.2f, -1);
+            Wall(true, 10.08f, 11.88f, 24.12f, -1);
+            Wall(true, -10.08f, 11.88f, 24.12f, 1);
+
+            WingShell("north", -12f, 12f, 10f, 22f);
+            Wall(true, 22.08f, -12.12f, 12.12f, -1);
+            Wall(false, -12.08f, 10.2f, 22.12f, 1);
+            Wall(false, 12.08f, 10.2f, 22.12f, -1);
+
+            WingShell("south", -12f, 12f, -22f, -10f);
+            Wall(true, -22.08f, -12.12f, 12.12f, 1);
+            Wall(false, -12.08f, -22.12f, -10.2f, 1);
+            Wall(false, 12.08f, -22.12f, -10.2f, -1);
+            Builder.Chunk = "hall";
+        }
+
+        private void WingShell(string name, float x1, float x2, float z1, float z2)
+        {
+            Builder.Chunk = name;
+            float cx = (x1 + x2) * 0.5f;
+            float cz = (z1 + z2) * 0.5f;
+            float w = x2 - x1;
+            float d = z2 - z1;
+            Box(m.WoodToyFloor, new Vector3(cx, -0.035f, cz), new Vector3(w, 0.07f, d), 2.0f);
+            Box(m.CeilingCream, new Vector3(cx, 4.62f, cz), new Vector3(w, 0.16f, d), 1.8f);
+            Builder.AddCollider(x1, x2, 4.55f, 4.8f, z1, z2, "ceiling");
+            if (w >= d)
+            {
+                for (float z = z1 + 1.6f; z < z2 - 0.5f; z += 3.2f) Box(m.WoodPlywood, new Vector3(cx, 4.36f, z), new Vector3(w, 0.24f, 0.24f), 1.2f);
+                foreach (float x in new[] { cx - 6f, cx, cx + 6f }) Box(m.WoodPlywood, new Vector3(x, 4.43f, cz), new Vector3(0.18f, 0.18f, d - 0.2f), 1.2f);
+            }
+            else
+            {
+                for (float x = x1 + 1.6f; x < x2 - 0.5f; x += 3.2f) Box(m.WoodPlywood, new Vector3(x, 4.36f, cz), new Vector3(0.24f, 0.24f, d), 1.2f);
+                foreach (float z in new[] { cz - 6f, cz, cz + 6f }) Box(m.WoodPlywood, new Vector3(cx, 4.43f, z), new Vector3(w - 0.2f, 0.18f, 0.18f), 1.2f);
+            }
+            Box(m.DaySky, new Vector3(cx, 4.515f, cz), new Vector3(3.2f, 0.025f, 1.75f), 1f);
+            Box(m.WoodPlywood, new Vector3(cx, 4.48f, cz - 0.92f), new Vector3(3.45f, 0.12f, 0.12f), 1f);
+            Box(m.WoodPlywood, new Vector3(cx, 4.48f, cz + 0.92f), new Vector3(3.45f, 0.12f, 0.12f), 1f);
+            Box(m.WoodPlywood, new Vector3(cx - 1.68f, 4.48f, cz), new Vector3(0.12f, 0.12f, 1.85f), 1f);
+            Box(m.WoodPlywood, new Vector3(cx + 1.68f, 4.48f, cz), new Vector3(0.12f, 0.12f, 1.85f), 1f);
+        }
+
+        /// <summary>
+        /// A wall run with optional floor-level doorways. faces: +1 trims the +side face, -1 the -side
+        /// face, 0 both. Doorways get walnut jambs and a header, and the wall above them stays solid.
+        /// </summary>
+        private void Wall(bool alongX, float fixedCoord, float a0, float a1, int faces, params Vector2[] gaps)
+        {
+            const float thick = 0.24f;
+            const float height = 4.6f;
+            List<Vector2> solids = new List<Vector2>();
+            float cursor = a0;
+            foreach (Vector2 g in gaps)
+            {
+                if (g.x > cursor) solids.Add(new Vector2(cursor, g.x));
+                cursor = g.y;
+            }
+            if (cursor < a1) solids.Add(new Vector2(cursor, a1));
+
+            foreach (Vector2 s in solids)
+                Solid(m.PlasterToy, WallPos(alongX, fixedCoord, (s.x + s.y) * 0.5f, height * 0.5f), WallSize(alongX, s.y - s.x, height, thick), "wall", 1.2f);
+
+            foreach (Vector2 g in gaps)
+            {
+                float len = g.y - g.x;
+                float c = (g.x + g.y) * 0.5f;
+                float lintel = height - DoorTop;
+                Solid(m.PlasterToy, WallPos(alongX, fixedCoord, c, DoorTop + lintel * 0.5f), WallSize(alongX, len, lintel, thick), "wall", 1.2f);
+                foreach (float edge in new[] { g.x, g.y })
+                    Box(m.WoodWalnut, WallPos(alongX, fixedCoord, edge, DoorTop * 0.5f), WallSize(alongX, 0.16f, DoorTop, thick + 0.12f), 1.2f);
+                Box(m.WoodWalnut, WallPos(alongX, fixedCoord, c, DoorTop + 0.07f), WallSize(alongX, len + 0.32f, 0.16f, thick + 0.12f), 1.2f);
+            }
+
+            activeGaps = new List<Vector2>(gaps);
+            if (faces >= 0) Trims(alongX, fixedCoord, 1f, solids);
+            if (faces <= 0) Trims(alongX, fixedCoord, -1f, solids);
+        }
+
+        private void Trims(bool alongX, float fixedCoord, float d, List<Vector2> solids)
+        {
+            foreach (Vector2 s in solids)
+            {
+                float len = s.y - s.x;
+                float c = (s.x + s.y) * 0.5f;
+                Box(m.ToyPaintSage, WallPos(alongX, fixedCoord + d * 0.17f, c, 0.72f), WallSize(alongX, len, 1.34f, 0.08f), 1.1f);
+                Box(m.WoodPlywood, WallPos(alongX, fixedCoord + d * 0.22f, c, 1.43f), WallSize(alongX, len, 0.09f, 0.13f), 1.1f);
+                Box(m.WoodPlywood, WallPos(alongX, fixedCoord + d * 0.24f, c, 0.12f), WallSize(alongX, len, 0.22f, 0.14f), 1.1f);
+                float first = Mathf.Ceil((s.x + 0.35f - 1.5f) / 3f) * 3f + 1.5f;
+                for (float p = first; p < s.y - 0.35f; p += 3f)
+                {
+                    bool blocked = battenSkip != null && System.Array.IndexOf(battenSkip, p) >= 0;
+                    foreach (Vector2 g in activeGaps)
+                        if (p > g.x - 0.3f && p < g.y + 0.3f) blocked = true;
+                    if (blocked) continue;
+                    Box(m.WoodPlywood, WallPos(alongX, fixedCoord + d * 0.2f, p, 2.95f), WallSize(alongX, 0.1f, 2.9f, 0.1f), 1.1f);
+                }
+            }
+        }
+
+        private void PaintCans(float x, float z)
+        {
+            Material[] lids = { m.Balloons[0], m.Balloons[3], m.Balloons[2], m.Balloons[1] };
+            for (int i = 0; i < 4; i++)
+            {
+                float px = x + (i % 2) * 0.42f - 0.21f;
+                float pz = z + (i / 2) * 0.42f - 0.21f;
+                Cyl(m.Iron, new Vector3(px, 0.17f, pz), 0.17f, 0.17f, 0.34f, 14);
+                Cyl(lids[i], new Vector3(px, 0.345f, pz), 0.15f, 0.15f, 0.02f, 14);
+                Builder.Batch(m.Iron).CylinderBetween(new Vector3(px - 0.17f, 0.3f, pz), new Vector3(px + 0.17f, 0.3f, pz), 0.008f, 0.008f, 5, 1f, m.BaseColor(m.Iron));
+            }
+            Builder.AddColliderCentered(x, z, 1.0f, 1.0f, 0.4f, "paint cans");
+        }
+
+        private void PuppetStage(float x, float z)
+        {
+            Rounded(m.WoodPlywood, new Vector3(x, 0.45f, z), new Vector3(6f, 0.9f, 3f), 0.05f, 1.2f, 1);
+            Builder.AddColliderCentered(x, z, 6f, 3f, 0.9f, "puppet stage");
+            Box(m.WoodWalnut, new Vector3(x, 2.05f, z - 1.4f), new Vector3(5.6f, 2.3f, 0.12f), 1.2f);
+            Box(m.DaySky, new Vector3(x, 2.0f, z - 1.33f), new Vector3(4.6f, 1.8f, 0.03f), 1f);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Rounded(m.WoodWalnut, new Vector3(x + s * 2.95f, 1.9f, z + 1.35f), new Vector3(0.3f, 2.0f, 0.3f), 0.04f, 1.1f, 1);
+                Box(m.Curtains[s < 0f ? 0 : 1], new Vector3(x + s * 2.35f, 1.9f, z + 1.2f), new Vector3(0.9f, 2.0f, 0.14f), 1f);
+                Builder.AddColliderCentered(x + s * 2.95f, z + 1.35f, 0.3f, 0.3f, 2.0f, "post", 0.9f);
+            }
+            Rounded(m.WoodWalnut, new Vector3(x, 3.1f, z + 1.35f), new Vector3(6.2f, 0.5f, 0.3f), 0.05f, 1.1f, 1);
+            Box(m.Gold, new Vector3(x, 3.1f, z + 1.52f), new Vector3(3.0f, 0.22f, 0.02f), 1f);
+        }
+
+        private void BuildWings()
+        {
+            Color warm = new Color(1f, 0.76f, 0.52f);
+
+            // ---- west: the paint and glue room
+            Builder.Chunk = "west";
+            Workbench(-18f, -6.2f, 4.4f, 1.5f);
+            Workbench(-18f, 6.4f, 4.4f, 1.5f);
+            Workbench(-21.5f, 0.2f, 2.4f, 1.3f);
+            ToyShelf(-23.3f, -5.5f, 0f, 3.4f, 2.7f);
+            ToyShelf(-23.3f, 5.5f, 0f, 3.4f, 2.7f);
+            CrateStack(-22.8f, -9f, 1.2f);
+            CrateStack(-22.6f, 9f, 1f);
+            CrateStack(-13f, -9f, 0.9f);
+            TeddyBear(-16f, 0.5f, 1.4f);
+            DollHouse(-16.5f, -8.2f);
+            PatchworkRug(-18f, 0.2f, 6f, 4f, 707u);
+            PaintCans(-14f, 8.4f);
+            PaintCans(-21f, -8.6f);
+            Pegboard(-18f, 9.93f, 3.3f);
+            ToyDoll(-19.5f, -6.2f, 0.62f, m.Balloons[3]);
+            ToyDoll(-16.5f, 6.4f, 0.62f, m.Balloons[1]);
+            PendantLamp(-18f, -3f, m.Balloons[0]);
+            PendantLamp(-18f, 3.5f, m.Balloons[2]);
+            AddPoint(new Vector3(-18f, 2.65f, -3f), 2.4f, 10f, warm);
+            AddPoint(new Vector3(-18f, 2.65f, 3.5f), 2.4f, 10f, warm);
+
+            // ---- east: the train hall
+            Builder.Chunk = "east";
+            TrainSet(18f, -5f);
+            PlaceTrainModel("train-locomotive-a", new Vector3(16.6f, 0.055f, -6.4f), 90f, 0.42f);
+            PlaceTrainModel("train-carriage-wood", new Vector3(17.7f, 0.055f, -6.4f), 90f, 0.42f);
+            PlaceTrainModel("train-carriage-box", new Vector3(18.8f, 0.055f, -6.4f), 90f, 0.42f);
+            Builder.AddColliderCentered(17.7f, -6.4f, 3.2f, 0.62f, 0.72f, "toy train");
+            TrainSet(19f, 5f);
+            PlaceTrainModel("train-locomotive-a", new Vector3(17.6f, 0.055f, 6.4f), 90f, 0.42f);
+            PlaceTrainModel("train-carriage-box", new Vector3(18.7f, 0.055f, 6.4f), 90f, 0.42f);
+            Builder.AddColliderCentered(18.1f, 6.4f, 2.2f, 0.62f, 0.72f, "toy train");
+            ToyShelf(23.3f, -4.5f, 0f, 3.6f, 2.7f);
+            ToyShelf(23.3f, 4.5f, 0f, 3.6f, 2.7f);
+            Workbench(19f, 8.4f, 3.6f, 1.2f);
+            RockingHorse(14.8f, -8f);
+            ToyDrum(21f, -7.6f, 1f);
+            BlockCastle(14.6f, 3.9f);
+            CrateStack(22.8f, -8.8f, 1.1f);
+            CrateStack(22.9f, 9f, 1f);
+            SpoolCluster(15f, 8.6f);
+            JackInTheBox(21.5f, -0.5f);
+            PatchworkRug(21f, 0f, 3.6f, 3f, 808u);
+            PlaceToyModel("vehicle-racer", new Vector3(21.2f, 0.035f, -3f), 20f, 1f, true);
+            PlaceToyModel("vehicle-truck", new Vector3(14.6f, 0.035f, -3.2f), -70f, 1f, true);
+            PendantLamp(18f, -1.5f, m.Balloons[3]);
+            AddPoint(new Vector3(18f, 2.65f, -1.5f), 2.4f, 10f, warm);
+            AddPoint(new Vector3(18f, 2.65f, 6f), 2.2f, 9f, warm);
+
+            // ---- south: the puppet atelier
+            Builder.Chunk = "south";
+            PuppetStage(0f, -19.5f);
+            DollHouse(-8f, -11.2f);
+            DollHouse(8f, -11.2f);
+            ToyShelf(-11.35f, -16f, 0f, 3.6f, 2.7f);
+            ToyShelf(11.35f, -16f, 0f, 3.6f, 2.7f);
+            Workbench(-6.2f, -12.8f, 3.4f, 1.3f);
+            Workbench(6.2f, -12.8f, 3.4f, 1.3f);
+            TeddyBear(-9.2f, -14.8f, 1f);
+            TeddyBear(9.2f, -18.2f, 1.2f);
+            ToyDoll(-6.2f, -12.8f, 0.62f, m.Balloons[0]);
+            ToyDoll(6.2f, -12.8f, 0.62f, m.Balloons[2]);
+            CrateStack(-10.2f, -21f, 1f);
+            CrateStack(10.2f, -21f, 1.1f);
+            Props.Bench(Builder, m, -3f, -15.4f, Mathf.PI, m.VelvetGreen);
+            Props.Bench(Builder, m, 3f, -15.4f, Mathf.PI, m.VelvetGreen);
+            Props.Bench(Builder, m, -3f, -16.8f, Mathf.PI, m.VelvetGreen);
+            Props.Bench(Builder, m, 3f, -16.8f, Mathf.PI, m.VelvetGreen);
+            PatchworkRug(0f, -15.8f, 7f, 3f, 909u);
+            PendantLamp(-4f, -16f, m.Balloons[5]);
+            PendantLamp(4f, -16f, m.Balloons[3]);
+            AddPoint(new Vector3(-4f, 2.65f, -16f), 2.4f, 10f, warm);
+            AddPoint(new Vector3(4f, 2.65f, -16f), 2.4f, 10f, warm);
+            AddPoint(new Vector3(0f, 2.8f, -20.4f), 2.6f, 9f, new Color(1f, 0.7f, 0.46f));
+
+            // ---- north: the packing warehouse, with aisles between tall shelf rows
+            Builder.Chunk = "north";
+            foreach (float z in new[] { 14f, 18f })
+            {
+                ToyShelf(-8.8f, z, Mathf.PI * 0.5f, 3.6f, 2.7f);
+                ToyShelf(-5f, z, Mathf.PI * 0.5f, 3.6f, 2.7f);
+                ToyShelf(5f, z, Mathf.PI * 0.5f, 3.6f, 2.7f);
+                ToyShelf(8.8f, z, Mathf.PI * 0.5f, 3.6f, 2.7f);
+            }
+            ToyShelf(-11.35f, 13f, 0f, 3.4f, 2.7f);
+            ToyShelf(-11.35f, 19.5f, 0f, 3.4f, 2.7f);
+            ToyShelf(11.35f, 13f, 0f, 3.4f, 2.7f);
+            ToyShelf(11.35f, 19.5f, 0f, 3.4f, 2.7f);
+            WrappingStation(-6.5f, 11.6f);
+            WrappingStation(6.5f, 11.6f);
+            CrateStack(-9f, 20.9f, 1.1f);
+            CrateStack(-6.5f, 20.9f, 1f);
+            CrateStack(6.5f, 20.9f, 1.1f);
+            CrateStack(9.2f, 20.8f, 1.2f);
+            CrateStack(0f, 20.8f, 1.3f);
+            Props.Barrel(Builder, m, -11.1f, 10.75f);
+            Props.Barrel(Builder, m, 11.1f, 10.75f);
+            Props.GiftCluster(Builder, m, 0f, 16f, 0f, 6);
+            PendantLamp(-6.5f, 16f, m.Balloons[0]);
+            PendantLamp(6.5f, 16f, m.Balloons[2]);
+            PendantLamp(0f, 12.6f, m.Balloons[5]);
+            AddPoint(new Vector3(-6.5f, 2.65f, 16f), 2.6f, 10f, warm);
+            AddPoint(new Vector3(6.5f, 2.65f, 16f), 2.6f, 10f, warm);
+            AddPoint(new Vector3(0f, 2.7f, 19.8f), 2.4f, 10f, new Color(1f, 0.72f, 0.46f));
+            Builder.Chunk = "hall";
         }
 
         private void BuildFloorDetails()
@@ -246,8 +515,8 @@ namespace ChromaHide
             Workbench(-8.0f, 8.05f, 2.5f, 1.2f);
 
             // Pegboards and tool rails behind the two side benches.
-            Pegboard(-8.0f, 9.82f, 3.3f);
-            Pegboard(7.8f, 9.82f, 3.3f);
+            Pegboard(-8.0f, 9.93f, 3.3f);
+            Pegboard(7.8f, 9.93f, 3.3f);
         }
 
         private void Workbench(float x, float z, float width, float depth)
@@ -381,32 +650,35 @@ namespace ChromaHide
             ToyShelf(-11.35f, 4.0f, 0f, 3.5f, 2.7f);
             ToyShelf(11.35f, -3.8f, 0f, 3.6f, 2.7f);
             ToyShelf(11.35f, 4.2f, 0f, 3.3f, 2.7f);
-            CrateStack(-9.7f, -8.35f, 1.15f);
+            CrateStack(-11f, -8.5f, 0.95f);
             CrateStack(10.0f, 5.35f, 1.05f);
             CrateStack(-10.0f, 5.35f, 0.9f);
         }
 
         private void ToyShelf(float x, float z, float yaw, float width, float height)
         {
-            // Axis-aligned wall shelves. The visual back faces the wall; contents stay bright and chunky.
+            // The visual back faces the wall (or the aisle for rotated rows); contents stay chunky.
             bool west = x < 0f;
+            bool rotated = Mathf.Abs(Mathf.Sin(yaw)) > 0.5f;
             float depth = 0.58f;
-            Rounded(m.WoodPlywood, new Vector3(x, height * 0.5f, z), new Vector3(depth, height, width), 0.04f, 1.2f, 1);
-            Builder.AddColliderCentered(x, z, depth, width, height, "toy shelf");
+            Builder.Push(new Vector3(x, 0f, z), Quaternion.Euler(0f, yaw * Mathf.Rad2Deg, 0f));
+            Rounded(m.WoodPlywood, new Vector3(0f, height * 0.5f, 0f), new Vector3(depth, height, width), 0.04f, 1.2f, 1);
             for (int shelf = 0; shelf < 4; shelf++)
             {
                 float y = 0.35f + shelf * (height - 0.45f) / 3f;
-                Rounded(m.WoodPlywood, new Vector3(x + (west ? 0.05f : -0.05f), y, z), new Vector3(depth + 0.08f, 0.07f, width + 0.06f), 0.018f, 1.2f, 1);
-                int count = 4;
-                for (int i = 0; i < count; i++)
+                Rounded(m.WoodPlywood, new Vector3(west ? 0.05f : -0.05f, y, 0f), new Vector3(depth + 0.08f, 0.07f, width + 0.06f), 0.018f, 1.2f, 1);
+                for (int i = 0; i < 4; i++)
                 {
-                    float pz = z - width * 0.39f + i * width * 0.25f;
-                    float px = x + (west ? 0.22f : -0.22f);
+                    float pz = -width * 0.39f + i * width * 0.25f;
+                    float px = west ? 0.22f : -0.22f;
                     Material mat = m.Balloons[(shelf + i) % m.Balloons.Length];
                     if ((i + shelf) % 3 == 0) Sphere(mat, new Vector3(px, y + 0.18f, pz), 0.15f, 10, 7);
                     else Box(mat, new Vector3(px, y + 0.16f, pz), new Vector3(0.25f, 0.25f, 0.25f), 1f);
                 }
             }
+            Builder.Pop();
+            if (rotated) Builder.AddColliderCentered(x, z, width, depth, height, "toy shelf");
+            else Builder.AddColliderCentered(x, z, depth, width, height, "toy shelf");
         }
 
         private void CrateStack(float x, float z, float scale)
@@ -426,7 +698,7 @@ namespace ChromaHide
 
         private void BuildToyZones()
         {
-            BlockCastle(-6.6f, -1.8f);
+            BlockCastle(-6.6f, -2.1f);
             TeddyBear(-9.2f, -6.3f, 1.1f);
             DollHouse(-8.9f, -8.4f);
             TrainSet(7.7f, -5.9f);
@@ -802,21 +1074,21 @@ namespace ChromaHide
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.00165f;
-            RenderSettings.fogColor = new Color(0.52f, 0.61f, 0.73f);
+            RenderSettings.fogDensity = 0.0035f;
+            RenderSettings.fogColor = new Color(0.16f, 0.15f, 0.14f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.76f, 0.84f, 0.97f);
-            RenderSettings.ambientEquatorColor = new Color(0.9f, 0.79f, 0.62f);
-            RenderSettings.ambientGroundColor = new Color(0.48f, 0.39f, 0.31f);
-            RenderSettings.ambientIntensity = 1.1f;
+            RenderSettings.ambientSkyColor = new Color(0.36f, 0.38f, 0.42f);
+            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.29f, 0.23f);
+            RenderSettings.ambientGroundColor = new Color(0.15f, 0.12f, 0.1f);
+            RenderSettings.ambientIntensity = 1f;
             DynamicGI.UpdateEnvironment();
 
             GameObject moonGo = new GameObject("Workshop Daylight");
             moonGo.transform.SetParent(Root, false);
             moon = moonGo.AddComponent<Light>();
             moon.type = LightType.Directional;
-            moon.color = new Color(1f, 0.94f, 0.82f);
-            moon.intensity = 1.55f;
+            moon.color = new Color(0.95f, 0.88f, 0.76f);
+            moon.intensity = 0.8f;
             moon.shadows = LightShadows.None;
             moon.shadowStrength = 0.3f;
             moon.shadowBias = 0.025f;
@@ -828,7 +1100,7 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = new Color(1f, 0.94f, 0.82f);
-            fill.intensity = 0.68f;
+            fill.intensity = 0.42f;
             fill.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.LookRotation((new Vector3(0f, 1.1f, 1.2f) - new Vector3(-2.5f, 5.5f, -9f)).normalized);
 
@@ -837,7 +1109,7 @@ namespace ChromaHide
             keySpot = spotGo.AddComponent<Light>();
             keySpot.type = LightType.Spot;
             keySpot.color = new Color(1f, 0.82f, 0.58f);
-            keySpot.intensity = 17f;
+            keySpot.intensity = 13f;
             keySpot.range = 22f;
             keySpot.spotAngle = 112f;
             keySpot.innerSpotAngle = 60f;
@@ -851,8 +1123,8 @@ namespace ChromaHide
             AddPoint(new Vector3(-5.2f, 2.65f, 1.9f), 2.6f, 10f, new Color(1f, 0.72f, 0.48f));
             AddPoint(new Vector3(5.2f, 2.65f, 1.9f), 2.5f, 10f, new Color(1f, 0.78f, 0.52f));
             AddPoint(new Vector3(0f, 2.7f, -3.4f), 2.2f, 10f, new Color(1f, 0.76f, 0.5f));
-            AddPoint(new Vector3(-8.8f, 2.4f, -6.3f), 3.2f, 8f, new Color(1f, 0.56f, 0.52f));
-            AddPoint(new Vector3(8.0f, 2.4f, -5.8f), 3.1f, 8f, new Color(0.56f, 0.78f, 1f));
+            AddPoint(new Vector3(-8.8f, 2.4f, -6.3f), 2.6f, 8f, new Color(1f, 0.7f, 0.48f));
+            AddPoint(new Vector3(8.0f, 2.4f, -5.8f), 2.4f, 8f, new Color(0.95f, 0.86f, 0.72f));
             AddPoint(new Vector3(0f, 2.8f, 6.9f), 2.1f, 9f, new Color(1f, 0.72f, 0.42f));
         }
 
@@ -953,6 +1225,8 @@ namespace ChromaHide
         public void Update(float dt)
         {
             time += dt;
+            Camera view = Camera.main;
+            if (culling != null && view != null) culling.Update(view.transform.position);
             float flicker = 0.92f + Mathf.Sin(time * 5.7f) * 0.04f + Mathf.Sin(time * 11.3f + 0.8f) * 0.025f;
             for (int i = 0; i < flickerLights.Count; i++)
                 if (flickerLights[i] != null) flickerLights[i].intensity = flickerBase[i] * flicker;
@@ -989,11 +1263,19 @@ namespace ChromaHide
             if (x > -2.4f && x < 2.4f && z > 5.4f && z < 8.2f) return "rug";
             // The paint-splattered cutting paper softens footsteps around the central bench.
             if (x > -3.7f && x < 3.7f && z > -1.5f && z < 3.1f) return "rug";
+            if (x > -21f && x < -15f && z > -1.8f && z < 2.2f) return "rug";
+            if (x > 19.2f && x < 22.8f && z > -1.5f && z < 1.5f) return "rug";
+            if (x > -3.5f && x < 3.5f && z > -17.3f && z < -14.3f) return "rug";
             return "wood";
         }
 
         public string ZoneLabelAt(float x, float z)
         {
+            if (x > 100f) return "The Holding Room";
+            if (x < -12f) return "The Paint & Glue Room";
+            if (x > 12f) return "The Train Hall";
+            if (z > 10f) return "The Packing Warehouse";
+            if (z < -10f) return "The Puppet Atelier";
             if (z > 5.1f) return "The Packing Nook";
             if (z > 2.35f) return "The Wrapping Floor";
             if (x < -5f && z < -3.5f) return "The Doll Corner";

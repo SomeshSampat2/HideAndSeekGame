@@ -262,12 +262,13 @@ namespace ChromaHide
             RoundRunning = true;
             Caught = false;
             SyncLocalRoleUi();
+            World?.RemoveBarrier();
             if (IsHunter)
             {
-                // Hunter waits blind at the vestibule while hiders hide.
+                // The hunter waits in a sealed room, out of sight of the arena, while hiders hide.
                 if (LocalHunter != null)
                 {
-                    LocalHunter.Spawn(World.GetHunterSpawn(), Mathf.PI);
+                    LocalHunter.Spawn(HoldingRoom.Spawn, HoldingRoom.SpawnYaw);
                     LocalHunter.OnFireRequest = RequestFire;
                     LocalHunter.CanFire = false;
                     LocalHunter.TouchAimLock = false;
@@ -276,7 +277,7 @@ namespace ChromaHide
                 if (PlayerCharacter != null) PlayerCharacter.Root.SetActive(false);
                 Ui?.SetPaintAvailable(false);
                 Ui?.SetBlind(true, GameConfig.MpPrepTime);
-                Ui?.SetObjective("The hiders are painting themselves in. Wait for the rope.");
+                Ui?.SetObjective("The hiders are hiding. The doors open when the clock ends.");
                 Ui?.SetAmmo(GameConfig.MpHunterAmmo, GameConfig.MpHunterAmmo, false);
                 Ui?.SetAiming(false);
             }
@@ -290,27 +291,30 @@ namespace ChromaHide
                 LocalPlayer.Pitch = 0f;
                 LocalPlayer.ResetCamera();
                 Ui?.SetPaintAvailable(true);
-                Ui?.SetObjective("Paint yourself into the room before the rope drops.");
+                Ui?.SetObjective("Paint yourself into the room before the hunter is released.");
                 Ui?.SetBlind(false, 0f);
                 Ui?.SetAiming(false);
             }
             Ui?.SetState(GameState.Prep);
-            Audio?.PlayPrepMusic();
+            Audio?.FadeOutMusic();
         }
 
         private void BeginHuntLocal()
         {
             World?.RemoveBarrier();
-            Audio?.PlayHuntMusic();
             Audio?.Alarm();
             SyncLocalRoleUi();
             Ui?.SetState(GameState.Hunt);
             Ui?.SetBlind(false, 0f);
             if (IsHunter)
             {
-                if (LocalHunter != null) LocalHunter.CanFire = true; // firing is network-mediated; input still flows
+                if (LocalHunter != null)
+                {
+                    LocalHunter.Spawn(World.GetHunterSpawn(), Mathf.PI);
+                    LocalHunter.CanFire = true; // firing is network-mediated; input still flows
+                }
                 Ui?.SetObjective("Find the painted hiders. Unlimited rounds.");
-                Ui?.ShowToast("THE ROPE DROPS", 2.4f);
+                Ui?.ShowToast("THE DOORS OPEN  ·  THE HUNT BEGINS", 2.4f);
             }
             else
             {
@@ -407,9 +411,10 @@ namespace ChromaHide
             {
                 if (LocalHunter == null) return;
                 OwnAvatar.Pos.Value = LocalHunter.Position;
-                OwnAvatar.Yaw.Value = LocalHunter.Yaw;
+                OwnAvatar.Yaw.Value = LocalHunter.BodyYaw;
                 OwnAvatar.Pitch.Value = LocalHunter.Pitch;
-                OwnAvatar.Speed.Value = LocalHunter.Speed;
+                OwnAvatar.Speed.Value = LocalHunter.Climbing ? LocalHunter.Motor.ClimbActivity * 2.6f : LocalHunter.Speed;
+                OwnAvatar.Pose.Value = (byte)(LocalHunter.Climbing ? PoseName.Climb : PoseName.Stand);
                 OwnAvatar.Aiming.Value = LocalHunter.Aiming;
                 OwnAvatar.AimPitch.Value = LocalHunter.Pitch;
                 OwnAvatar.Reloading.Value = LocalHunter.Reloading;
@@ -417,9 +422,9 @@ namespace ChromaHide
             else
             {
                 OwnAvatar.Pos.Value = LocalPlayer.Position;
-                OwnAvatar.Yaw.Value = LocalPlayer.Yaw;
+                OwnAvatar.Yaw.Value = LocalPlayer.BodyYaw;
                 OwnAvatar.Pitch.Value = LocalPlayer.Pitch;
-                OwnAvatar.Speed.Value = LocalPlayer.Speed;
+                OwnAvatar.Speed.Value = LocalPlayer.Climbing ? LocalPlayer.Motor.ClimbActivity * 2.6f : LocalPlayer.Speed;
                 OwnAvatar.Pose.Value = (byte)PlayerCharacter.GetPose();
                 OwnAvatar.InPaintMode.Value = LocalPlayer.PaintMode;
             }
@@ -444,7 +449,7 @@ namespace ChromaHide
                     Character visual;
                     if (!remoteHiders.TryGetValue(avatar.NetworkObjectId, out visual))
                     {
-                        visual = new Character(512, Materials.WeaveNormal, Materials, GameConfig.PlayerCharacterScale);
+                        visual = new Character((int)GameConfig.PlayerAtlasSize, Materials.WeaveNormal, Materials, GameConfig.PlayerCharacterScale);
                         visual.Root.transform.SetParent(WorldRoot, false);
                         remoteHiders[avatar.NetworkObjectId] = visual;
                         avatar.HiderVisual = visual;
@@ -456,6 +461,8 @@ namespace ChromaHide
                     PoseName pose = avatar.Alive.Value ? (PoseName)avatar.Pose.Value : PoseName.Lie;
                     if (visual.GetPose() != pose) visual.SetPose(pose);
                     visual.Update(dt, avatar.Speed.Value, Time.time);
+                    bool hiddenFromHunter = IsHunter && Phase == RoundState.PhasePrep;
+                    if (visual.Root.activeSelf == hiddenFromHunter) visual.Root.SetActive(!hiddenFromHunter);
                     if (!avatar.Alive.Value)
                     {
                         visual.Root.transform.position = pos + Vector3.down * 0.1f;
@@ -469,8 +476,9 @@ namespace ChromaHide
                 {
                     // The one hunter in the room is drawn through the seeker rig on every peer.
                     Interp(avatar, dt, out Vector3 pos, out float yaw, out float pitch);
-                    SeekerVisual.Position = new Vector3(pos.x, 0f, pos.z);
+                    SeekerVisual.Position = pos;
                     SeekerVisual.Yaw = yaw;
+                    SeekerVisual.SetClimbing(avatar.Pose.Value == (byte)PoseName.Climb);
                     SeekerVisual.SetAim(avatar.Aiming.Value, avatar.AimPitch.Value);
                     SeekerVisual.SetReloading(avatar.Reloading.Value);
                     if (!SeekerVisual.Root.activeSelf) SeekerVisual.Possess(pos, yaw);
@@ -497,6 +505,7 @@ namespace ChromaHide
                 state.Pitch = avatar.Pitch.Value;
             }
             float k = 1f - Mathf.Exp(-12f * dt);
+            if ((state.Pos - targetPos).sqrMagnitude > 400f) state.Pos = targetPos;
             state.Pos = Vector3.Lerp(state.Pos, targetPos, k);
             state.Yaw = Mathf.LerpAngle(state.Yaw * Mathf.Rad2Deg, targetYaw * Mathf.Rad2Deg, k) * Mathf.Deg2Rad;
             state.Pitch = Mathf.Lerp(state.Pitch, avatar.Pitch.Value, k);
@@ -509,7 +518,7 @@ namespace ChromaHide
         public void RequestFire()
         {
             if (!IsHunter || OwnAvatar == null || Phase != RoundState.PhaseHunt) return;
-            if (LocalHunter == null || LocalHunter.Reloading) return;
+            if (LocalHunter == null || LocalHunter.Reloading || LocalHunter.Climbing) return;
             RoundState round = RoundState.Instance;
             if (round == null || round.HunterAmmo.Value == 0) { Audio?.Empty(); return; }
             Ray ray = Cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));

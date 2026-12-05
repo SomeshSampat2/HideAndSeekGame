@@ -32,6 +32,10 @@ namespace ChromaHide
         public float ReloadTimer;
         public float Noise;
 
+        public readonly BodyMotor Motor = new BodyMotor();
+        public bool Climbing => Motor.Climbing;
+        public float BodyYaw => bodyYawSmooth;
+        public Action<bool> OnClimbChanged;
         public Action<string> OnFootstep;
         public Action<HunterShot> OnShot;
         public Action OnFireRequest;
@@ -52,8 +56,10 @@ namespace ChromaHide
         private float cooldown;
         private float stepAccum;
         private float shake;
-        private float cameraDistance = 3.6f;
+        private float cameraDistance = 3.1f;
         private float baseFov = 60f;
+        private float bodyYawSmooth;
+        private bool releaseRequested;
 
         public HunterController(Camera camera, Seeker seeker, TouchInput input, WorldQuery query, List<BoxCollider3D> colliders, Func<float, float, string> surfaceLookup)
         {
@@ -63,13 +69,28 @@ namespace ChromaHide
             this.query = query;
             this.colliders = colliders;
             this.surfaceLookup = surfaceLookup;
+            Motor.Radius = GameConfig.HunterRadius;
+            Motor.OnClimbChanged = climbing =>
+            {
+                if (climbing) Aiming = false;
+                Seeker.SetClimbing(climbing);
+                OnClimbChanged?.Invoke(climbing);
+            };
             for (int i = 0; i < bakes.Length; i++) bakes[i] = new BakedBody();
+        }
+
+        public void RequestRelease()
+        {
+            releaseRequested = true;
         }
 
         public void Spawn(Vector3 pos, float yaw = 0f)
         {
             Position = pos;
             Velocity = Vector3.zero;
+            Motor.Teleport(pos);
+            bodyYawSmooth = yaw;
+            Seeker.SetClimbing(false);
             Yaw = yaw;
             Pitch = 0.1f;
             Speed = 0f;
@@ -82,7 +103,7 @@ namespace ChromaHide
             cooldown = 0f;
             stepAccum = 0f;
             shake = 0f;
-            Seeker.Possess(new Vector3(pos.x, 0f, pos.z), yaw);
+            Seeker.Possess(pos, yaw);
             UpdateCamera(0.016f, true);
         }
 
@@ -102,6 +123,7 @@ namespace ChromaHide
             }
             if (Input.GetMouseButton(1)) Aiming = true;
             else if (!Input.IsMobile && !Input.GetMouseButton(1) && !TouchAimLock) Aiming = false;
+            if (Motor.Climbing) Aiming = false;
 
             cooldown = Mathf.Max(0f, cooldown - dt);
 
@@ -118,38 +140,36 @@ namespace ChromaHide
 
             bool sprint = Input.Key(KeyCode.LeftShift) || Input.Key(KeyCode.RightShift);
             float maxSpeed = Aiming ? 1.35f : sprint ? 3.75f : 2.7f;
-            Vector2 move = Input.Move;
+            Vector2 move = Input.Move + Input.DebugMove;
             if (Input.Key(KeyCode.W)) move.y += 1f;
             if (Input.Key(KeyCode.S)) move.y -= 1f;
             if (Input.Key(KeyCode.D)) move.x += 1f;
             if (Input.Key(KeyCode.A)) move.x -= 1f;
             if (move.sqrMagnitude > 1f) move = move.normalized;
 
-            Vector3 forward = new Vector3(Mathf.Sin(Yaw), 0f, Mathf.Cos(Yaw));
-            Vector3 right = new Vector3(Mathf.Cos(Yaw), 0f, -Mathf.Sin(Yaw));
-            Vector3 wish = forward * move.y + right * move.x;
-            Vector3 target = wish * maxSpeed;
-            Velocity.x = MathX.Damp(Velocity.x, target.x, 13f, dt);
-            Velocity.z = MathX.Damp(Velocity.z, target.z, 13f, dt);
-            if (Mathf.Abs(Velocity.x) < 0.005f) Velocity.x = 0f;
-            if (Mathf.Abs(Velocity.z) < 0.005f) Velocity.z = 0f;
+            List<BoxCollider3D> solids = hiders != null && hiders.Count > 0 ? BuildColliders(hiders) : colliders;
+            bool release = releaseRequested || Input.KeyDown(KeyCode.Space);
+            releaseRequested = false;
+            Motor.Position = Position;
+            Motor.Velocity = Velocity;
+            Motor.Step(dt, move, Yaw, maxSpeed, release, true, GameConfig.HunterHeight, solids);
+            Position = Motor.Position;
+            Velocity = Motor.Velocity;
 
-            float dx = Velocity.x * dt;
-            float dz = Velocity.z * dt;
-            if (dx != 0f || dz != 0f)
+            Speed = Motor.Climbing ? 0f : Motor.HorizontalSpeed;
+            Noise = Mathf.Clamp01((Motor.Climbing ? Motor.ClimbActivity * 1.6f : Speed) / 3.75f);
+
+            if (Motor.Climbing)
             {
-                BuildColliders(hiders);
-                MoveResult moved = Collision.MoveCapsule(Position.x, Position.z, dx, dz, 0f, 0.3f, 1.58f, moveColliders);
-                Position.x = moved.X;
-                Position.z = moved.Z;
-                if (moved.HitX) Velocity.x = 0f;
-                if (moved.HitZ) Velocity.z = 0f;
+                bodyYawSmooth = MathX.DampAngle(bodyYawSmooth, Motor.BodyYaw, 14f, dt);
+                if (!Input.LookActive) Yaw = MathX.DampAngle(Yaw, Motor.BodyYaw, 2.6f, dt);
+            }
+            else
+            {
+                bodyYawSmooth = Yaw;
             }
 
-            Speed = Mathf.Sqrt(Velocity.x * Velocity.x + Velocity.z * Velocity.z);
-            Noise = Mathf.Clamp01(Speed / 3.75f);
-
-            if (Speed > 0.08f)
+            if (Speed > 0.08f && Motor.Grounded)
             {
                 stepAccum += Speed * dt;
                 float stride = sprint ? 1.05f : 0.9f;
@@ -164,28 +184,28 @@ namespace ChromaHide
             {
                 if (!hider.Alive) continue;
                 float d = MathX.HorizontalDistance(hider.Position, Position);
-                if (d < 0.62f)
+                if (d < 0.62f && Position.y < 0.7f)
                 {
                     hider.Startle();
                     OnBump?.Invoke(hider);
                 }
             }
 
-            Eye = new Vector3(Position.x, 1.55f, Position.z);
+            Eye = new Vector3(Position.x, Position.y + GameConfig.HunterEyeHeight, Position.z);
             Forward = new Vector3(Mathf.Sin(Yaw) * Mathf.Cos(Pitch), -Mathf.Sin(Pitch), Mathf.Cos(Yaw) * Mathf.Cos(Pitch));
 
-            Seeker.Position = new Vector3(Position.x, 0f, Position.z);
-            Seeker.Yaw = Yaw;
+            Seeker.Position = Position;
+            Seeker.Yaw = bodyYawSmooth;
             Seeker.SetAim(Aiming, Pitch);
             Seeker.SetReloading(Reloading);
-            Seeker.Root.transform.position = new Vector3(Position.x, 0f, Position.z);
-            Seeker.Root.transform.rotation = Quaternion.Euler(0f, Yaw * Mathf.Rad2Deg, 0f);
+            Seeker.Root.transform.position = Position;
+            Seeker.Root.transform.rotation = Quaternion.Euler(0f, bodyYawSmooth * Mathf.Rad2Deg, 0f);
 
-            Seeker.UpdateVisualOnly(dt, Speed);
+            Seeker.UpdateVisualOnly(dt, Motor.Climbing ? Motor.ClimbActivity * 2.6f : Speed);
             UpdateCamera(dt, false);
             UpdateRifleAimTarget();
 
-            if (CanFire && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile)
+            if (CanFire && !Motor.Climbing && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile)
             {
                 if (OnFireRequest != null) OnFireRequest();
                 else TryFire(hiders);
@@ -217,7 +237,7 @@ namespace ChromaHide
 
         private void TryFire(List<Hider> hiders, bool force = false)
         {
-            if (!force && (!CanFire || Reloading || cooldown > 0f)) return;
+            if (!force && (!CanFire || Reloading || cooldown > 0f || Motor.Climbing)) return;
             if (Ammo <= 0)
             {
                 if (!force) OnEmpty?.Invoke();
@@ -292,7 +312,7 @@ namespace ChromaHide
             Seeker.SetRifleTarget(target);
         }
 
-        private void BuildColliders(List<Hider> hiders)
+        private List<BoxCollider3D> BuildColliders(List<Hider> hiders)
         {
             moveColliders.Clear();
             moveColliders.AddRange(colliders);
@@ -301,14 +321,14 @@ namespace ChromaHide
                 BoxCollider3D c = hider.GetCollider();
                 if (c != null) moveColliders.Add(c);
             }
+            return moveColliders;
         }
 
         private void UpdateCamera(float dt, bool snap)
         {
             Vector3 right = new Vector3(Mathf.Cos(Yaw), 0f, -Mathf.Sin(Yaw));
             float shoulder = Aiming ? 0.68f : 0.5f;
-            float baseY = 1.58f;
-            Vector3 shoulderOrigin = new Vector3(Position.x, baseY, Position.z);
+            Vector3 shoulderOrigin = new Vector3(Position.x, Position.y + GameConfig.HunterCameraHeight, Position.z);
             float offset = shoulder;
             if (query.FirstHit(shoulderOrigin, right, shoulder + 0.25f, out RaycastHit shoulderHit))
                 offset = Mathf.Max(0f, shoulderHit.distance - 0.18f);
@@ -330,7 +350,7 @@ namespace ChromaHide
             // Keep the arm inside the room. A 3.4 m arm clears the foyer, but in the library
             // and hallway it would otherwise end up behind a bookcase or a wall.
             if (query.FirstHit(smoothPivot, -dir, dist + 0.3f, out RaycastHit camHit))
-                dist = Mathf.Min(dist, Mathf.Max(1.15f, camHit.distance - 0.22f));
+                dist = Mathf.Min(dist, Mathf.Max(Motor.Climbing ? 0.55f : 1.15f, camHit.distance - 0.22f));
             desiredCam = smoothPivot - dir * dist;
 
 

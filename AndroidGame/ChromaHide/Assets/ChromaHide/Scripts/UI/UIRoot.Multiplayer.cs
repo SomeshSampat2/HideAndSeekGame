@@ -330,27 +330,19 @@ namespace ChromaHide
         private void EnsureBlindOverlay()
         {
             if (mpBlindOverlay != null) return;
-            mpBlindOverlay = MpScreen("Hunter Blind");
-            Image dim = UITheme.NewImage("dim", mpBlindOverlay.transform, null, UITheme.Scrim(0.55f));
+            // A light overlay over the sealed waiting room: it must never block touch look or movement.
+            mpBlindOverlay = new GameObject("Hunter Wait", typeof(RectTransform));
+            mpBlindOverlay.transform.SetParent(content, false);
+            UITheme.Stretch(mpBlindOverlay.GetComponent<RectTransform>());
+            Image dim = UITheme.NewImage("dim", mpBlindOverlay.transform, null, UITheme.Scrim(0.14f));
             UITheme.Stretch(dim.rectTransform);
-            RectTransform eyeWrap = UITheme.NewRect("eye", mpBlindOverlay.transform);
-            UITheme.At(eyeWrap, TextAnchor.UpperCenter, 0f, 150f, 170f, 170f);
-            Image eyeBack = UITheme.NewImage("back", eyeWrap, UISprites.Circle(), UITheme.Grape);
-            UITheme.Stretch(eyeBack.rectTransform);
-            UITheme.AddStroke(eyeBack, UITheme.Purple.Deep, 6f, Color.clear, Vector2.zero, 12);
-            Image eye = UITheme.NewImage("icon", eyeWrap, UISprites.Icon(UIIcon.Eye), Color.white);
-            UITheme.At(eye.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 100f, 100f);
-            UIIdle bob = eyeWrap.gameObject.AddComponent<UIIdle>();
-            bob.Move = new Vector2(0f, 10f);
-            bob.ScaleAmount = 0.04f;
-            bob.Speed = 0.5f;
-            bob.Rebase();
-            Text title = UITheme.Heading("title", mpBlindOverlay.transform, "WAIT BLIND", 112, Color.white, MathX.Hex("#3A1290"));
-            UITheme.At(title.rectTransform, TextAnchor.UpperCenter, 0f, 350f, 1500f, 140f);
-            Text sub = UITheme.Heading("sub", mpBlindOverlay.transform, "the hiders are painting themselves into the room", 40, Color.white, MathX.Hex("#3A1290"), TextAnchor.MiddleCenter, 4f, false);
-            UITheme.At(sub.rectTransform, TextAnchor.UpperCenter, 0f, 504f, 1500f, 60f);
-            mpBlindTimeText = UITheme.Heading("time", mpBlindOverlay.transform, "1:30", 190, UITheme.Sun, MathX.Hex("#7A3A00"), TextAnchor.MiddleCenter, 12f, true);
-            UITheme.At(mpBlindTimeText.rectTransform, TextAnchor.UpperCenter, 0f, 590f, 900f, 230f);
+            dim.raycastTarget = false;
+            Text sub = UITheme.Heading("sub", mpBlindOverlay.transform, "the hiders are hiding  ·  the doors open when the clock ends", 34, Color.white, MathX.Hex("#3A1290"), TextAnchor.MiddleCenter, 4f, false);
+            UITheme.At(sub.rectTransform, TextAnchor.UpperCenter, 0f, 312f, 1500f, 50f);
+            sub.raycastTarget = false;
+            mpBlindTimeText = UITheme.Heading("time", mpBlindOverlay.transform, "1:30", 120, UITheme.Sun, MathX.Hex("#7A3A00"), TextAnchor.MiddleCenter, 10f, true);
+            UITheme.At(mpBlindTimeText.rectTransform, TextAnchor.UpperCenter, 0f, 358f, 700f, 150f);
+            mpBlindTimeText.raycastTarget = false;
         }
 
         public void SetSpectating(bool on)

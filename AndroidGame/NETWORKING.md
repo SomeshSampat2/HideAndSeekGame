@@ -62,6 +62,19 @@
   and not replicated in v1: thin seam differences at body joints on remote
   views only, invisible at gameplay distance.
 
+## Hunter isolation during preparation
+
+The "hunter must not see the hiders" requirement is enforced physically, not visually:
+
+- During the hiding phase the hunter avatar (solo and multiplayer) is placed in a sealed holding
+  room (`HoldingRoom.cs`) built far outside the arena at x=240 — no openings, no windows, its own
+  furniture and candle light. The room is a separate culling chunk, so while the camera is inside
+  it the arena is not even drawn.
+- Remote hider visuals are additionally disabled on hunter clients while `Phase == PhasePrep`
+  (`MultiplayerGameMode.BindRemoteVisuals`), so even a camera glitch cannot reveal a hider.
+- When the hunt starts the hunter is moved to the arena entrance spawn. Remote clients snap rather
+  than interpolate large teleports (>20 m), so the hunter does not slide across the map.
+
 ## Deferred for later versions
 
 - Mid-match rejoin with paint op-log replay.

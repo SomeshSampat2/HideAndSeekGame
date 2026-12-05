@@ -63,6 +63,22 @@ Unity 6 uses `UnityPlayerGameActivity` (GameActivity), not `UnityPlayerActivity`
   Play Asset Delivery isn't installed.
 - **Black screen / instant exit** — check `adb logcat -s Unity` for shader or EGL errors. Verify the
   boot scene is in Build Settings and `GameBootstrap` is present.
+- **Hangs before `[ChromaHide] UI built` with the Unity main thread at 100% system CPU** — the
+  emulator's Vulkan/ranchu state is broken (seen on a days-old instance). Kill the qemu process and
+  start the AVD fresh with the documented flags; the game then boots normally. Also expect this on
+  emulators started without `-feature Vulkan`.
+- **`UnityFoldingFeaturesWrapper.init() should be called only once` crash right after install** — a
+  GameActivity launch race: the first launch after `adb install` can be re-fired by SystemUI/the
+  installer while the original activity is still booting, and the second activity instance in the
+  same process trips Unity's folding-init guard. `adb shell am force-stop` and relaunch a few
+  seconds later; subsequent launches are unaffected. Emulator/installer quirk, not a game bug.
+- **Input automation at software-render frame rates** — the emulator runs the game at a few fps, so
+  `input tap` needs a long-press form (`input swipe x y x y 700`) and multi-second waits. Sustained
+  joystick drags arrive as a burst within one or two game frames, so joystick movement cannot be
+  verified this way; use the pointer-location overlay (`settings put system pointer_location 1`) to
+  confirm touch routing instead. Coordinates are the logical rotated display space.
+- **First launch is slow on SwiftShader** — texture decode and shader compilation can take over a
+  minute before the menu appears. Wait for `[ChromaHide] setup complete` in logcat.
 - **Touch not working** — the UI must not cover the look area with a raycast target; only buttons and
   modal overlays should block. `TouchInput` ignores touches over uGUI.
 - **Too-large APK** — the total build size includes symbols; check the APK itself (`ls -lh`). Disable

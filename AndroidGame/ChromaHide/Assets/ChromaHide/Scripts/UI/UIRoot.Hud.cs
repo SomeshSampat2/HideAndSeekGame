@@ -26,6 +26,8 @@ namespace ChromaHide
         private GameObject hudHunterControls;
         private GameObject hudPaintButton;
         private GameObject hudReloadButton;
+        private GameObject hudReleaseHider;
+        private GameObject hudReleaseHunter;
         private GameObject hudAmmoPanel;
         private GameObject hudDetection;
         private GameObject hudJoystick;
@@ -55,48 +57,19 @@ namespace ChromaHide
             hudVignette = UITheme.NewImage("vignette", hudScreen.transform, UISprites.Vignette(), new Color(0.95f, 0.15f, 0.3f, 0f));
             UITheme.Stretch(hudVignette.rectTransform);
 
-            RectTransform room = UITheme.NewGlass("room", hudScreen.transform, new Vector2(570f, 114f), 57f, 0.84f);
-            UITheme.At(room, TextAnchor.UpperLeft, 32f, 26f, 570f, 114f);
-            Image roomBadge = UITheme.NewImage("badge", room, UISprites.Circle(), UITheme.Aqua);
-            UITheme.At(roomBadge.rectTransform, TextAnchor.MiddleLeft, 18f, 0f, 78f, 78f);
-            UITheme.AddStroke(roomBadge, UITheme.Teal.Deep, 4f, Color.clear, Vector2.zero, 10);
-            Image roomIcon = UITheme.NewImage("icon", roomBadge.transform, UISprites.Icon(UIIcon.Sparkle), Color.white);
-            UITheme.At(roomIcon.rectTransform, TextAnchor.MiddleCenter, 0f, 0f, 46f, 46f);
-            hudMap = UITheme.Caption("map kicker", room, "THE GRAND MANSION", 24, UITheme.Sun, TextAnchor.MiddleLeft);
-            UITheme.At(hudMap.rectTransform, TextAnchor.UpperLeft, 116f, 16f, 430f, 30f);
-            hudRoom = UITheme.Heading("room", room, "THE GRAND BALLROOM", 41, Color.white, HudStroke, TextAnchor.MiddleLeft, 3f, false);
-            UITheme.At(hudRoom.rectTransform, TextAnchor.UpperLeft, 116f, 44f, 430f, 54f);
-            PopIn(room, 0f, new Vector2(-80f, 0f), 0.5f, 0.85f);
-
-            RectTransform timer = UITheme.NewGlass("timer panel", hudScreen.transform, new Vector2(380f, 156f), 60f, 0.86f);
-            UITheme.At(timer, TextAnchor.UpperCenter, 0f, 24f, 380f, 156f);
-            hudPhase = UITheme.Caption("phase", timer, "PREPARATION", 26, UITheme.Sun, TextAnchor.MiddleCenter);
-            UITheme.At(hudPhase.rectTransform, TextAnchor.UpperCenter, 0f, 12f, 340f, 32f);
-            hudTime = UITheme.Heading("time", timer, "1:30", 90, Color.white, HudStroke, TextAnchor.MiddleCenter, 6f, true);
-            UITheme.At(hudTime.rectTransform, TextAnchor.UpperCenter, 0f, 36f, 340f, 100f);
-            hudTimerBar = UIBar.Create("bar", timer, new Vector2(310f, 18f), UITheme.Yellow, new Color(0.08f, 0.03f, 0.3f, 0.7f));
-            UITheme.At(hudTimerBar, TextAnchor.LowerCenter, 0f, 14f, 310f, 18f);
+            RectTransform timer = UITheme.NewGlass("timer panel", hudScreen.transform, new Vector2(232f, 96f), 34f, 0.86f);
+            UITheme.At(timer, TextAnchor.UpperCenter, 0f, 20f, 232f, 96f);
+            hudPhase = UITheme.Caption("phase", timer, "PREPARATION", 16, UITheme.Sun, TextAnchor.MiddleCenter);
+            UITheme.At(hudPhase.rectTransform, TextAnchor.UpperCenter, 0f, 7f, 204f, 20f);
+            hudTime = UITheme.Heading("time", timer, "1:30", 52, Color.white, HudStroke, TextAnchor.MiddleCenter, 3.5f, true);
+            UITheme.At(hudTime.rectTransform, TextAnchor.UpperCenter, 0f, 22f, 204f, 56f);
+            hudTimerBar = UIBar.Create("bar", timer, new Vector2(180f, 10f), UITheme.Yellow, new Color(0.08f, 0.03f, 0.3f, 0.7f));
+            UITheme.At(hudTimerBar, TextAnchor.LowerCenter, 0f, 8f, 180f, 10f);
             PopIn(timer, 0.05f, new Vector2(0f, 80f), 0.55f, 0.85f);
 
             Button pause = UITheme.NewRoundButton("pause", hudScreen.transform, UIIcon.Pause, 104f, UITheme.Dark);
             UITheme.At(pause.GetComponent<RectTransform>(), TextAnchor.UpperRight, 34f, 30f, 104f, 104f);
             pause.onClick.AddListener(() => OnPause?.Invoke());
-
-            RectTransform blend = UITheme.NewGlass("blend panel", hudScreen.transform, new Vector2(570f, 128f), 48f, 0.84f);
-            UITheme.At(blend, TextAnchor.UpperLeft, 32f, 156f, 570f, 128f);
-            hudBlendPanel = blend.gameObject;
-            Text blendLabel = UITheme.Caption("label", blend, "BLEND", 25, UITheme.Sun, TextAnchor.MiddleLeft);
-            UITheme.At(blendLabel.rectTransform, TextAnchor.UpperLeft, 30f, 14f, 200f, 30f);
-            hudBlendText = UITheme.Heading("value", blend, "0%", 56, Color.white, HudStroke, TextAnchor.MiddleRight, 4f, false);
-            UITheme.At(hudBlendText.rectTransform, TextAnchor.UpperRight, 108f, 6f, 200f, 64f);
-            Image swatchRing = UITheme.NewImage("swatch ring", blend, UISprites.Circle(), Color.white);
-            UITheme.At(swatchRing.rectTransform, TextAnchor.UpperRight, 28f, 14f, 58f, 58f);
-            hudBlendSwatch = UITheme.NewImage("swatch", swatchRing.transform, UISprites.Circle(), Color.white);
-            UITheme.Stretch(hudBlendSwatch.rectTransform, 5f, 5f, 5f, 5f);
-            hudBlendBar = UIBar.Create("bar", blend, new Vector2(510f, 30f), UITheme.Green, new Color(0.08f, 0.03f, 0.3f, 0.7f));
-            UITheme.At(hudBlendBar, TextAnchor.LowerLeft, 30f, 20f, 510f, 30f);
-            hudBlendBar.Set(0f, true);
-            PopIn(blend, 0.1f, new Vector2(-80f, 0f), 0.5f, 0.85f);
 
             RectTransform detectWrap = UITheme.NewRect("detection", hudScreen.transform);
             UITheme.At(detectWrap, TextAnchor.UpperCenter, 0f, 192f, 560f, 82f);
@@ -180,6 +153,12 @@ namespace ChromaHide
             UITheme.At(crouch.GetComponent<RectTransform>(), TextAnchor.LowerRight, 94f, 352f, 116f, 116f);
             crouch.onClick.AddListener(() => OnCrouch?.Invoke());
             hudCrouchCandy = crouch.GetComponent<CandyButton>();
+
+            Button letGo = UITheme.NewRoundButton("let go", container, UIIcon.Back, 116f, UITheme.Red, "LET GO");
+            UITheme.At(letGo.GetComponent<RectTransform>(), TextAnchor.LowerRight, 268f, 272f, 116f, 116f);
+            letGo.onClick.AddListener(() => OnRelease?.Invoke());
+            hudReleaseHider = letGo.gameObject;
+            hudReleaseHider.SetActive(false);
         }
 
         private void BuildHunterControls()
@@ -202,25 +181,23 @@ namespace ChromaHide
             UITheme.At(reload.GetComponent<RectTransform>(), TextAnchor.LowerRight, 98f, 356f, 116f, 116f);
             reload.onClick.AddListener(() => OnReload?.Invoke());
             hudReloadButton = reload.gameObject;
+
+            Button letGo = UITheme.NewRoundButton("let go", container, UIIcon.Back, 116f, UITheme.Red, "LET GO");
+            UITheme.At(letGo.GetComponent<RectTransform>(), TextAnchor.LowerRight, 292f, 272f, 116f, 116f);
+            letGo.onClick.AddListener(() => OnRelease?.Invoke());
+            hudReleaseHunter = letGo.gameObject;
+            hudReleaseHunter.SetActive(false);
+        }
+
+        /// <summary>The LET GO button only exists while the player is gripping a wall or object.</summary>
+        public void SetClimbing(bool on)
+        {
+            if (hudReleaseHider != null) hudReleaseHider.SetActive(on);
+            if (hudReleaseHunter != null) hudReleaseHunter.SetActive(on);
         }
 
         private void BuildAmmoPanel()
         {
-            RectTransform ammo = UITheme.NewGlass("ammo panel", hudScreen.transform, new Vector2(380f, 184f), 52f, 0.84f);
-            UITheme.At(ammo, TextAnchor.UpperRight, 34f, 156f, 380f, 184f);
-            hudAmmoPanel = ammo.gameObject;
-            Text label = UITheme.Caption("label", ammo, "RIFLE", 25, UITheme.Sun, TextAnchor.MiddleLeft);
-            UITheme.At(label.rectTransform, TextAnchor.UpperLeft, 30f, 14f, 160f, 30f);
-            hudAmmoText = UITheme.Heading("ammo", ammo, "6 / 6", 62, Color.white, HudStroke, TextAnchor.MiddleRight, 4f, false);
-            UITheme.At(hudAmmoText.rectTransform, TextAnchor.UpperRight, 28f, 6f, 260f, 70f);
-            for (int i = 0; i < 6; i++)
-            {
-                ammoPips[i] = UITheme.NewRounded("pip" + i, ammo, 8f, UITheme.Sun);
-                UITheme.At(ammoPips[i].rectTransform, TextAnchor.UpperLeft, 30f + i * 55f, 90f, 44f, 20f);
-                ammoPips[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f);
-            }
-            hudHidersText = UITheme.Caption("hiders", ammo, "3 HIDERS REMAIN", 25, Color.white, TextAnchor.MiddleLeft);
-            UITheme.At(hudHidersText.rectTransform, TextAnchor.LowerLeft, 30f, 18f, 330f, 34f);
         }
 
         private void BuildCrosshair()
@@ -264,8 +241,6 @@ namespace ChromaHide
             bool hider = Role == PlayerRole.Hider;
             hudHiderControls.SetActive(hider);
             hudHunterControls.SetActive(!hider);
-            hudBlendPanel.SetActive(hider);
-            hudAmmoPanel.SetActive(!hider);
             bool inRound = State == GameState.Prep || State == GameState.Hunt;
             if (hudCrosshair != null) hudCrosshair.SetActive(!hider && inRound);
         }
@@ -349,9 +324,9 @@ namespace ChromaHide
 
         public void SetAmmo(int ammo, int max, bool reloading)
         {
-            if (hudAmmoText == null) return;
             bool unlimited = ammo < 0 || max < 0;
             if (hudReloadButton != null) hudReloadButton.SetActive(!unlimited);
+            if (hudAmmoText == null) return;
             hudAmmoText.text = unlimited ? "UNLIMITED" : reloading ? "RELOADING" : ammo + " / " + max;
             hudAmmoText.fontSize = unlimited || reloading ? 38 : 62;
             for (int i = 0; i < ammoPips.Length; i++)

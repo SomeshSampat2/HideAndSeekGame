@@ -29,6 +29,7 @@ namespace ChromaHide
         public Action OnPaintTurn;
         public Action OnPoseOpen;
         public Action OnCrouch;
+        public Action OnRelease;
         public Action OnFire;
         public Action OnReload;
         public Action<bool> OnAim;

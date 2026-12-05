@@ -80,7 +80,7 @@ namespace ChromaHide
             Index = index;
             plans = levelPlans ?? new HiderPlan[0];
             altSpots = levelAltSpots ?? new HidingSpot[0];
-            Character = new Character(512, library.WeaveNormal, library);
+            Character = new Character((int)GameConfig.HiderAtlasSize, library.WeaveNormal, library, GameConfig.PlayerCharacterScale);
             Character.Root.transform.SetParent(parent, false);
             Character.Root.SetActive(false);
         }
@@ -254,7 +254,7 @@ namespace ChromaHide
             delta /= dist;
             Yaw = MathX.DampAngle(Yaw, Mathf.Atan2(delta.x, delta.z), 9f, dt);
             MoveResult moved = Collision.MoveCapsule(Position.x, Position.z, delta.x * speedValue * dt, delta.z * speedValue * dt,
-                0f, GameConfig.HiderRadius, 1.52f, colliders);
+                0f, GameConfig.HiderRadius, 1.2f, colliders);
             Position.x = moved.X;
             Position.z = moved.Z;
             speed = speedValue;
@@ -380,7 +380,7 @@ namespace ChromaHide
 
         private Color SampleSurface(string kind)
         {
-            float y = kind == "floor" ? 0.9f : kind == "low" ? 0.5f : 1.05f;
+            float y = kind == "floor" ? 0.8f : kind == "low" ? 0.42f : 0.9f;
             Vector3 origin = new Vector3(Position.x, y, Position.z);
             if (kind == "floor")
             {

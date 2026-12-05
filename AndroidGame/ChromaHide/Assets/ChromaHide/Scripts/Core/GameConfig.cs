@@ -12,16 +12,31 @@ namespace ChromaHide
         public const string CharacterBaseHex = "#D5D1C6";
 
         public const float BaseCharacterScale = 0.78f;
-        public const float PlayerCharacterScale = 0.68f;
-        public const float PlayerRadius = 0.235f;
-        public const float SeekerRadius = 0.30f;
-        public const float HiderRadius = 0.26f;
+        public const float PlayerCharacterScale = 0.58f;
+        public const float HunterCharacterScale = 0.70f;
+        public const float CuratorCharacterScale = 0.76f;
+        public const float PlayerRadius = 0.2f;
+        public const float SeekerRadius = 0.26f;
+        public const float HiderRadius = 0.22f;
+        public const float HunterRadius = 0.26f;
+        public const float HunterHeight = 1.36f;
+        public const float HunterEyeHeight = 1.32f;
+        public const float HunterCameraHeight = 1.35f;
+        public const float SeekerEyeHeight = 1.47f;
+        public const float PlayerChestHeight = 0.72f;
 
         public const float WalkSpeed = 2.6f;
         public const float CrouchSpeed = 1.35f;
         public const float ProneSpeed = 0.6f;
         public const float CurlSpeed = 0.5f;
         public const float SitSpeed = 0f;
+
+        public const float StepHeight = 0.36f;
+        public const float Gravity = 22f;
+        public const float ClimbSpeed = 1.45f;
+        public const float ClimbSideSpeed = 1.2f;
+        public const float ClimbGripTime = 0.16f;
+        public const float ClimbReach = 0.14f;
 
         public const float VisionRange = 16f;
         public const float VisionDot = 0.6f;
@@ -31,7 +46,7 @@ namespace ChromaHide
         public const float ShotCooldown = 1.35f;
 
         public const float PlayerAtlasSize = 1024f;
-        public const float HiderAtlasSize = 512f;
+        public const float HiderAtlasSize = 1024f;
 
         public const int WorldLayer = 8;
         public const int CharacterLayer = 9;
@@ -74,7 +89,8 @@ namespace ChromaHide
         Curl,
         Lie,
         Sit,
-        Aim
+        Aim,
+        Climb
     }
 
     public enum QualityLevel

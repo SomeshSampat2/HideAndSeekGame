@@ -203,7 +203,7 @@ namespace ChromaHide
                 Box(b, m.Brass, 0f, sy + rise + 0.014f, sz + run * 0.46f, width * 0.55f, 0.012f, 0.02f);
             }
             // landing
-            RBox(b, m.WoodWalnut, 0f, steps * rise + 0.06f, -steps * run - 0.6f, width, 0.12f, 1.2f, 0.02f, 1.4f);
+            RBox(b, m.WoodWalnut, 0f, steps * rise + 0.06f, -steps * run - 0.21f, width, 0.12f, 0.7f, 0.02f, 1.4f);
             // balustrades
             for (int side = -1; side <= 1; side += 2)
             {
@@ -225,7 +225,139 @@ namespace ChromaHide
                 Sphere(b, m.Gold, side * (width * 0.5f - 0.08f), 1.34f, 0.12f, 0.09f, 10, 6);
             }
             End(b);
-            Collider(b, x, z - 1.8f, 0f, width, 3.6f, 2.2f, "staircase");
+            // One box per tread so the flight is walkable (0.18 m rises are within the step height).
+            for (int i = 0; i < steps; i++)
+                b.AddCollider(x - width * 0.5f, x + width * 0.5f, 0f, (i + 1) * rise, z - i * run - run * 0.5f, z - i * run + run * 0.5f, "stair");
+            b.AddCollider(x - width * 0.5f, x + width * 0.5f, 0f, steps * rise + 0.12f, z - steps * run - 0.56f, z - steps * run + 0.14f, "stair");
+        }
+
+        public static void Desk(Builder b, MaterialLibrary m, float x, float z, float yaw)
+        {
+            Prop(b, x, z, yaw);
+            RBox(b, m.WoodWalnut, 0f, 0.76f, 0f, 1.7f, 0.07f, 0.85f, 0.02f, 1.2f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                RBox(b, m.WoodDark, side * 0.68f, 0.37f, 0f, 0.38f, 0.72f, 0.74f, 0.02f, 1.2f);
+                for (int i = 0; i < 3; i++) Box(b, m.Brass, side * 0.68f, 0.2f + i * 0.2f, 0.38f, 0.1f, 0.02f, 0.02f);
+            }
+            RBox(b, m.WoodDark, 0f, 0.55f, -0.3f, 0.9f, 0.3f, 0.04f, 0.01f);
+            Box(b, m.LeatherGreen, 0f, 0.797f, 0f, 1.0f, 0.012f, 0.55f);
+            Box(b, m.Paper, -0.25f, 0.81f, 0.05f, 0.3f, 0.01f, 0.22f);
+            Candelabra(b, m, 0.55f, 0.795f, -0.2f, 0.5f);
+            End(b);
+            Collider(b, x, z, yaw, 1.8f, 0.95f, 0.8f, "desk");
+        }
+
+        public static void BilliardTable(Builder b, MaterialLibrary m, float x, float z, float yaw)
+        {
+            Prop(b, x, z, yaw);
+            RBox(b, m.WoodDark, 0f, 0.72f, 0f, 2.9f, 0.2f, 1.7f, 0.04f, 1.2f);
+            Box(b, m.VelvetGreen, 0f, 0.835f, 0f, 2.5f, 0.02f, 1.3f);
+            foreach (float sz in new[] { -1f, 1f })
+                RBox(b, m.WoodWalnut, 0f, 0.87f, sz * 0.75f, 2.9f, 0.1f, 0.2f, 0.03f, 1.2f);
+            foreach (float sx in new[] { -1f, 1f })
+                RBox(b, m.WoodWalnut, sx * 1.35f, 0.87f, 0f, 0.2f, 0.1f, 1.3f, 0.03f, 1.2f);
+            foreach (float sx in new[] { -1f, 0f, 1f })
+            foreach (float sz in new[] { -1f, 1f })
+                Cyl(b, m.BlackFabric, sx * (sx == 0f ? 0f : 1.22f), 0.842f, sz * 0.62f, 0.07f, 0.07f, 0.012f, 10);
+            foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -1f, 1f })
+                RBox(b, m.WoodDark, sx * 1.2f, 0.34f, sz * 0.62f, 0.22f, 0.68f, 0.22f, 0.04f, 1.2f);
+            Material[] balls = { m.BookRed, m.BookGold, m.BookBlue, m.BookGreen, m.BookBrown, m.BookNavy, m.BookCream };
+            for (int i = 0; i < 7; i++)
+                Sphere(b, balls[i], 0.35f + (i % 3) * 0.075f, 0.862f, -0.2f + (i / 3) * 0.13f, 0.032f, 8, 6);
+            End(b);
+            Collider(b, x, z, yaw, 3.0f, 1.8f, 0.92f, "billiard table");
+        }
+
+        public static void Barrel(Builder b, MaterialLibrary m, float x, float z, float scale = 1f)
+        {
+            Prop(b, x, z, 0f);
+            Cyl(b, m.WoodDark, 0f, 0.14f * scale, 0f, 0.36f * scale, 0.31f * scale, 0.28f * scale, 14);
+            Cyl(b, m.WoodDark, 0f, 0.5f * scale, 0f, 0.38f * scale, 0.38f * scale, 0.44f * scale, 14);
+            Cyl(b, m.WoodDark, 0f, 0.86f * scale, 0f, 0.31f * scale, 0.36f * scale, 0.28f * scale, 14);
+            foreach (float hy in new[] { 0.16f, 0.5f, 0.84f })
+            {
+                float r = (hy == 0.5f ? 0.385f : 0.34f) * scale;
+                b.Batch(m.Iron).Torus(new Vector3(0f, hy * scale, 0f), r, 0.016f, 20, 5, b.Materials.BaseColor(m.Iron));
+            }
+            Cyl(b, m.WoodWalnut, 0f, 1.005f * scale, 0f, 0.3f * scale, 0.3f * scale, 0.02f, 14);
+            End(b);
+            Collider(b, x, z, 0f, 0.8f * scale, 0.8f * scale, 1.0f * scale, "barrel");
+        }
+
+        public static void WineRack(Builder b, MaterialLibrary m, float x, float z, float yaw, float width)
+        {
+            Prop(b, x, z, yaw);
+            Box(b, m.WoodDark, 0f, 1f, -0.18f, width, 2f, 0.04f, 1.2f);
+            for (int side = -1; side <= 1; side += 2)
+                RBox(b, m.WoodDark, side * (width * 0.5f - 0.03f), 1f, 0f, 0.06f, 2f, 0.4f, 0.01f, 1.2f);
+            int cols = Mathf.Max(3, Mathf.FloorToInt((width - 0.2f) / 0.26f));
+            for (int r = 0; r < 6; r++)
+            {
+                float sy = 0.12f + r * 0.34f;
+                RBox(b, m.WoodWalnut, 0f, sy, 0f, width - 0.08f, 0.03f, 0.4f, 0.008f, 1.2f);
+                for (int c = 0; c < cols; c++)
+                {
+                    float cx = -(width - 0.3f) * 0.5f + c * (width - 0.3f) / Mathf.Max(1, cols - 1);
+                    Material glass = (r + c) % 3 == 0 ? m.BookGreen : (r + c) % 3 == 1 ? m.BookBrown : m.BookRed;
+                    b.Batch(glass).CylinderBetween(new Vector3(cx, sy + 0.07f, -0.16f), new Vector3(cx, sy + 0.07f, 0.12f), 0.05f, 0.05f, 8, 1f, b.Materials.BaseColor(glass));
+                    b.Batch(glass).CylinderBetween(new Vector3(cx, sy + 0.07f, 0.12f), new Vector3(cx, sy + 0.07f, 0.19f), 0.02f, 0.02f, 6, 1f, b.Materials.BaseColor(glass));
+                }
+            }
+            RBox(b, m.WoodDark, 0f, 2.03f, 0f, width + 0.08f, 0.06f, 0.46f, 0.014f, 1.2f);
+            End(b);
+            Collider(b, x, z, yaw, width, 0.42f, 2.05f, "wine rack");
+        }
+
+        public static void Counter(Builder b, MaterialLibrary m, float x, float z, float yaw, float length, float depth = 0.7f)
+        {
+            Prop(b, x, z, yaw);
+            RBox(b, m.WoodDark, 0f, 0.42f, 0f, length, 0.84f, depth, 0.02f, 1.2f);
+            RBox(b, m.MarbleCream, 0f, 0.88f, 0f, length + 0.06f, 0.05f, depth + 0.06f, 0.012f, 1.2f);
+            int doors = Mathf.Max(2, Mathf.RoundToInt(length / 0.6f));
+            for (int i = 0; i < doors; i++)
+            {
+                float cx = -length * 0.5f + (i + 0.5f) * length / doors;
+                RBox(b, m.WoodWalnut, cx, 0.42f, depth * 0.5f + 0.006f, length / doors - 0.05f, 0.7f, 0.02f, 0.008f, 1.2f);
+                Box(b, m.Brass, cx, 0.62f, depth * 0.5f + 0.025f, 0.03f, 0.03f, 0.02f);
+            }
+            Cyl(b, m.Iron, -length * 0.3f, 1.0f, 0f, 0.13f, 0.11f, 0.2f, 12);
+            Cyl(b, m.CeramicWhite, length * 0.25f, 0.97f, 0.02f, 0.12f, 0.1f, 0.14f, 12);
+            End(b);
+            Collider(b, x, z, yaw, length, depth, 0.92f, "counter");
+        }
+
+        public static void Stove(Builder b, MaterialLibrary m, float x, float z, float yaw)
+        {
+            Prop(b, x, z, yaw);
+            RBox(b, m.Iron, 0f, 0.45f, 0f, 1.3f, 0.9f, 0.75f, 0.03f, 1f);
+            RBox(b, m.WoodBlack, 0f, 0.4f, 0.385f, 0.9f, 0.5f, 0.02f, 0.01f);
+            Box(b, m.Brass, 0f, 0.7f, 0.4f, 0.7f, 0.025f, 0.02f);
+            for (int i = 0; i < 4; i++)
+                Cyl(b, m.BlackFabric, (i % 2 == 0 ? -0.3f : 0.3f), 0.915f, (i < 2 ? -0.15f : 0.15f), 0.11f, 0.11f, 0.03f, 12);
+            Cyl(b, m.Iron, 0.3f, 1.0f, 0.15f, 0.12f, 0.1f, 0.18f, 12);
+            RBox(b, m.Iron, 0f, 2.35f, -0.05f, 1.3f, 0.5f, 0.7f, 0.04f, 1f);
+            Cyl(b, m.Iron, 0f, 3.2f, -0.1f, 0.17f, 0.17f, 1.4f, 10);
+            End(b);
+            Collider(b, x, z, yaw, 1.3f, 0.8f, 0.92f, "stove");
+        }
+
+        public static void CrateStack(Builder b, MaterialLibrary m, float x, float z, float yaw, int count = 3)
+        {
+            Prop(b, x, z, yaw);
+            Material[] woods = { m.WoodOak, m.WoodWalnut, m.WoodDark };
+            float top = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float size = 0.8f - i * 0.1f;
+                float ox = i == 1 ? 0.06f : i == 2 ? -0.05f : 0f;
+                RBox(b, woods[i % woods.Length], ox, top + size * 0.5f, 0f, size, size, size, 0.012f, 1.1f);
+                Box(b, m.Iron, ox, top + size * 0.5f, size * 0.5f + 0.004f, size * 0.9f, 0.05f, 0.008f);
+                top += size;
+            }
+            End(b);
+            Collider(b, x, z, yaw, 0.95f, 0.95f, top, "crates");
         }
 
         public static void Column(Builder b, MaterialLibrary m, float x, float z, float height, float radius)
@@ -378,8 +510,8 @@ namespace ChromaHide
             Rng rng = new Rng((uint)(x * 271f + z * 13f + 500f));
             Color[] palette =
             {
-                MathX.Hex("#ff4f7a"), MathX.Hex("#35d889"), MathX.Hex("#ffd54a"), MathX.Hex("#38bdf8"),
-                MathX.Hex("#c77dff"), MathX.Hex("#ff8a3d"), MathX.Hex("#4ade80"), MathX.Hex("#9f7cff")
+                MathX.Hex("#9e3a35"), MathX.Hex("#4a7a55"), MathX.Hex("#c0932f"), MathX.Hex("#3f6a96"),
+                MathX.Hex("#7a4e72"), MathX.Hex("#b0622a"), MathX.Hex("#6f8a4a"), MathX.Hex("#5a5f8a")
             };
             for (int i = 0; i < count; i++)
             {
@@ -689,8 +821,8 @@ namespace ChromaHide
             Rng rng = new Rng((uint)(x * 197f + z * 149f + 44f));
             Color[] palette =
             {
-                MathX.Hex("#ff4f7a"), MathX.Hex("#35d889"), MathX.Hex("#ffd54a"), MathX.Hex("#38bdf8"),
-                MathX.Hex("#c77dff"), MathX.Hex("#ff8a3d")
+                MathX.Hex("#9e3a35"), MathX.Hex("#4a7a55"), MathX.Hex("#c0932f"), MathX.Hex("#3f6a96"),
+                MathX.Hex("#7a4e72"), MathX.Hex("#b0622a")
             };
             for (int i = 0; i < count; i++)
             {
@@ -703,9 +835,9 @@ namespace ChromaHide
                 Color c = palette[(i + count) % palette.Length];
                 mb.Push(new Vector3(px, h * 0.5f, pz), Quaternion.Euler(0f, rot, 0f), Vector3.one);
                 mb.RoundedBox(Vector3.zero, new Vector3(w, h, d), 0.018f, 1f, c, 1);
-                mb.Box(new Vector3(0f, 0.004f, 0f), new Vector3(w * 0.16f, h + 0.012f, d + 0.012f), 1f, MathX.Hex("#ffe38a"));
-                mb.Box(new Vector3(0f, 0.004f, 0f), new Vector3(w + 0.012f, h + 0.014f, d * 0.16f), 1f, MathX.Hex("#ffe38a"));
-                mb.Box(new Vector3(0f, h * 0.52f + 0.025f, 0f), new Vector3(w * 0.42f, 0.05f, d * 0.16f), 1f, MathX.Hex("#fff0c8"));
+                mb.Box(new Vector3(0f, 0.004f, 0f), new Vector3(w * 0.16f, h + 0.012f, d + 0.012f), 1f, MathX.Hex("#c9a64a"));
+                mb.Box(new Vector3(0f, 0.004f, 0f), new Vector3(w + 0.012f, h + 0.014f, d * 0.16f), 1f, MathX.Hex("#c9a64a"));
+                mb.Box(new Vector3(0f, h * 0.52f + 0.025f, 0f), new Vector3(w * 0.42f, 0.05f, d * 0.16f), 1f, MathX.Hex("#c9bfa3"));
                 mb.Pop();
             }
             End(b);
@@ -718,8 +850,8 @@ namespace ChromaHide
             Rng rng = new Rng(seed);
             Color[] palette =
             {
-                MathX.Hex("#ff4f7a"), MathX.Hex("#35d889"), MathX.Hex("#ffd54a"), MathX.Hex("#38bdf8"),
-                MathX.Hex("#c77dff"), MathX.Hex("#ff8a3d"), MathX.Hex("#fff0c8")
+                MathX.Hex("#9e3a35"), MathX.Hex("#4a7a55"), MathX.Hex("#c0932f"), MathX.Hex("#3f6a96"),
+                MathX.Hex("#7a4e72"), MathX.Hex("#b0622a"), MathX.Hex("#c9bfa3")
             };
             for (int i = 0; i < count; i++)
             {
