@@ -83,6 +83,12 @@ namespace ChromaHide
         private float alertCooldown;
         private bool paintOpen;
         private bool photoMode;
+        private bool watching;
+        private Spectator spectator;
+        private SpectateSubject seekerSubject;
+        private bool watchDemo;
+        private bool debugBlind;
+        private readonly List<SpectateSubject> watchExtras = new List<SpectateSubject>();
         private GameState resumeState = GameState.Prep;
         private bool transitioning;
         private bool hunterVictoryPending;
@@ -188,7 +194,8 @@ namespace ChromaHide
                 to.y = 0f;
                 float pan = to.sqrMagnitude > 0.001f ? Vector3.Dot(to.normalized, cam.transform.right) : 0f;
                 string surface = world.SurfaceAt(seeker.Position.x, seeker.Position.z);
-                audio.SeekerFootstep(distance, surface, pan);
+                float heard = watching ? Vector3.Distance(seeker.Position, cam.transform.position) : distance;
+                audio.SeekerFootstep(heard, surface, pan);
                 if (distance < 12f) FootstepPuff(seeker.Position, surface);
             };
             seeker.OnAlert = () =>
@@ -204,6 +211,10 @@ namespace ChromaHide
                 player.AddShake(hit ? 0.09f : 0.04f);
             };
             seeker.OnCaught = Caught;
+
+            spectator = new Spectator(cam, query);
+            spectator.OnCut = () => world.Update(0f);
+            seekerSubject = new SpectateSubject { Key = seeker, Kind = SpectateKind.Hunter, Name = LevelDef.SeekerName.ToUpperInvariant() };
 
             for (int i = 0; i < GameConfig.HiderCount; i++)
             {
@@ -591,6 +602,24 @@ namespace ChromaHide
                 hunter.SetAiming(aiming);
                 ui.SetAiming(aiming);
             };
+            ui.OnWatch = () =>
+            {
+                audio.UI();
+                if (MultiplayerActive) mp.BeginWatch();
+                else BeginWatch();
+            };
+            ui.OnWatchExit = () =>
+            {
+                audio.UI();
+                if (MultiplayerActive) mp.EndWatch();
+                else EndWatch(true);
+            };
+            ui.OnWatchCycle = direction =>
+            {
+                audio.UI();
+                if (MultiplayerActive) mp.CycleWatch(direction);
+                else CycleWatch(direction);
+            };
 
             ui.SetRole(Role);
             ui.SetLevel(Level);
@@ -603,6 +632,7 @@ namespace ChromaHide
 
         private void ToMenu()
         {
+            EndWatch(false);
             State = GameState.Menu;
             Time.timeScale = 1f;
             player.CancelStroke();
@@ -646,6 +676,7 @@ namespace ChromaHide
             ui.SetState(GameState.Boot);
             ui.SetLoading(0.5f, LevelDef.EnteringLine);
             yield return new WaitForSecondsRealtime(0.25f);
+            EndWatch(false);
             State = GameState.Prep;
             Time.timeScale = 1f;
             paintOpen = false;
@@ -816,12 +847,17 @@ namespace ChromaHide
 
         private void UpdateHiderRound(float dt)
         {
-            if (!photoMode) player.Update(dt);
+            if (!photoMode)
+            {
+                player.Suspended = watching;
+                player.Update(dt);
+            }
             if (player.PaintMode) ui.SetPaintTime(phaseTime);
 
             if (State == GameState.Hunt)
             {
-                seeker.Update(dt, player.Position, player.Speed, playerCharacter, playerCharacter.Paint);
+                seeker.Update(dt, debugBlind ? new Vector3(999f, 0f, 999f) : player.Position, player.Speed, playerCharacter, playerCharacter.Paint);
+                if (watching) UpdateWatch(dt);
                 float proximity = Mathf.Clamp01(1f - seeker.DistanceToPlayer / 12f);
                 float danger = Mathf.Max(seeker.Danger, proximity * 0.55f);
                 ui.SetDanger(danger);
@@ -843,7 +879,7 @@ namespace ChromaHide
                 }
 
                 blendTimer -= dt;
-                if (blendTimer <= 0f)
+                if (blendTimer <= 0f && !watching)
                 {
                     blendTimer = 0.24f;
                     CamoResult result = camo.Evaluate(playerCharacter, playerCharacter.Paint, cam.transform.position, query);
@@ -918,6 +954,21 @@ namespace ChromaHide
 
             if (State != GameState.Prep && State != GameState.Hunt) return;
 
+            if (Role == PlayerRole.Hider && State == GameState.Hunt)
+            {
+                if (UnityEngine.Input.GetKeyDown(KeyCode.V))
+                {
+                    if (watching) EndWatch(true);
+                    else BeginWatch();
+                }
+                if (watching)
+                {
+                    if (UnityEngine.Input.GetKeyDown(KeyCode.LeftArrow)) CycleWatch(-1);
+                    if (UnityEngine.Input.GetKeyDown(KeyCode.RightArrow)) CycleWatch(1);
+                    return;
+                }
+            }
+
             if (UnityEngine.Input.GetKeyDown(KeyCode.F) && Role == PlayerRole.Hider)
             {
                 if (paintOpen) ClosePaint();
@@ -957,6 +1008,77 @@ namespace ChromaHide
             }
         }
 
+        private bool CanWatch()
+        {
+            return !MultiplayerActive && Role == PlayerRole.Hider && State == GameState.Hunt && !paintOpen && !photoMode;
+        }
+
+        private void BeginWatch()
+        {
+            if (watching || !CanWatch()) return;
+            RefreshWatchRoster();
+            if (!spectator.Begin(seekerSubject)) return;
+            watching = true;
+            player.Suspended = true;
+            player.CancelStroke();
+            ui.SetWatching(true, true);
+            UpdateWatch(0f);
+        }
+
+        private void EndWatch(bool restoreCamera)
+        {
+            if (!watching) return;
+            watching = false;
+            watchDemo = false;
+            spectator.End();
+            player.Suspended = false;
+            ui.SetWatching(false, false);
+            if (!restoreCamera) return;
+            player.SnapCamera();
+            world.Update(0f);
+        }
+
+        private void CycleWatch(int direction)
+        {
+            if (watching) spectator.Cycle(direction);
+        }
+
+        private void UpdateWatch(float dt)
+        {
+            RefreshWatchRoster();
+            if (spectator.Update(dt)) ui.SetWatchTarget(spectator.Current, spectator.Index, spectator.Count);
+            ui.SetWatchWarning(seeker.DistanceToPlayer < GameConfig.SpectateWarnDistance);
+        }
+
+        /// <summary>The Curator is the only hunter in a solo round; his view mirrors what a hunter's camera would show.</summary>
+        private void RefreshWatchRoster()
+        {
+            bool aiming = seeker.State == SeekerState.Aim;
+            float pitch = 0.1f;
+            if (aiming)
+            {
+                Vector3 to = player.Position + Vector3.up * GameConfig.PlayerChestHeight - (seeker.Position + Vector3.up * GameConfig.SeekerEyeHeight);
+                pitch = Mathf.Atan2(-to.y, Mathf.Max(0.01f, Mathf.Sqrt(to.x * to.x + to.z * to.z)));
+            }
+            seekerSubject.Position = seeker.Position;
+            seekerSubject.Yaw = seeker.Yaw;
+            seekerSubject.Pitch = pitch;
+            seekerSubject.Aiming = aiming;
+            spectator.Roster.Clear();
+            spectator.Roster.Add(seekerSubject);
+            if (!watchDemo) return;
+            for (int i = 0; i < watchExtras.Count; i++)
+            {
+                SpectateSubject extra = watchExtras[i];
+                Hider hider = (Hider)extra.Key;
+                hider.Character.Update(Time.deltaTime, 0f, Time.time);
+                extra.Position = hider.Position;
+                extra.Yaw = hider.Yaw;
+                extra.Height = hider.Character.GetHeight();
+                spectator.Roster.Add(extra);
+            }
+        }
+
         private void ToggleCrouch()
         {
             if (Role != PlayerRole.Hider || paintOpen) return;
@@ -973,6 +1095,7 @@ namespace ChromaHide
         private void OpenPaint()
         {
             if (Role != PlayerRole.Hider || (State != GameState.Prep && State != GameState.Hunt) || paintOpen) return;
+            EndWatch(false);
             paintOpen = true;
             player.EnterPaintMode();
             ui.ShowPaint(true);
@@ -1035,6 +1158,7 @@ namespace ChromaHide
             {
                 seeker.Start(world.GetSeekerSpawn(), Mathf.PI);
                 ui.SetPaintAvailable(true);
+                ui.SetWatchAvailable(true);
                 ui.SetObjective("Hold still. Watch the lantern. Paint if you still need to.");
                 if (paintOpen)
                 {
@@ -1070,6 +1194,8 @@ namespace ChromaHide
         {
             if (State != GameState.Hunt) return;
             if (paintOpen) ClosePaint();
+            EndWatch(true);
+            ui.SetWatchAvailable(false);
             State = GameState.Caught;
             caughtTimer = 1.6f;
             Time.timeScale = 0.35f;
@@ -1111,6 +1237,7 @@ namespace ChromaHide
         private void ShowResults(bool win)
         {
             if (paintOpen) ClosePaint();
+            EndWatch(false);
             State = GameState.Results;
             Time.timeScale = 1f;
             ui.SetBlind(false, 0f);
@@ -1409,6 +1536,65 @@ namespace ChromaHide
             Debug.Log("[ChromaHide] HUNTER pos=" + hunter.Position + " state=" + State + " holding=" + (hunter.Position.x > 100f));
         }
         public void DebugSkipToHunt() { phaseTime = 0.05f; }
+        public bool DebugWatching => watching;
+        public void DebugSeekerBlind(bool on) { debugBlind = on; }
+        public void DebugTeleportPlayerFar()
+        {
+            HiderPlan[] plans = world.GetHiderPlans();
+            float best = -1f;
+            HidingSpot pick = default;
+            for (int i = 0; i < plans.Length; i++)
+            {
+                float d = MathX.HorizontalDistance(new Vector3(plans[i].Spot.X, 0f, plans[i].Spot.Z), seeker.Position);
+                if (d <= best) continue;
+                best = d;
+                pick = plans[i].Spot;
+            }
+            if (best < 0f) return;
+            float x = pick.X;
+            float z = pick.Z;
+            NavGrid nav = world.GetNav();
+            Vector2Int? cell = nav != null ? nav.NearestFree(x, z) : null;
+            if (cell.HasValue)
+            {
+                Vector2 w = nav.ToWorld(cell.Value.x, cell.Value.y);
+                x = w.x;
+                z = w.y;
+            }
+            player.Teleport(x, z, pick.Yaw);
+            player.ResetCamera();
+        }
+        public void DebugWatch(bool on)
+        {
+            if (on) BeginWatch();
+            else EndWatch(true);
+            DebugWatchReport(on ? "begin" : "end");
+        }
+        public void DebugWatchCycle(int direction)
+        {
+            CycleWatch(direction);
+            DebugWatchReport("cycle " + direction);
+        }
+        public void DebugWatchDemo()
+        {
+            if (!watching) return;
+            watchDemo = true;
+            watchExtras.Clear();
+            for (int i = 0; i < 2 && i < hiders.Count; i++)
+            {
+                hiders[i].Reset(i);
+                watchExtras.Add(new SpectateSubject { Key = hiders[i], Kind = SpectateKind.Hider, Name = "HIDER " + (i + 2), Order = i + 1, Pitch = 0.2f });
+            }
+        }
+        public void DebugWatchReport(string label = "poll")
+        {
+            SpectateSubject s = spectator != null ? spectator.Current : null;
+            Debug.Log("[ChromaHide] WATCH " + label + " watching=" + watching + " subject=" + (s != null ? s.Name + "/" + s.Kind : "none") +
+                " index=" + (spectator != null ? spectator.Index : -1) + "/" + (spectator != null ? spectator.Count : 0) +
+                " cam=" + cam.transform.position + " subjectPos=" + (s != null ? s.Position.ToString() : "-") +
+                " camDist=" + (s != null ? Vector3.Distance(cam.transform.position, s.Position).ToString("0.00") : "-") +
+                " playerSuspended=" + player.Suspended);
+        }
         public void DebugForceAlert() { if (seeker != null) seeker.ForceAlert(player.Position); }
         public void DebugSetPaintColor(string hex) { playerCharacter.Paint.SetColor(hex); ui.SetPaintColor(MathX.Hex(hex)); }
         public void DebugDump()
@@ -1537,6 +1723,12 @@ namespace ChromaHide
         {
             dir = Game.ArgValue("-shotdir", "/tmp/chroma-shots");
             System.IO.Directory.CreateDirectory(dir);
+            if (Game.HasArg("-watchcapture"))
+            {
+                yield return WatchCapture();
+                Application.Quit();
+                yield break;
+            }
             yield return new WaitForSecondsRealtime(6f);
             yield return Capture("01-menu");
             Game.DebugShowHowTo();
@@ -1678,9 +1870,27 @@ namespace ChromaHide
             Game.DebugClosePaint();
             yield return new WaitForSecondsRealtime(2.2f);
             yield return Capture("30-hunt");
+            Game.DebugWatch(true);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Game.DebugWatchReport();
+            yield return Capture("32-watch-curator");
+            Game.DebugWatchDemo();
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Capture("33-watch-roster");
+            Game.DebugWatchCycle(1);
+            yield return new WaitForSecondsRealtime(0.8f);
+            Game.DebugWatchReport();
+            yield return Capture("34-watch-hider");
+            Game.DebugWatch(false);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Capture("35-watch-exit");
             Game.DebugForceAlert();
             yield return new WaitForSecondsRealtime(2f);
             yield return Capture("31-alert");
+            Game.DebugWatch(true);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Game.DebugWatchReport();
+            yield return Capture("36-watch-chase");
 
             // Hunter round: carry, aim, shot.
             Game.DebugSetRoleHunter();
@@ -1771,6 +1981,58 @@ namespace ChromaHide
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Capture("51-results-lose");
             Application.Quit();
+        }
+
+        /// <summary>Short WATCH-only run (-autocapture -watchcapture): the Curator cannot see the player until the chase step.</summary>
+        private System.Collections.IEnumerator WatchCapture()
+        {
+            yield return new WaitForSecondsRealtime(6f);
+            Game.DebugSetRoleHider();
+            Game.DebugStartRound();
+            yield return new WaitForSecondsRealtime(2f);
+            Game.DebugSkipToHunt();
+            yield return new WaitForSecondsRealtime(0.8f);
+            Game.DebugSeekerBlind(true);
+            yield return new WaitForSecondsRealtime(3f);
+            yield return Capture("40w-hunt-own-view");
+            Game.DebugWatch(true);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Game.DebugWatchReport();
+            yield return Capture("41w-watch-curator");
+            yield return new WaitForSecondsRealtime(2f);
+            Game.DebugWatchReport();
+            yield return Capture("42w-watch-curator-later");
+            Game.DebugWatchDemo();
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Capture("43w-watch-roster");
+            Game.DebugWatchCycle(1);
+            yield return new WaitForSecondsRealtime(1f);
+            Game.DebugWatchReport();
+            yield return Capture("44w-watch-hider-a");
+            Game.DebugWatchCycle(1);
+            yield return new WaitForSecondsRealtime(1f);
+            Game.DebugWatchReport();
+            yield return Capture("45w-watch-hider-b");
+            Game.DebugWatchCycle(1);
+            yield return new WaitForSecondsRealtime(0.8f);
+            Game.DebugWatchReport();
+            Game.DebugWatch(false);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("46w-watch-exit");
+            Game.DebugSeekerBlind(false);
+            Game.DebugTeleportPlayerFar();
+            Game.DebugWatch(true);
+            Game.DebugForceAlert();
+            for (int i = 0; i < 16 && Game.DebugState == GameState.Hunt; i++)
+            {
+                yield return new WaitForSecondsRealtime(1f);
+                Game.DebugWatchReport();
+                yield return Capture("47w-watch-chase-" + i);
+            }
+            yield return new WaitForSecondsRealtime(1.2f);
+            Game.DebugWatchReport();
+            yield return Capture("48w-after-chase");
+            Debug.Log("[ChromaHide] watch capture finished state=" + Game.DebugState + " watching=" + Game.DebugWatching);
         }
 
         private System.Collections.IEnumerator Capture(string name)

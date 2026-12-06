@@ -45,6 +45,8 @@ namespace ChromaHide
         public const float AimDelay = 0.82f;
         public const float ShotCooldown = 1.35f;
 
+        public const float SpectateWarnDistance = 6.5f;
+
         public const float PlayerAtlasSize = 1024f;
         public const float HiderAtlasSize = 1024f;
 

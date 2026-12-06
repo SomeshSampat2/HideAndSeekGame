@@ -116,6 +116,12 @@ namespace ChromaHide
         public void SetState(GameState state)
         {
             State = state;
+            if (state != GameState.Hunt && state != GameState.Paused)
+            {
+                watching = false;
+                watchWarn = false;
+                watchAvailable = false;
+            }
             if (menuScreen != null) menuScreen.SetActive(state == GameState.Menu);
             if (hudScreen != null) hudScreen.SetActive(state == GameState.Prep || state == GameState.Hunt || state == GameState.Paused || state == GameState.Caught);
             if (paintScreen != null) paintScreen.SetActive(false);

@@ -42,6 +42,7 @@
 | State | Writer | Transport | Notes |
 |---|---|---|---|
 | avatar position/yaw/pitch/pose/speed/climbing/paint-mode | owner | NetworkVariable, owner-write, 12 Hz | remote clients interpolate 100 ms |
+| look yaw (camera heading) | owner | NetworkVariable, owner-write, 12 Hz | lets spectators rebuild a player's camera |
 | display name | owner | NetworkVariable once at spawn | cosmetic |
 | role, alive/caught, slot | host | NetworkVariable | authority-assigned |
 | phase, phase end server-time, level, winner, alive count, hunter ammo/shots/hits | host | RoundState NetworkVariables | single writer |
@@ -75,11 +76,21 @@ The "hunter must not see the hiders" requirement is enforced physically, not vis
 - When the hunt starts the hunter is moved to the arena entrance spawn. Remote clients snap rather
   than interpolate large teleports (>20 m), so the hunter does not slide across the map.
 
+## Spectating
+
+- Hiders can watch during the hunt: a living hider taps WATCH to follow the hunter or another
+  living hider; a caught hider is put into the same view automatically (hunter first) and cannot
+  return to their body.
+- Spectator cameras are rebuilt locally from replicated avatar state (position, look yaw, pitch,
+  aiming, climbing) with the same rig the watched player uses on their own screen, so no video or
+  extra camera data is sent; the arena-centre orbit is only a fallback when nobody is available.
+- While a living hider watches, their own avatar stays in place and keeps replicating, and the view
+  warns when the hunter comes within 6.5 m of that body.
+
 ## Deferred for later versions
 
 - Mid-match rejoin with paint op-log replay.
 - Reconnect grace handling beyond transport timeout defaults.
-- Spectator camera following specific players (v1 orbits the arena centre).
 - Exact server-time hit rewind.
 
 ## Verified implementation evidence

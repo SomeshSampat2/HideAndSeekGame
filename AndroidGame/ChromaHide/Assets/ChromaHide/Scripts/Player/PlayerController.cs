@@ -19,6 +19,7 @@ namespace ChromaHide
         public float CameraDistance = DefaultCameraDistance;
         public bool PaintMode;
         public bool Eyedropper;
+        public bool Suspended;
         public float Speed;
         public bool CursorLocked;
         public readonly BodyMotor Motor = new BodyMotor();
@@ -143,6 +144,12 @@ namespace ChromaHide
             Motor.Velocity = Vector3.zero;
         }
 
+        public void SnapCamera()
+        {
+            ResetCamera();
+            UpdateCamera(0.016f, Character.GetHeight());
+        }
+
         private bool releaseRequested;
 
         public void RequestRelease()
@@ -255,19 +262,23 @@ namespace ChromaHide
             float height = Character.GetHeight();
             if (!PaintMode)
             {
-                if (Input.LookDelta.sqrMagnitude > 0f)
+                if (!Suspended && Input.LookDelta.sqrMagnitude > 0f)
                 {
                     Yaw += Input.LookDelta.x * 0.0022f * Input.Sensitivity;
                     Pitch -= (Input.InvertY ? -1f : 1f) * Input.LookDelta.y * 0.0022f * Input.Sensitivity;
                     Pitch = Mathf.Clamp(Pitch, -0.45f, 1.05f);
                 }
 
-                Vector2 move = Input.Move + Input.DebugMove;
-                if (Input.Key(KeyCode.W)) move.y += 1f;
-                if (Input.Key(KeyCode.S)) move.y -= 1f;
-                if (Input.Key(KeyCode.D)) move.x += 1f;
-                if (Input.Key(KeyCode.A)) move.x -= 1f;
-                if (move.sqrMagnitude > 1f) move = move.normalized;
+                Vector2 move = Vector2.zero;
+                if (!Suspended)
+                {
+                    move = Input.Move + Input.DebugMove;
+                    if (Input.Key(KeyCode.W)) move.y += 1f;
+                    if (Input.Key(KeyCode.S)) move.y -= 1f;
+                    if (Input.Key(KeyCode.D)) move.x += 1f;
+                    if (Input.Key(KeyCode.A)) move.x -= 1f;
+                    if (move.sqrMagnitude > 1f) move = move.normalized;
+                }
 
                 PoseName pose = Character.GetPose();
                 float maxSpeed = pose == PoseName.Stand ? GameConfig.WalkSpeed
@@ -275,7 +286,7 @@ namespace ChromaHide
                     : pose == PoseName.Sit ? GameConfig.SitSpeed
                     : pose == PoseName.Lie ? GameConfig.ProneSpeed
                     : GameConfig.CurlSpeed;
-                bool release = releaseRequested || Input.KeyDown(KeyCode.Space);
+                bool release = !Suspended && (releaseRequested || Input.KeyDown(KeyCode.Space));
                 releaseRequested = false;
                 bool canClimb = true;
 
@@ -328,7 +339,7 @@ namespace ChromaHide
                     bakeTimer = BakeInterval;
                 }
             }
-            UpdateCamera(dt, height);
+            if (!Suspended) UpdateCamera(dt, height);
         }
 
         private string SurfaceAt(float x, float z)

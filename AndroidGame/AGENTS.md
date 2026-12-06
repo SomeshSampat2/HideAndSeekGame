@@ -25,6 +25,10 @@ PROJECT="$PWD/ChromaHide"
 open "$PROJECT/Builds/ChromaHide.app" --args -screen-width 1920 -screen-height 1080 \
   -screen-fullscreen 0 -logFile /tmp/chroma.log -autocapture
 
+# Short WATCH capture: Curator view, roster cycling, exit, chase and caught
+open "$PROJECT/Builds/ChromaHide.app" --args -screen-width 1920 -screen-height 1080 \
+  -screen-fullscreen 0 -logFile /tmp/chroma-watch.log -autocapture -watchcapture -shotdir /tmp/chroma-watch-shots
+
 # Emulator that can actually render Unity 6.3 (GLES 3.1 + Vulkan through SwiftShader)
 ~/Library/Android/sdk/emulator/emulator -avd Pixel_8 -gpu swiftshader_indirect \
   -no-snapshot -no-audio -no-boot-anim -feature Vulkan -no-window
@@ -82,6 +86,11 @@ The screenshot harness writes to `/tmp/chroma-shots`; audio samples to `/tmp/chr
 - UI canvases are screen-space overlay; only panels and buttons may be raycast targets, or touch
   painting and look drags are swallowed. Sliders are an exception: their transparent hit zone, track,
   fill and handle must remain touchable.
+- Spectating (`Spectator`) rebuilds another player's own camera: `FollowHunter` mirrors
+  `HunterController.UpdateCamera` and `FollowHider` mirrors `PlayerController.UpdateCamera`. If you
+  change either controller's camera, mirror it there. A watching hider's body stays standing in the
+  world through `PlayerController.Suspended` (input ignored, camera left to the spectator); never
+  freeze it by skipping `PlayerController.Update`.
 - UI theme lives in `UITheme`: deep navy/teal surfaces, cyan primary actions, emerald for the hider,
   coral for the hunter, magenta/violet paint accents. Menus use Luckiest Guy for wordmarks and Bebas
   Neue for headings and numbers; body copy stays Lato. Buttons have no border — they use a derived
@@ -99,7 +108,8 @@ waypoints, hider plans, footstep surfaces or zone labels in `GameManager`. See `
 The paint studio is available to the hider in both preparation and hunt: the studio does not close
 when the doors open, and the hunt clock keeps running while the player paints. Poses are also available
 in both phases and while climbing; climbing must reuse the selected posture and locomotion blend rather
-than a dedicated climbing pose.
+than a dedicated climbing pose. Hiders can WATCH during the hunt (the Curator in solo; the hunter
+and other hiders online), and caught online hiders spectate automatically.
 
 ## Verification checklist
 
@@ -113,3 +123,5 @@ than a dedicated climbing pose.
    an open studio stays open when the hunt begins.
 7. Hunter mode: three hiders auto-paint; the crosshair is visible; the rifle is held in both hands;
    a shot kills a hider; results show found count and accuracy.
+8. Hider hunt: WATCH follows the Curator (solo) or the hunter and other hiders (online); BACK TO ME
+   restores the own camera; caught hiders spectate; no exceptions in the log.
