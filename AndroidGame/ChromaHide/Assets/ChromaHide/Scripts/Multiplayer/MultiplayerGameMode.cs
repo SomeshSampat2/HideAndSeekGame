@@ -559,6 +559,8 @@ namespace ChromaHide
 
         public void OnShotFired(ulong shooterNetId, Vector3 origin, Vector3 endpoint, ulong victimNetId, bool kill)
         {
+            bool ownShot = OwnAvatar != null && shooterNetId == OwnAvatar.NetworkObjectId;
+            if (!ownShot) Audio?.ShotAt(origin);
             if (SeekerVisual != null)
             {
                 SeekerVisual.Kick(0.055f);

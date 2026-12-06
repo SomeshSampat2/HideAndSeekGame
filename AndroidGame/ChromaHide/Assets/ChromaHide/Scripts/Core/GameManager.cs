@@ -207,7 +207,7 @@ namespace ChromaHide
             };
             seeker.OnShot = (from, to, hit) =>
             {
-                audio.Shot();
+                audio.ShotAt(from);
                 player.AddShake(hit ? 0.09f : 0.04f);
             };
             seeker.OnCaught = Caught;
@@ -243,7 +243,6 @@ namespace ChromaHide
             };
             hunter.OnShot = OnHunterShot;
             hunter.OnReload = () => audio.Reload();
-            hunter.OnReloaded = () => audio.UI();
             hunter.OnEmpty = () => audio.Empty();
             hunter.OnBump = hider =>
             {
