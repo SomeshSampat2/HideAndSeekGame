@@ -85,5 +85,12 @@ namespace ChromaHide
             RoundState round = RoundState.Instance;
             if (round != null) round.ServerResolveShot(this, origin, dir);
         }
+
+        [ServerRpc]
+        public void ReloadServerRpc()
+        {
+            RoundState round = RoundState.Instance;
+            if (round != null) round.ServerRequestReload(this);
+        }
     }
 }

@@ -30,10 +30,15 @@
 
 - Kenney Impact Sounds (CC0): carpet, concrete and wood footstep variants bundled in
   `Assets/Resources/Audio`.
-- `gunfire_sfx.wav` by iamoneabe on OpenGameArt (CC0): trimmed and level-matched as
-  `rifle_gunshot.wav`.
+- The Free Firearm Sound Library (CC0) by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew
+  Nanney: Springfield 1917, Arisaka and Tikka T3 rifle cracks from the OpenGameArt prepared pack,
+  trimmed to the muzzle crack, placed in a synthesised interior room and level-matched as
+  `rifle_shot_00..02` (first person) and `rifle_shot_far_00..01` (other shooters).
+- "Bolt Action Rifle Reload" by AugustSandberg on Freesound (#508747, CC0): a single hand-worked
+  Mauser bolt cycle, tightened and level-matched as `rifle_reload.wav`; the hammer click from the
+  same recording is `rifle_dryfire.wav`.
 - Music and remaining sound effects are synthesised at runtime by `AudioEngine`: A-minor waltz,
-  hunt drone, room tone, brush loop, heartbeat, reload, detection sting, win/lose chords, breath,
+  hunt drone, room tone, brush loop, heartbeat, detection sting, win/lose chords, breath,
   bolt, whoosh and alarm. Procedural fallback clips remain in code if a bundled file is missing.
 
 ## Code and design

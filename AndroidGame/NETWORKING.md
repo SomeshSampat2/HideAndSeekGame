@@ -6,7 +6,9 @@
 - Trusted friends only; no ranked or cheat-sensitive play. (User confirmed twice.)
 - Host leaving ends the room. No host migration in v1.
 - Hiding phase 90 s with the hunter blind/waiting; hunt phase 150 s.
-- Hunter rifle: unlimited ammunition; no reload requirement in multiplayer.
+- Hunter rifle: 6-round magazine in multiplayer as in solo. The server owns the
+  magazine and reload clock: emptying the magazine starts a 2.1 s reload automatically,
+  the reload button or R asks for one early, and shots are rejected while reloading.
 - Caught hiders become spectators.
 - Roles: first-come preference, host can override before start.
 - Rooms lock when the match starts; no mid-match join. Mid-match rejoin is a

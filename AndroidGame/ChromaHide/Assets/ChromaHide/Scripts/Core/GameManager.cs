@@ -207,7 +207,7 @@ namespace ChromaHide
             };
             seeker.OnShot = (from, to, hit) =>
             {
-                audio.Shot();
+                audio.ShotAt(from);
                 player.AddShake(hit ? 0.09f : 0.04f);
             };
             seeker.OnCaught = Caught;
@@ -243,7 +243,6 @@ namespace ChromaHide
             };
             hunter.OnShot = OnHunterShot;
             hunter.OnReload = () => audio.Reload();
-            hunter.OnReloaded = () => audio.UI();
             hunter.OnEmpty = () => audio.Empty();
             hunter.OnBump = hider =>
             {
@@ -593,7 +592,8 @@ namespace ChromaHide
             ui.OnReload = () =>
             {
                 if (!HunterControlsActive()) return;
-                if (!MultiplayerActive) hunter.Reload();
+                if (MultiplayerActive) mp.RequestReload();
+                else hunter.Reload();
             };
             ui.OnAim = aiming =>
             {
@@ -1004,7 +1004,8 @@ namespace ChromaHide
             }
             if (Role == PlayerRole.Hunter && State == GameState.Hunt && UnityEngine.Input.GetKeyDown(KeyCode.R))
             {
-                hunter.Reload();
+                if (MultiplayerActive) mp.RequestReload();
+                else hunter.Reload();
             }
         }
 

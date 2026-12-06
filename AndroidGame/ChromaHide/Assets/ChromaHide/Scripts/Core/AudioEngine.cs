@@ -28,7 +28,12 @@ namespace ChromaHide
         private AudioClip click;
         private AudioClip drip;
         private AudioClip shot;
+        private AudioClip[] shotNear;
+        private AudioClip[] shotFar;
+        private AudioClip dryfire;
         private AudioClip reload;
+        private AudioSource[] shotVoices;
+        private int shotVoiceIndex;
         private AudioClip sting;
         private AudioClip winClip;
         private AudioClip loseClip;
@@ -109,9 +114,29 @@ namespace ChromaHide
             rugSteps = LoadFootsteps("footstep_carpet", "rug");
             click = BuildClick();
             drip = BuildDrip();
-            shot = Resources.Load<AudioClip>("Audio/rifle_gunshot");
-            if (shot == null) shot = BuildShot();
-            reload = BuildReload();
+            shotNear = LoadShotVariants("Audio/rifle_shot_0");
+            shotFar = LoadShotVariants("Audio/rifle_shot_far_0");
+            if (shotNear.Length == 0) shotNear = new[] { BuildShot() };
+            if (shotFar.Length == 0) shotFar = shotNear;
+            shot = shotNear[0];
+            reload = Resources.Load<AudioClip>("Audio/rifle_reload");
+            if (reload == null) reload = BuildReload();
+            dryfire = Resources.Load<AudioClip>("Audio/rifle_dryfire");
+
+            shotVoices = new AudioSource[3];
+            for (int i = 0; i < shotVoices.Length; i++)
+            {
+                GameObject voice = new GameObject("shotVoice" + i);
+                voice.transform.SetParent(host.transform, false);
+                AudioSource source = voice.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.spatialBlend = 1f;
+                source.rolloffMode = AudioRolloffMode.Logarithmic;
+                source.minDistance = 7f;
+                source.maxDistance = 90f;
+                source.dopplerLevel = 0f;
+                shotVoices[i] = source;
+            }
             sting = BuildSting();
             winClip = BuildWin();
             loseClip = BuildLose();
@@ -137,6 +162,19 @@ namespace ChromaHide
                 if (loaded[i] != null) count++;
             }
             return count == loaded.Length ? loaded : BuildFootsteps(fallbackSurface);
+        }
+
+        /// <summary>Loads every clip matching "prefix" + index (rifle_shot_00, _01, ...) until one is missing.</summary>
+        private static AudioClip[] LoadShotVariants(string prefix)
+        {
+            System.Collections.Generic.List<AudioClip> loaded = new System.Collections.Generic.List<AudioClip>();
+            for (int i = 0; i < 8; i++)
+            {
+                AudioClip clip = Resources.Load<AudioClip>(prefix + i);
+                if (clip == null) break;
+                loaded.Add(clip);
+            }
+            return loaded.ToArray();
         }
 
         public void SetVolume(float v)
@@ -247,17 +285,46 @@ namespace ChromaHide
 
         public void Shot()
         {
-            sfx.PlayOneShot(shot, 0.9f * volume);
+            sfx.PlayOneShot(PickShot(shotNear), 0.95f * volume);
+        }
+
+        /// <summary>A gunshot heard at a world position: other players, or the Curator firing across the room.</summary>
+        public void ShotAt(Vector3 position)
+        {
+            if (shotVoices == null || shotVoices.Length == 0)
+            {
+                Shot();
+                return;
+            }
+            AudioSource voice = shotVoices[shotVoiceIndex];
+            shotVoiceIndex = (shotVoiceIndex + 1) % shotVoices.Length;
+            voice.transform.position = position;
+            voice.PlayOneShot(PickShot(shotFar), 0.95f * volume);
+        }
+
+        private int lastNear = -1;
+        private int lastFar = -1;
+
+        private AudioClip PickShot(AudioClip[] variants)
+        {
+            if (variants.Length == 1) return variants[0];
+            bool near = variants == shotNear;
+            int last = near ? lastNear : lastFar;
+            int index = UnityEngine.Random.Range(0, variants.Length - 1);
+            if (index >= last) index++;
+            if (near) lastNear = index;
+            else lastFar = index;
+            return variants[index];
         }
 
         public void Reload()
         {
-            sfx.PlayOneShot(reload, 0.5f * volume);
+            sfx.PlayOneShot(reload, 0.85f * volume);
         }
 
         public void Empty()
         {
-            sfx.PlayOneShot(click, 0.7f * volume);
+            sfx.PlayOneShot(dryfire != null ? dryfire : click, 0.8f * volume);
         }
 
         public void Alert()
