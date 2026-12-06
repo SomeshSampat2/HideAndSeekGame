@@ -66,10 +66,11 @@ namespace ChromaHide
             z = Mathf.Clamp(z, home.yMin, home.yMax);
         }
 
-        public static bool CanStand(float px, float py, float pz, float radius, float height, List<BoxCollider3D> colliders)
+        public static bool CanStand(float px, float py, float pz, float radius, float height, List<BoxCollider3D> colliders, BoxCollider3D ignore = null)
         {
             for (int i = 0; i < colliders.Count; i++)
             {
+                if (colliders[i] == ignore) continue;
                 if (colliders[i].OverlapsCapsule(px, py, pz, radius, height)) return false;
             }
             return true;

@@ -114,22 +114,6 @@ namespace ChromaHide
             aim.Joints[11] = new Vector3(0.04f, 0f, 0f);
             d[PoseName.Aim] = aim;
 
-            PoseData climb = new PoseData(1.52f, 0f, 0.05f, 0f);
-            climb.Joints[0] = new Vector3(0.08f, 0f, 0f);
-            climb.Joints[1] = new Vector3(0.04f, 0f, 0f);
-            climb.Joints[2] = new Vector3(-0.25f, 0f, 0f);
-            climb.Joints[3] = new Vector3(-2.75f, 0f, 0.22f);
-            climb.Joints[5] = new Vector3(-2.75f, 0f, -0.22f);
-            climb.Joints[4] = new Vector3(-0.35f, 0f, 0f);
-            climb.Joints[6] = new Vector3(-0.35f, 0f, 0f);
-            climb.Joints[7] = new Vector3(-0.55f, 0f, 0.14f);
-            climb.Joints[10] = new Vector3(-0.55f, 0f, -0.14f);
-            climb.Joints[8] = new Vector3(0.9f, 0f, 0f);
-            climb.Joints[11] = new Vector3(0.9f, 0f, 0f);
-            climb.Joints[9] = new Vector3(0.2f, 0f, 0f);
-            climb.Joints[12] = new Vector3(0.2f, 0f, 0f);
-            d[PoseName.Climb] = climb;
-
             return d;
         }
 
@@ -154,7 +138,6 @@ namespace ChromaHide
                 case PoseName.Curl: return "CURL";
                 case PoseName.Lie: return "LIE FLAT";
                 case PoseName.Sit: return "SIT";
-                case PoseName.Climb: return "CLIMB";
                 default: return "AIM";
             }
         }
@@ -321,19 +304,6 @@ namespace ChromaHide
                     if (i == 7) target.x += sin * 0.1f * s;
                     if (i == 10) target.x += -sin * 0.1f * s;
                 }
-                if (Pose == PoseName.Climb)
-                {
-                    float reach = Mathf.Sin(phase * 0.85f) * (0.1f + 0.9f * s);
-                    if (i == 3) target.x += reach * 0.55f;
-                    if (i == 5) target.x -= reach * 0.55f;
-                    if (i == 4) target.x += Mathf.Max(0f, -reach) * 0.45f;
-                    if (i == 6) target.x += Mathf.Max(0f, reach) * 0.45f;
-                    if (i == 7) target.x -= reach * 0.4f;
-                    if (i == 10) target.x += reach * 0.4f;
-                    if (i == 8) target.x += Mathf.Max(0f, reach) * 0.7f;
-                    if (i == 11) target.x += Mathf.Max(0f, -reach) * 0.7f;
-                    if (i == 0) target.z += reach * 0.05f;
-                }
                 if (Pose == PoseName.Curl) target.z += Mathf.Sin(elapsed * 1.2f) * 0.012f;
                 if (i == 2 && s < 0.25f)
                 {
@@ -404,6 +374,7 @@ namespace ChromaHide
         public readonly GameObject Root;
         public readonly int AtlasSize;
         public GameObject Shadow;
+        private bool shadowVisible = true;
 
         public Character(int atlasSize, Texture2D weave, MaterialLibrary library, float scale = GameConfig.BaseCharacterScale)
         {
@@ -459,8 +430,14 @@ namespace ChromaHide
             {
                 float scale = pose == PoseName.Lie ? 1.35f : pose == PoseName.Curl ? 0.9f : pose == PoseName.Crouch || pose == PoseName.Sit ? 1.08f : 1f;
                 Shadow.transform.localScale = new Vector3(1.3f * scale * HeightScale, 1.3f * scale * HeightScale, 1f);
-                Shadow.SetActive(pose != PoseName.Climb);
+                Shadow.SetActive(shadowVisible);
             }
+        }
+
+        public void SetShadowVisible(bool visible)
+        {
+            shadowVisible = visible;
+            if (Shadow != null) Shadow.SetActive(visible);
         }
 
         public PoseName GetPose()

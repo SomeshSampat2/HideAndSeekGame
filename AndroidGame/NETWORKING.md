@@ -41,7 +41,7 @@
 
 | State | Writer | Transport | Notes |
 |---|---|---|---|
-| avatar position/yaw/pitch/pose/speed/paint-mode | owner | NetworkVariable, owner-write, 12 Hz | remote clients interpolate 100 ms |
+| avatar position/yaw/pitch/pose/speed/climbing/paint-mode | owner | NetworkVariable, owner-write, 12 Hz | remote clients interpolate 100 ms |
 | display name | owner | NetworkVariable once at spawn | cosmetic |
 | role, alive/caught, slot | host | NetworkVariable | authority-assigned |
 | phase, phase end server-time, level, winner, alive count, hunter ammo/shots/hits | host | RoundState NetworkVariables | single writer |

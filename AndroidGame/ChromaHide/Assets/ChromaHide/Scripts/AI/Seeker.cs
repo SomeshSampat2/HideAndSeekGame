@@ -438,7 +438,7 @@ namespace ChromaHide
             foreach (GameObject part in dress) part.SetActive(!player);
             Rig.Renderer.sharedMaterials = player ? playerMaterials : curatorMaterials;
             Rig.BodyRoot.localScale = Vector3.one * (player ? GameConfig.HunterCharacterScale : GameConfig.CuratorCharacterScale);
-            shadow.SetActive(player);
+            shadow.SetActive(player && !Climbing);
             spot.enabled = !player && Active;
 
             if (player)
@@ -461,19 +461,18 @@ namespace ChromaHide
         }
 
         public bool Climbing;
-        private float climbWeight;
 
         public void SetClimbing(bool climbing)
         {
             Climbing = climbing;
-            if (Form == SeekerForm.Player) Animator.SetPose(climbing ? PoseName.Climb : Aiming ? PoseName.Aim : PoseName.Stand);
+            if (Form == SeekerForm.Player) shadow.SetActive(!climbing);
         }
 
         public void SetAim(bool aiming, float pitch)
         {
             Aiming = aiming;
             AimPitch = pitch;
-            if (Form == SeekerForm.Player) Animator.SetPose(Climbing ? PoseName.Climb : aiming ? PoseName.Aim : PoseName.Stand);
+            if (Form == SeekerForm.Player) Animator.SetPose(aiming ? PoseName.Aim : PoseName.Stand);
         }
 
         public void SetReloading(bool reloading)
@@ -546,7 +545,6 @@ namespace ChromaHide
             speed = 0f;
             Aiming = false;
             Climbing = false;
-            climbWeight = 0f;
             AimPitch = 0f;
             Reloading = false;
             aimWeight = 0f;
@@ -660,15 +658,6 @@ namespace ChromaHide
                 }
             }
             gunPivot.localRotation = Quaternion.Euler(visualPitch * Mathf.Rad2Deg, visualYaw * Mathf.Rad2Deg, reloadWeight * 49f);
-
-            climbWeight = MathX.Damp(climbWeight, Climbing ? 1f : 0f, 12f, dt);
-            if (climbWeight > 0.001f)
-            {
-                // Sling the rifle across the back and let the climb animation use both hands.
-                gunPivot.localPosition = Vector3.Lerp(gunPivot.localPosition, new Vector3(0.06f, 1.0f, -0.27f), climbWeight);
-                gunPivot.localRotation = Quaternion.Slerp(gunPivot.localRotation, Quaternion.Euler(-72f, 0f, 8f), climbWeight);
-                if (climbWeight > 0.55f) return;
-            }
 
             // Two-bone IK: trigger hand on the grip, support hand on the fore-end, so the
             // rifle is actually held instead of floating beside the body.

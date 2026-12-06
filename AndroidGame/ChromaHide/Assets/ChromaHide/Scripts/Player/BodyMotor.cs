@@ -17,13 +17,14 @@ namespace ChromaHide
         public bool Climbing;
         public Vector2 Face;
         public float BodyYaw;
-        public float ClimbActivity;
+        public float ClimbMoveSpeed;
         public float Radius = GameConfig.PlayerRadius;
 
         public Action<bool> OnClimbChanged;
         public Action OnLanded;
 
         private BoxCollider3D gripped;
+        public BoxCollider3D Gripped => gripped;
         private float grip;
         private float lostTimer;
         private float regrip;
@@ -37,7 +38,7 @@ namespace ChromaHide
             Grounded = true;
             grip = 0f;
             regrip = 0f;
-            ClimbActivity = 0f;
+            ClimbMoveSpeed = 0f;
             if (Climbing)
             {
                 Climbing = false;
@@ -50,7 +51,7 @@ namespace ChromaHide
         {
             Vector3 before = Position;
             if (regrip > 0f) regrip -= dt;
-            if (Climbing) StepClimb(dt, move, release, height, cols);
+            if (Climbing) StepClimb(dt, move, release, maxSpeed, height, cols);
             else StepFree(dt, move, yaw, maxSpeed, canClimb, height, cols);
             float x = Position.x;
             float z = Position.z;
@@ -174,20 +175,21 @@ namespace ChromaHide
             Climbing = false;
             gripped = null;
             Grounded = grounded;
-            ClimbActivity = 0f;
+            ClimbMoveSpeed = 0f;
             regrip = 0.55f;
             Velocity = pushOff ? new Vector3(Face.x * 1.1f, 0f, Face.y * 1.1f) : Vector3.zero;
             OnClimbChanged?.Invoke(false);
         }
 
-        private void StepClimb(float dt, Vector2 move, bool release, float height, List<BoxCollider3D> cols)
+        private void StepClimb(float dt, Vector2 move, bool release, float maxSpeed, float height, List<BoxCollider3D> cols)
         {
             Vector3 f = new Vector3(-Face.x, 0f, -Face.y);
             Vector3 r = new Vector3(f.z, 0f, -f.x);
-            float vert = Mathf.Clamp(move.y, -1f, 1f) * GameConfig.ClimbSpeed;
-            float lat = Mathf.Clamp(move.x, -1f, 1f) * GameConfig.ClimbSideSpeed;
-            float activity = Mathf.Clamp01((Mathf.Abs(vert) / GameConfig.ClimbSpeed + Mathf.Abs(lat) / GameConfig.ClimbSideSpeed) * 0.75f);
-            ClimbActivity = MathX.Damp(ClimbActivity, activity, 10f, dt);
+            float postureScale = Mathf.Clamp01(maxSpeed / GameConfig.WalkSpeed);
+            float vert = Mathf.Clamp(move.y, -1f, 1f) * GameConfig.ClimbSpeed * postureScale;
+            float lat = Mathf.Clamp(move.x, -1f, 1f) * GameConfig.ClimbSideSpeed * postureScale;
+            float moveSpeed = Mathf.Sqrt(vert * vert + lat * lat);
+            ClimbMoveSpeed = MathX.Damp(ClimbMoveSpeed, moveSpeed, 10f, dt);
             Velocity = Vector3.zero;
             if (release)
             {

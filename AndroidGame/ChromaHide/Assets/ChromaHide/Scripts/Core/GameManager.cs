@@ -549,7 +549,7 @@ namespace ChromaHide
             };
             ui.OnPoseOpen = () =>
             {
-                if (State != GameState.Prep || Role != PlayerRole.Hider || paintOpen) return;
+                if ((State != GameState.Prep && State != GameState.Hunt) || Role != PlayerRole.Hider || paintOpen) return;
                 ui.ShowPoseWheel(true);
                 audio.UI();
             };
@@ -689,7 +689,6 @@ namespace ChromaHide
                 ui.SetPose(PoseName.Stand);
                 ui.SetCurrentPose(PoseName.Stand);
                 ui.SetBlend(0f, playerCharacter.Paint.BrushColor);
-                ui.SetDetection(0f);
                 ui.SetDanger(0f);
             }
             else
@@ -710,7 +709,6 @@ namespace ChromaHide
                 ui.SetAmmo(hunter.MaxAmmo, hunter.MaxAmmo, false);
                 ui.SetHiders(GameConfig.HiderCount);
                 ui.SetAiming(false);
-                ui.SetDetection(0f);
                 ui.SetDanger(0f);
             }
 
@@ -824,7 +822,6 @@ namespace ChromaHide
             if (State == GameState.Hunt)
             {
                 seeker.Update(dt, player.Position, player.Speed, playerCharacter, playerCharacter.Paint);
-                ui.SetDetection(seeker.Suspicion);
                 float proximity = Mathf.Clamp01(1f - seeker.DistanceToPlayer / 12f);
                 float danger = Mathf.Max(seeker.Danger, proximity * 0.55f);
                 ui.SetDanger(danger);
@@ -857,7 +854,6 @@ namespace ChromaHide
             }
             else
             {
-                ui.SetDetection(0f);
                 ui.SetDanger(0f);
                 audio.SetHeartbeat(0f);
                 blendTimer -= dt;
@@ -890,7 +886,6 @@ namespace ChromaHide
             foreach (Hider hider in hiders) if (hider.Alive) remaining++;
             ui.SetHiders(remaining);
             ui.SetAiming(hunter.Aiming);
-            ui.SetDetection(0f);
             ui.SetDanger(hunter.Noise * 0.2f);
             audio.SetHeartbeat(0f);
         }
@@ -1738,6 +1733,15 @@ namespace ChromaHide
             yield return new WaitForSecondsRealtime(2.2f);
             Game.DebugClimbReport("hider-mid");
             yield return Capture("60-hider-climb");
+            Game.DebugPose(PoseName.Crouch);
+            yield return new WaitForSecondsRealtime(0.65f);
+            yield return Capture("60b-hider-climb-crouch");
+            Game.DebugPose(PoseName.Curl);
+            yield return new WaitForSecondsRealtime(0.45f);
+            yield return Capture("60c-hider-climb-curl");
+            Game.DebugPose(PoseName.Stand);
+            yield return new WaitForSecondsRealtime(0.65f);
+            yield return Capture("60d-hider-climb-stand");
             yield return new WaitForSecondsRealtime(2.4f);
             Game.DebugClimbReport("hider-high");
             yield return Capture("61-hider-climb-high");

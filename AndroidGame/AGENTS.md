@@ -97,7 +97,9 @@ level id. Shared level data goes through `ILevelWorld`/`LevelCatalog`; do not ha
 waypoints, hider plans, footstep surfaces or zone labels in `GameManager`. See `README.md` for details.
 
 The paint studio is available to the hider in both preparation and hunt: the studio does not close
-when the doors open, and the hunt clock keeps running while the player paints. Poses stay prep-only.
+when the doors open, and the hunt clock keeps running while the player paints. Poses are also available
+in both phases and while climbing; climbing must reuse the selected posture and locomotion blend rather
+than a dedicated climbing pose.
 
 ## Verification checklist
 

@@ -72,7 +72,6 @@ namespace ChromaHide
             Motor.Radius = GameConfig.HunterRadius;
             Motor.OnClimbChanged = climbing =>
             {
-                if (climbing) Aiming = false;
                 Seeker.SetClimbing(climbing);
                 OnClimbChanged?.Invoke(climbing);
             };
@@ -123,7 +122,6 @@ namespace ChromaHide
             }
             if (Input.GetMouseButton(1)) Aiming = true;
             else if (!Input.IsMobile && !Input.GetMouseButton(1) && !TouchAimLock) Aiming = false;
-            if (Motor.Climbing) Aiming = false;
 
             cooldown = Mathf.Max(0f, cooldown - dt);
 
@@ -156,8 +154,8 @@ namespace ChromaHide
             Position = Motor.Position;
             Velocity = Motor.Velocity;
 
-            Speed = Motor.Climbing ? 0f : Motor.HorizontalSpeed;
-            Noise = Mathf.Clamp01((Motor.Climbing ? Motor.ClimbActivity * 1.6f : Speed) / 3.75f);
+            Speed = Motor.Climbing ? Motor.ClimbMoveSpeed : Motor.HorizontalSpeed;
+            Noise = Mathf.Clamp01(Speed / 3.75f);
 
             if (Motor.Climbing)
             {
@@ -201,11 +199,11 @@ namespace ChromaHide
             Seeker.Root.transform.position = Position;
             Seeker.Root.transform.rotation = Quaternion.Euler(0f, bodyYawSmooth * Mathf.Rad2Deg, 0f);
 
-            Seeker.UpdateVisualOnly(dt, Motor.Climbing ? Motor.ClimbActivity * 2.6f : Speed);
+            Seeker.UpdateVisualOnly(dt, Speed);
             UpdateCamera(dt, false);
             UpdateRifleAimTarget();
 
-            if (CanFire && !Motor.Climbing && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile)
+            if (CanFire && Input.GetMouseButtonDown(0) && !Input.PaintMode && !Input.IsMobile)
             {
                 if (OnFireRequest != null) OnFireRequest();
                 else TryFire(hiders);
@@ -237,7 +235,7 @@ namespace ChromaHide
 
         private void TryFire(List<Hider> hiders, bool force = false)
         {
-            if (!force && (!CanFire || Reloading || cooldown > 0f || Motor.Climbing)) return;
+            if (!force && (!CanFire || Reloading || cooldown > 0f)) return;
             if (Ammo <= 0)
             {
                 if (!force) OnEmpty?.Invoke();
