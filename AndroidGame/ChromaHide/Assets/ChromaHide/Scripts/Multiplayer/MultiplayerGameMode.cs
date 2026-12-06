@@ -413,8 +413,9 @@ namespace ChromaHide
                 OwnAvatar.Pos.Value = LocalHunter.Position;
                 OwnAvatar.Yaw.Value = LocalHunter.BodyYaw;
                 OwnAvatar.Pitch.Value = LocalHunter.Pitch;
-                OwnAvatar.Speed.Value = LocalHunter.Climbing ? LocalHunter.Motor.ClimbActivity * 2.6f : LocalHunter.Speed;
-                OwnAvatar.Pose.Value = (byte)(LocalHunter.Climbing ? PoseName.Climb : PoseName.Stand);
+                OwnAvatar.Speed.Value = LocalHunter.Speed;
+                OwnAvatar.Pose.Value = (byte)(LocalHunter.Aiming ? PoseName.Aim : PoseName.Stand);
+                OwnAvatar.Climbing.Value = LocalHunter.Climbing;
                 OwnAvatar.Aiming.Value = LocalHunter.Aiming;
                 OwnAvatar.AimPitch.Value = LocalHunter.Pitch;
                 OwnAvatar.Reloading.Value = LocalHunter.Reloading;
@@ -424,8 +425,9 @@ namespace ChromaHide
                 OwnAvatar.Pos.Value = LocalPlayer.Position;
                 OwnAvatar.Yaw.Value = LocalPlayer.BodyYaw;
                 OwnAvatar.Pitch.Value = LocalPlayer.Pitch;
-                OwnAvatar.Speed.Value = LocalPlayer.Climbing ? LocalPlayer.Motor.ClimbActivity * 2.6f : LocalPlayer.Speed;
+                OwnAvatar.Speed.Value = LocalPlayer.Speed;
                 OwnAvatar.Pose.Value = (byte)PlayerCharacter.GetPose();
+                OwnAvatar.Climbing.Value = LocalPlayer.Climbing;
                 OwnAvatar.InPaintMode.Value = LocalPlayer.PaintMode;
             }
         }
@@ -460,6 +462,7 @@ namespace ChromaHide
                     visual.Root.transform.rotation = Quaternion.Euler(0f, yaw * Mathf.Rad2Deg, 0f);
                     PoseName pose = avatar.Alive.Value ? (PoseName)avatar.Pose.Value : PoseName.Lie;
                     if (visual.GetPose() != pose) visual.SetPose(pose);
+                    visual.SetShadowVisible(!avatar.Climbing.Value);
                     visual.Update(dt, avatar.Speed.Value, Time.time);
                     bool hiddenFromHunter = IsHunter && Phase == RoundState.PhasePrep;
                     if (visual.Root.activeSelf == hiddenFromHunter) visual.Root.SetActive(!hiddenFromHunter);
@@ -478,7 +481,7 @@ namespace ChromaHide
                     Interp(avatar, dt, out Vector3 pos, out float yaw, out float pitch);
                     SeekerVisual.Position = pos;
                     SeekerVisual.Yaw = yaw;
-                    SeekerVisual.SetClimbing(avatar.Pose.Value == (byte)PoseName.Climb);
+                    SeekerVisual.SetClimbing(avatar.Climbing.Value);
                     SeekerVisual.SetAim(avatar.Aiming.Value, avatar.AimPitch.Value);
                     SeekerVisual.SetReloading(avatar.Reloading.Value);
                     if (!SeekerVisual.Root.activeSelf) SeekerVisual.Possess(pos, yaw);
@@ -518,7 +521,7 @@ namespace ChromaHide
         public void RequestFire()
         {
             if (!IsHunter || OwnAvatar == null || Phase != RoundState.PhaseHunt) return;
-            if (LocalHunter == null || LocalHunter.Reloading || LocalHunter.Climbing) return;
+            if (LocalHunter == null || LocalHunter.Reloading) return;
             RoundState round = RoundState.Instance;
             if (round == null || round.HunterAmmo.Value == 0) { Audio?.Empty(); return; }
             Ray ray = Cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));

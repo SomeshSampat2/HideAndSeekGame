@@ -15,7 +15,6 @@ namespace ChromaHide
         private Text hudHidersText;
         private UIBar hudTimerBar;
         private UIBar hudBlendBar;
-        private UIBar hudDetectionBar;
         private Image hudBlendSwatch;
         private Image hudVignette;
         private CandyButton hudCrouchCandy;
@@ -29,7 +28,6 @@ namespace ChromaHide
         private GameObject hudReleaseHider;
         private GameObject hudReleaseHunter;
         private GameObject hudAmmoPanel;
-        private GameObject hudDetection;
         private GameObject hudJoystick;
         private GameObject hudObjectivePill;
         private RectTransform hudJoystickRect;
@@ -70,22 +68,6 @@ namespace ChromaHide
             Button pause = UITheme.NewRoundButton("pause", hudScreen.transform, UIIcon.Pause, 104f, UITheme.Dark);
             UITheme.At(pause.GetComponent<RectTransform>(), TextAnchor.UpperRight, 34f, 30f, 104f, 104f);
             pause.onClick.AddListener(() => OnPause?.Invoke());
-
-            RectTransform detectWrap = UITheme.NewRect("detection", hudScreen.transform);
-            UITheme.At(detectWrap, TextAnchor.UpperCenter, 0f, 192f, 560f, 82f);
-            hudDetection = detectWrap.gameObject;
-            UIIdle detectPulse = detectWrap.gameObject.AddComponent<UIIdle>();
-            detectPulse.ScaleAmount = 0.035f;
-            detectPulse.Speed = 1.7f;
-            RectTransform detect = UITheme.NewGlass("pill", detectWrap, new Vector2(560f, 82f), 41f, 0.9f);
-            UITheme.Stretch(detect);
-            Image eye = UITheme.NewImage("eye", detect, UISprites.Icon(UIIcon.Eye), UITheme.Cherry);
-            UITheme.At(eye.rectTransform, TextAnchor.MiddleLeft, 22f, 0f, 52f, 52f);
-            Text detectLabel = UITheme.Caption("label", detect, "SPOTTED?", 26, MathX.Hex("#FF9FB1"), TextAnchor.MiddleLeft);
-            UITheme.At(detectLabel.rectTransform, TextAnchor.MiddleLeft, 86f, 0f, 190f, 40f);
-            hudDetectionBar = UIBar.Create("bar", detect, new Vector2(262f, 26f), UITheme.Red, new Color(0.08f, 0.03f, 0.3f, 0.7f));
-            UITheme.At(hudDetectionBar, TextAnchor.MiddleRight, 26f, 0f, 262f, 26f);
-            hudDetection.SetActive(false);
 
             BuildCrosshair();
 
@@ -284,14 +266,6 @@ namespace ChromaHide
             hudBlendBar.Set(v);
             hudBlendBar.SetColor(Color.Lerp(UITheme.Red.Top, UITheme.Green.Top, v), Color.Lerp(UITheme.Red.Bottom, UITheme.Green.Bottom, v));
             hudBlendSwatch.color = swatch;
-        }
-
-        public void SetDetection(float value)
-        {
-            if (hudDetectionBar == null) return;
-            hudDetectionBar.Set(Mathf.Clamp01(value));
-            bool show = value > 0.02f;
-            if (hudDetection.activeSelf != show) hudDetection.SetActive(show);
         }
 
         public void SetDanger(float value)

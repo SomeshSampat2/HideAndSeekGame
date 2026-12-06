@@ -152,7 +152,7 @@ namespace ChromaHide
 
         private void HandleClimbChanged(bool climbing)
         {
-            Character.SetPose(climbing ? PoseName.Climb : PoseName.Stand);
+            Character.SetShadowVisible(!climbing);
             bakedValid = false;
             bakeTimer = 0f;
             OnClimbChanged?.Invoke(climbing);
@@ -188,11 +188,10 @@ namespace ChromaHide
 
         public bool SetPose(PoseName pose)
         {
-            if (Motor.Climbing) return false;
             float height = Poses.Height(pose) * Character.Rig.Scale / GameConfig.BaseCharacterScale;
             if (height > Character.GetHeight() + 0.01f)
             {
-                if (!Collision.CanStand(Position.x, Position.y, Position.z, GameConfig.PlayerRadius, height, colliders)) return false;
+                if (!Collision.CanStand(Position.x, Position.y, Position.z, GameConfig.PlayerRadius, height, colliders, Motor.Climbing ? Motor.Gripped : null)) return false;
             }
             Character.SetPose(pose);
             bakedValid = false;
@@ -278,7 +277,7 @@ namespace ChromaHide
                     : GameConfig.CurlSpeed;
                 bool release = releaseRequested || Input.KeyDown(KeyCode.Space);
                 releaseRequested = false;
-                bool canClimb = pose == PoseName.Stand || pose == PoseName.Crouch || pose == PoseName.Climb;
+                bool canClimb = true;
 
                 Motor.Position = Position;
                 Motor.Velocity = Velocity;
@@ -287,7 +286,7 @@ namespace ChromaHide
                 Velocity = Motor.Velocity;
                 height = Character.GetHeight();
 
-                Speed = Motor.Climbing ? 0f : Motor.HorizontalSpeed;
+                Speed = Motor.Climbing ? Motor.ClimbMoveSpeed : Motor.HorizontalSpeed;
                 if (Motor.Climbing)
                 {
                     Character.Root.transform.rotation = Quaternion.Euler(0f,
@@ -318,7 +317,7 @@ namespace ChromaHide
             }
 
             Character.Root.transform.position = Position;
-            Character.Update(dt, Motor.Climbing ? Motor.ClimbActivity * 2.6f : Speed, Time.time);
+            Character.Update(dt, Speed, Time.time);
             if (PaintMode)
             {
                 bakeTimer -= dt;

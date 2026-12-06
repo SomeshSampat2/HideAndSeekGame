@@ -89,8 +89,7 @@ namespace ChromaHide
         Curl,
         Lie,
         Sit,
-        Aim,
-        Climb
+        Aim
     }
 
     public enum QualityLevel

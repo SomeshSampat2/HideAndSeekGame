@@ -87,7 +87,7 @@ The APK is written to `ChromaHide/Builds/ChromaHide.apk`.
 | CROUCH / STAND button | Toggle crouch |
 | Push against a wall or furniture + move up | Climb it (both roles) |
 | LET GO button | Drop off a climb |
-| POSE button | Open the pose wheel (prep only) |
+| POSE button | Open the pose wheel during preparation or the hunt |
 | PAINT STUDIO button | Open the paint studio (hider, prep and hunt) |
 | Drag the body / drag the room | Paint / orbit in the studio |
 | Pinch | Zoom the paint camera |
@@ -111,7 +111,9 @@ push into a surface and keep moving to climb, `Space` lets go · `[` `]` brush s
   sample nearby surfaces, paint themselves, and curl up. Find all three with six rounds.
 - **Climbing** — both roles can climb any wall or piece of furniture: push into it and keep moving
   upward. Climbing is fully kinematic, works on every static surface, and ends with a mantle onto
-  the top or a drop with LET GO. Painted hiders on a bookshelf are legal prey.
+  the top or a drop with LET GO. It keeps the selected walk/crouch/curl/lie/sit posture instead of
+  switching to a separate climbing pose, and the pose wheel remains available while climbing.
+  Painted hiders on a bookshelf are legal prey.
 
 ## Visual language
 
