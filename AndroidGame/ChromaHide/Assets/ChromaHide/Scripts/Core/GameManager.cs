@@ -592,7 +592,8 @@ namespace ChromaHide
             ui.OnReload = () =>
             {
                 if (!HunterControlsActive()) return;
-                if (!MultiplayerActive) hunter.Reload();
+                if (MultiplayerActive) mp.RequestReload();
+                else hunter.Reload();
             };
             ui.OnAim = aiming =>
             {
@@ -1003,7 +1004,8 @@ namespace ChromaHide
             }
             if (Role == PlayerRole.Hunter && State == GameState.Hunt && UnityEngine.Input.GetKeyDown(KeyCode.R))
             {
-                hunter.Reload();
+                if (MultiplayerActive) mp.RequestReload();
+                else hunter.Reload();
             }
         }
 

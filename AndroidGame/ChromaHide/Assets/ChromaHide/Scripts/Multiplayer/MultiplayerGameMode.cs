@@ -43,6 +43,8 @@ namespace ChromaHide
         private readonly PaintOps.Writer paintWriter = new PaintOps.Writer();
         private float sendTimer;
         private float paintTimer;
+        private float lastFireRequest = -99f;
+        private bool reloadAudioPlayed;
         private float startCountdown = -1f;
         private readonly List<ulong> spawnedFor = new List<ulong>();
         private bool rolesAssigned;
@@ -387,9 +389,21 @@ namespace ChromaHide
                 Ui?.SetBlindTime(Mathf.Max(0f, (float)remaining));
                 if (LocalHunter != null && Phase == RoundState.PhaseHunt)
                 {
+                    if (round.HunterReloading.Value && !LocalHunter.Reloading)
+                    {
+                        // The server owns the magazine; mirror its reload for sound, animation and input blocking.
+                        LocalHunter.Reloading = true;
+                        LocalHunter.ReloadTimer = GameConfig.HunterReloadTime;
+                        if (!reloadAudioPlayed)
+                        {
+                            reloadAudioPlayed = true;
+                            Audio?.Reload();
+                        }
+                    }
+                    if (!round.HunterReloading.Value) reloadAudioPlayed = false;
                     LocalHunter.Update(dt, emptyHiders);
                 }
-                Ui?.SetAmmo(round.HunterAmmo.Value, GameConfig.MpHunterAmmo, LocalHunter != null && LocalHunter.Reloading);
+                Ui?.SetAmmo(round.HunterAmmo.Value, GameConfig.MpHunterAmmo, round.HunterReloading.Value);
                 if (LocalHunter != null) Ui?.SetAiming(LocalHunter.Aiming);
             }
             else
@@ -549,12 +563,26 @@ namespace ChromaHide
             if (!IsHunter || OwnAvatar == null || Phase != RoundState.PhaseHunt) return;
             if (LocalHunter == null || LocalHunter.Reloading) return;
             RoundState round = RoundState.Instance;
-            if (round == null || round.HunterAmmo.Value == 0) { Audio?.Empty(); return; }
+            if (round == null) return;
+            if (round.HunterReloading.Value) return;
+            if (round.HunterAmmo.Value <= 0) { Audio?.Empty(); return; }
+            if (Time.unscaledTime - lastFireRequest < 0.45f) return;
+            lastFireRequest = Time.unscaledTime;
             Ray ray = Cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             Vector3 dir = ray.direction.normalized;
             OwnAvatar.FireServerRpc(ray.origin, dir);
             Audio.Shot();
             LocalHunter.Pitch = Mathf.Clamp(LocalHunter.Pitch - 0.016f, -0.55f, 0.95f);
+        }
+
+        /// <summary>The reload button asks the server; the magazine refills when the timer ends there.</summary>
+        public void RequestReload()
+        {
+            if (!IsHunter || OwnAvatar == null || Phase != RoundState.PhaseHunt) return;
+            RoundState round = RoundState.Instance;
+            if (round == null || round.HunterReloading.Value) return;
+            if (round.HunterAmmo.Value >= GameConfig.MpHunterAmmo) return;
+            OwnAvatar.ReloadServerRpc();
         }
 
         public void OnShotFired(ulong shooterNetId, Vector3 origin, Vector3 endpoint, ulong victimNetId, bool kill)

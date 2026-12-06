@@ -22,11 +22,13 @@ namespace ChromaHide
         public readonly NetworkVariable<double> PhaseEndTime = new NetworkVariable<double>(0.0);
         public readonly NetworkVariable<int> AliveHiders = new NetworkVariable<int>(0);
         public readonly NetworkVariable<int> HunterAmmo = new NetworkVariable<int>(GameConfig.MpHunterAmmo);
+        public readonly NetworkVariable<bool> HunterReloading = new NetworkVariable<bool>(false);
         public readonly NetworkVariable<int> HunterShots = new NetworkVariable<int>(0);
         public readonly NetworkVariable<int> HunterHits = new NetworkVariable<int>(0);
         public readonly NetworkVariable<int> RoundId = new NetworkVariable<int>(0);
 
         private float lastFireTime = -99f;
+        private double reloadEndTime;
         private readonly BakedBody[] hitBakes = new BakedBody[4];
 
         public override void OnNetworkSpawn()
@@ -43,6 +45,11 @@ namespace ChromaHide
         private void Update()
         {
             if (!IsServer) return;
+            if (HunterReloading.Value && NetworkManager.ServerTime.Time >= reloadEndTime)
+            {
+                HunterReloading.Value = false;
+                HunterAmmo.Value = GameConfig.MpHunterAmmo;
+            }
             if (Phase.Value != PhasePrep && Phase.Value != PhaseHunt) return;
             double now = NetworkManager.ServerTime.Time;
             if (now < PhaseEndTime.Value) return;
@@ -62,6 +69,17 @@ namespace ChromaHide
             if (!IsServer) return;
             Phase.Value = PhasePrep;
             PhaseEndTime.Value = NetworkManager.ServerTime.Time + prepSeconds;
+            HunterAmmo.Value = GameConfig.MpHunterAmmo;
+            HunterReloading.Value = false;
+        }
+
+        /// <summary>The server starts the hunter's reload; clients mirror it for sound and animation.</summary>
+        public void ServerRequestReload(PlayerAvatar shooter)
+        {
+            if (!IsServer || shooter == null || !shooter.IsHunter) return;
+            if (HunterReloading.Value || HunterAmmo.Value >= GameConfig.MpHunterAmmo) return;
+            HunterReloading.Value = true;
+            reloadEndTime = NetworkManager.ServerTime.Time + GameConfig.HunterReloadTime;
         }
 
         private void BeginHuntServer()
@@ -79,16 +97,17 @@ namespace ChromaHide
             if (!IsServer || shooter == null) return;
             if (Phase.Value != PhaseHunt) return;
             if (!shooter.IsHunter || !shooter.Alive.Value) return;
-            if (HunterAmmo.Value == 0) return;
-            if (ReloadState(shooter)) return;
+            if (HunterAmmo.Value <= 0) return;
+            if (HunterReloading.Value) return;
             float now = Time.unscaledTime;
             if (now - lastFireTime < 0.4f) return;
             if (dir.sqrMagnitude < 0.5f) return;
             dir.Normalize();
             lastFireTime = now;
 
-            if (HunterAmmo.Value > 0) HunterAmmo.Value--;
+            HunterAmmo.Value--;
             HunterShots.Value++;
+            if (HunterAmmo.Value <= 0) ServerRequestReload(shooter);
 
             MultiplayerGameMode mode = MultiplayerGameMode.Instance;
             Vector3 endpoint = origin + dir * 30f;
@@ -145,11 +164,6 @@ namespace ChromaHide
 
             ulong victimId = victim != null ? victim.NetworkObjectId : 0UL;
             ShotFiredClientRpc(shooter.NetworkObjectId, origin, endpoint, victimId, kill);
-        }
-
-        private static bool ReloadState(PlayerAvatar shooter)
-        {
-            return shooter.Reloading.Value;
         }
 
         [ClientRpc]

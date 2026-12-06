@@ -221,24 +221,21 @@ namespace ChromaHide
         {
             if (Reloading || Ammo >= MaxAmmo) return;
             Reloading = true;
-            ReloadTimer = 1.35f;
+            ReloadTimer = GameConfig.HunterReloadTime;
             OnReload?.Invoke();
         }
 
         public void FireNow(List<Hider> hiders)
         {
-            cooldown = 0f;
-            Reloading = false;
-            Ammo = Mathf.Max(1, Ammo);
-            TryFire(hiders, true);
+            TryFire(hiders);
         }
 
-        private void TryFire(List<Hider> hiders, bool force = false)
+        private void TryFire(List<Hider> hiders)
         {
-            if (!force && (!CanFire || Reloading || cooldown > 0f)) return;
+            if (!CanFire || Reloading || cooldown > 0f) return;
             if (Ammo <= 0)
             {
-                if (!force) OnEmpty?.Invoke();
+                OnEmpty?.Invoke();
                 return;
             }
 
@@ -247,7 +244,7 @@ namespace ChromaHide
             shake = 0.045f;
 
             Ray crosshairRay = Camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            float spread = force ? 0f : Aiming ? 0.0022f : 0.007f;
+            float spread = Aiming ? 0.0022f : 0.007f;
             Vector3 dir = (crosshairRay.direction +
                 Camera.transform.right * ((UnityEngine.Random.value - 0.5f) * spread) +
                 Camera.transform.up * ((UnityEngine.Random.value - 0.5f) * spread)).normalized;

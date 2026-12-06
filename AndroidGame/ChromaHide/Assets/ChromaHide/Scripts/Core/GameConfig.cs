@@ -44,6 +44,7 @@ namespace ChromaHide
         public const float ShotRange = 13.5f;
         public const float AimDelay = 0.82f;
         public const float ShotCooldown = 1.35f;
+        public const float HunterReloadTime = 2.1f;
 
         public const float SpectateWarnDistance = 6.5f;
 
@@ -55,7 +56,7 @@ namespace ChromaHide
 
         public const int MpMaxPlayers = 5;
         public const int MpMaxHiders = 4;
-        public const int MpHunterAmmo = -1;
+        public const int MpHunterAmmo = 6;
         public const float MpPrepTime = 90f;
         public const float MpHuntTime = 150f;
         public const float MpAvatarSendRate = 12f;
