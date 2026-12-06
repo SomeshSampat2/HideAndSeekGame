@@ -88,6 +88,7 @@ The APK is written to `ChromaHide/Builds/ChromaHide.apk`.
 | Push against a wall or furniture + move up | Climb it (both roles) |
 | LET GO button | Drop off a climb |
 | POSE button | Open the pose wheel during preparation or the hunt |
+| WATCH button (hider, during the hunt) | Follow the hunter's view (online also the other hiders'); arrows switch whose view, BACK TO ME returns |
 | PAINT STUDIO button | Open the paint studio (hider, prep and hunt) |
 | Drag the body / drag the room | Paint / orbit in the studio |
 | Pinch | Zoom the paint camera |
@@ -98,13 +99,16 @@ The APK is written to `ChromaHide/Builds/ChromaHide.apk`.
 ### Keyboard / mouse (desktop smoke build)
 
 `WASD` move · mouse look · `Ctrl` crouch · `F` paint studio · `R` pose wheel · `E` eyedropper ·
-push into a surface and keep moving to climb, `Space` lets go · `[` `]` brush size · `Esc` pause/close.
+push into a surface and keep moving to climb, `Space` lets go · `[` `]` brush size · `Esc` pause/close · `V` watch (hider, hunt) · `Left`/`Right` switch whose view.
 ## The loop
 
 - **Hider** — 90 s preparation, 120 s hunt. Explore, sample a surface, paint the body, choose a pose,
   and survive the Curator. The paint studio stays open when the hunt begins, so a late brush stroke is
   a real risk: the world keeps moving while you paint. The HUD **BLEND** gauge estimates how well the
   paint matches the surface behind you from your own camera; the Curator judges you from his eyes.
+  Once the hunt starts, WATCH lets you follow the hunter's over-the-shoulder view (and, online,
+  the other hiders' views) so waiting is never dull. Your body stays where it is, and a warning
+  flashes if the hunter gets close. Hiders who are caught online spectate automatically.
 - **Hunter** — 20 s preparation, 150 s hunt. During preparation the hunter waits in a sealed
   holding room away from the arena and cannot see the hiders at all; the doors open when the clock
   ends and the hunter enters at the arena entrance. Three hiders scatter through the active map,
@@ -156,6 +160,7 @@ Assets/ChromaHide/Scripts/
     BodyMotor.cs            shared kinematic walking/step-up/climbing motor for both roles
     PlayerController.cs     third-person camera, paint studio, eyedropper callback
     HunterController.cs     over-the-shoulder camera, rifle, reload, hit resolution
+    Spectator.cs             follows another player through the camera rig they use (hunter shoulder / hider chase)
     SkinnedRaycaster.cs     baked-mesh raycasts for painting and shots
   AI/
     Seeker.cs               patrol/investigate/chase/aim/return, vision, lantern, rifle

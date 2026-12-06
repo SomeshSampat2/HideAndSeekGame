@@ -82,6 +82,7 @@ namespace ChromaHide
             BuildHiderControls();
             BuildHunterControls();
             BuildAmmoPanel();
+            BuildSpectateHud();
 
             UpdateRoleControls();
         }
@@ -221,10 +222,12 @@ namespace ChromaHide
         {
             if (hudHiderControls == null) return;
             bool hider = Role == PlayerRole.Hider;
-            hudHiderControls.SetActive(hider);
+            hudHiderControls.SetActive(hider && !watching);
             hudHunterControls.SetActive(!hider);
             bool inRound = State == GameState.Prep || State == GameState.Hunt;
-            if (hudCrosshair != null) hudCrosshair.SetActive(!hider && inRound);
+            bool watchingHunter = hider && watching && watchKind == SpectateKind.Hunter;
+            if (hudCrosshair != null) hudCrosshair.SetActive(inRound && (!hider || watchingHunter));
+            RefreshWatchUi();
         }
 
         public void SetPhase(string phase, float time, float total)
@@ -255,7 +258,7 @@ namespace ChromaHide
         public void SetObjective(string text)
         {
             if (hudObjective != null) hudObjective.text = text;
-            if (hudObjectivePill != null) hudObjectivePill.SetActive(!string.IsNullOrEmpty(text));
+            if (hudObjectivePill != null) hudObjectivePill.SetActive(!watching && !string.IsNullOrEmpty(text));
         }
 
         public void SetBlend(float value, Color swatch)
@@ -392,9 +395,11 @@ namespace ChromaHide
             if (Touch == null || hudJoystickRect == null) return;
             if (State != GameState.Prep && State != GameState.Hunt) return;
             bool show = Role == PlayerRole.Hider || Role == PlayerRole.Hunter;
-            hudJoystick.SetActive(show);
+            hudJoystick.SetActive(show && !watching);
             if (!show) return;
             UpdateCrosshair(Time.unscaledDeltaTime);
+            UpdateWatchLive();
+            if (watching) return;
             if (Touch.JoystickVisible)
             {
                 if (RectTransformUtility.ScreenPointToLocalPointInRectangle(content, Touch.JoystickCenter, null, out Vector2 local))

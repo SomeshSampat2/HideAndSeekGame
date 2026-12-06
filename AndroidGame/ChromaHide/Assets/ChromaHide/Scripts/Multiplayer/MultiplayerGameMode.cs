@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -54,8 +55,24 @@ namespace ChromaHide
         {
             public Vector3 Pos;
             public float Yaw;
+            public float LookYaw;
             public float Pitch;
             public bool Init;
+        }
+
+        private class MpSubject : SpectateSubject
+        {
+            public FixedString32Bytes RawName;
+            public bool Named;
+        }
+
+        [System.NonSerialized] private Spectator watcher;
+        private readonly Dictionary<ulong, MpSubject> spectateSubjects = new Dictionary<ulong, MpSubject>();
+        private static readonly System.Comparison<SpectateSubject> SubjectOrder = (a, b) => a.Order.CompareTo(b.Order);
+
+        public bool Watching
+        {
+            get { return watcher != null && watcher.Active; }
         }
 
         private void Awake()
@@ -261,6 +278,7 @@ namespace ChromaHide
         {
             RoundRunning = true;
             Caught = false;
+            ResetSpectate();
             SyncLocalRoleUi();
             World?.RemoveBarrier();
             if (IsHunter)
@@ -319,12 +337,14 @@ namespace ChromaHide
             else
             {
                 Ui?.ShowToast("THE DOORS OPEN  ·  THE STUDIO STAYS OPEN", 2.6f);
+                Ui?.SetWatchAvailable(!Caught);
             }
         }
 
         private void ShowResultsLocal(RoundState round)
         {
             RoundRunning = false;
+            ResetSpectate();
             Ui?.SetBlind(false, 0f);
             Ui?.SetState(GameState.Results);
             Audio?.StopMusic();
@@ -372,9 +392,11 @@ namespace ChromaHide
                 Ui?.SetAmmo(round.HunterAmmo.Value, GameConfig.MpHunterAmmo, LocalHunter != null && LocalHunter.Reloading);
                 if (LocalHunter != null) Ui?.SetAiming(LocalHunter.Aiming);
             }
-            else if (!Caught)
+            else
             {
+                LocalPlayer.Suspended = Caught || Watching;
                 LocalPlayer.Update(dt);
+                if (Phase == RoundState.PhaseHunt) UpdateSpectate(dt);
             }
 
             // Owner-authored state out at a fixed rate.
@@ -391,15 +413,15 @@ namespace ChromaHide
                 FlushPaint();
             }
 
-            // Spectator orbit for caught hiders.
-            if (Caught)
-            {
-                SpectateAngle += dt * 0.12f;
-                Vector3 center = World.GetPlayerSpawn();
-                Vector3 pos = center + new Vector3(Mathf.Sin(SpectateAngle) * 8f, 3.4f, Mathf.Cos(SpectateAngle) * 8f);
-                Cam.transform.position = pos;
-                Cam.transform.rotation = Quaternion.LookRotation(center + Vector3.up - pos);
-            }
+        }
+
+        private void OrbitArena(float dt)
+        {
+            SpectateAngle += dt * 0.12f;
+            Vector3 center = World.GetPlayerSpawn();
+            Vector3 pos = center + new Vector3(Mathf.Sin(SpectateAngle) * 8f, 3.4f, Mathf.Cos(SpectateAngle) * 8f);
+            Cam.transform.position = pos;
+            Cam.transform.rotation = Quaternion.LookRotation(center + Vector3.up - pos);
         }
 
         private static readonly List<Hider> emptyHiders = new List<Hider>();
@@ -412,6 +434,7 @@ namespace ChromaHide
                 if (LocalHunter == null) return;
                 OwnAvatar.Pos.Value = LocalHunter.Position;
                 OwnAvatar.Yaw.Value = LocalHunter.BodyYaw;
+                OwnAvatar.LookYaw.Value = LocalHunter.Yaw;
                 OwnAvatar.Pitch.Value = LocalHunter.Pitch;
                 OwnAvatar.Speed.Value = LocalHunter.Speed;
                 OwnAvatar.Pose.Value = (byte)(LocalHunter.Aiming ? PoseName.Aim : PoseName.Stand);
@@ -424,6 +447,7 @@ namespace ChromaHide
             {
                 OwnAvatar.Pos.Value = LocalPlayer.Position;
                 OwnAvatar.Yaw.Value = LocalPlayer.BodyYaw;
+                OwnAvatar.LookYaw.Value = LocalPlayer.Yaw;
                 OwnAvatar.Pitch.Value = LocalPlayer.Pitch;
                 OwnAvatar.Speed.Value = LocalPlayer.Speed;
                 OwnAvatar.Pose.Value = (byte)PlayerCharacter.GetPose();
@@ -505,12 +529,14 @@ namespace ChromaHide
                 state.Init = true;
                 state.Pos = targetPos;
                 state.Yaw = targetYaw;
+                state.LookYaw = avatar.LookYaw.Value;
                 state.Pitch = avatar.Pitch.Value;
             }
             float k = 1f - Mathf.Exp(-12f * dt);
             if ((state.Pos - targetPos).sqrMagnitude > 400f) state.Pos = targetPos;
             state.Pos = Vector3.Lerp(state.Pos, targetPos, k);
             state.Yaw = Mathf.LerpAngle(state.Yaw * Mathf.Rad2Deg, targetYaw * Mathf.Rad2Deg, k) * Mathf.Deg2Rad;
+            state.LookYaw = Mathf.LerpAngle(state.LookYaw * Mathf.Rad2Deg, avatar.LookYaw.Value * Mathf.Rad2Deg, k) * Mathf.Deg2Rad;
             state.Pitch = Mathf.Lerp(state.Pitch, avatar.Pitch.Value, k);
             pos = state.Pos;
             yaw = state.Yaw;
@@ -542,24 +568,164 @@ namespace ChromaHide
             foreach (PlayerAvatar avatar in PlayerAvatar.All)
             {
                 if (avatar.NetworkObjectId != victimNetId) continue;
-                if (avatar.IsOwner && !avatar.IsHunter)
-                {
-                    Caught = true;
-                    Ui?.ShowToast("CAUGHT  ·  SPECTATING", 2.4f);
-                    Ui?.SetSpectating(true);
-                    Audio?.Lose();
-                }
+                if (avatar.IsOwner && !avatar.IsHunter) EnterCaught();
             }
             if (kill && IsHunter)
             {
                 Ui?.HitMarker();
                 Ui?.ShowToast("HIDER FOUND", 1.8f);
             }
+            else if (kill && Watching && watcher.Current != null && watcher.Current.Kind == SpectateKind.Hunter)
+            {
+                Ui?.HitMarker();
+            }
+        }
+
+        private Spectator EnsureSpectator()
+        {
+            if (watcher == null && Cam != null && Query != null)
+            {
+                watcher = new Spectator(Cam, Query);
+                watcher.OnCut = () => World?.Update(0f);
+            }
+            return watcher;
+        }
+
+        /// <summary>A living hider steps out of their own view to follow the hunter or another hider.</summary>
+        public void BeginWatch()
+        {
+            if (IsHunter || Caught || Watching || OwnAvatar == null || Phase != RoundState.PhaseHunt) return;
+            if (LocalPlayer == null || LocalPlayer.PaintMode) return;
+            Spectator spec = EnsureSpectator();
+            if (spec == null) return;
+            SyncSpectateSubjects();
+            if (!spec.Begin())
+            {
+                Ui?.ShowToast("NOBODY TO WATCH YET", 1.4f);
+                return;
+            }
+            LocalPlayer.CancelStroke();
+            Ui?.SetWatching(true, true);
+            spec.Update(0f);
+            PushWatchUi();
+        }
+
+        public void EndWatch()
+        {
+            if (!Watching || Caught) return;
+            watcher.End();
+            Ui?.SetWatching(false, false);
+            if (LocalPlayer == null) return;
+            LocalPlayer.Suspended = false;
+            LocalPlayer.SnapCamera();
+            World?.Update(0f);
+        }
+
+        public void CycleWatch(int direction)
+        {
+            if (Watching) watcher.Cycle(direction);
+        }
+
+        /// <summary>A caught hider keeps playing as a spectator and cannot return to their body.</summary>
+        private void EnterCaught()
+        {
+            Caught = true;
+            Ui?.OnPaintDone?.Invoke();
+            Ui?.SetWatchAvailable(false);
+            if (PlayerCharacter != null) PlayerCharacter.SetPose(PoseName.Lie);
+            Ui?.ShowToast("CAUGHT  ·  SPECTATING", 2.4f);
+            Ui?.SetSpectating(true);
+            Audio?.Lose();
+            Spectator spec = EnsureSpectator();
+            if (spec == null) return;
+            SyncSpectateSubjects();
+            if (spec.Active || spec.Begin()) Ui?.SetWatching(true, false);
+            PushWatchUi();
+        }
+
+        private void UpdateSpectate(float dt)
+        {
+            if (!Caught && !Watching) return;
+            Spectator spec = EnsureSpectator();
+            if (spec == null) return;
+            SyncSpectateSubjects();
+            if (Caught && !spec.Active && spec.Begin()) Ui?.SetWatching(true, false);
+            if (spec.Active && spec.Update(dt)) PushWatchUi();
+            else if (Caught) OrbitArena(dt);
+        }
+
+        /// <summary>Refreshes the roster from the replicated avatars: the hunter first, then living hiders by slot.</summary>
+        private void SyncSpectateSubjects()
+        {
+            Spectator spec = EnsureSpectator();
+            if (spec == null) return;
+            spec.Roster.Clear();
+            foreach (PlayerAvatar avatar in PlayerAvatar.All)
+            {
+                if (avatar.IsOwner) continue;
+                bool hunter = avatar.IsHunter;
+                if (!hunter && !avatar.Alive.Value) continue;
+                ulong id = avatar.NetworkObjectId;
+                if (!interp.TryGetValue(id, out InterpState state) || !state.Init) continue;
+                if (!spectateSubjects.TryGetValue(id, out MpSubject subject))
+                {
+                    subject = new MpSubject { Key = id };
+                    spectateSubjects[id] = subject;
+                }
+                subject.Kind = hunter ? SpectateKind.Hunter : SpectateKind.Hider;
+                subject.Order = hunter ? -1 : Mathf.Max(0, avatar.Slot.Value);
+                subject.Position = state.Pos;
+                subject.Yaw = state.LookYaw;
+                subject.Pitch = state.Pitch;
+                subject.Aiming = hunter && avatar.Aiming.Value;
+                subject.Climbing = avatar.Climbing.Value;
+                subject.Painting = !hunter && avatar.InPaintMode.Value;
+                subject.Height = !hunter && avatar.HiderVisual != null ? avatar.HiderVisual.GetHeight() : 1f;
+                if (!subject.Named || !avatar.DisplayName.Value.Equals(subject.RawName))
+                {
+                    subject.RawName = avatar.DisplayName.Value;
+                    string label = subject.RawName.ToString().Trim();
+                    if (label.Length == 0) label = hunter ? "THE HUNTER" : "HIDER " + (subject.Order + 1);
+                    subject.Name = label.ToUpperInvariant();
+                    subject.Named = true;
+                }
+                spec.Roster.Add(subject);
+            }
+            spec.Roster.Sort(SubjectOrder);
+        }
+
+        private void PushWatchUi()
+        {
+            Spectator spec = watcher;
+            if (Ui == null || spec == null || spec.Current == null) return;
+            Ui.SetWatchTarget(spec.Current, spec.Index, spec.Count);
+            bool close = false;
+            if (!Caught && LocalPlayer != null)
+            {
+                for (int i = 0; i < spec.Roster.Count && !close; i++)
+                {
+                    SpectateSubject s = spec.Roster[i];
+                    close = s.Kind == SpectateKind.Hunter && MathX.HorizontalDistance(s.Position, LocalPlayer.Position) < GameConfig.SpectateWarnDistance;
+                }
+            }
+            Ui.SetWatchWarning(close);
+        }
+
+        private void ResetSpectate()
+        {
+            if (watcher != null) watcher.End();
+            spectateSubjects.Clear();
+            Ui?.SetWatching(false, false);
+            Ui?.SetWatchAvailable(false);
+            Ui?.SetSpectating(false);
+            if (LocalPlayer != null) LocalPlayer.Suspended = false;
         }
 
         /// <summary>Full teardown when the session ends or the player leaves.</summary>
         public void Teardown()
         {
+            ResetSpectate();
+            watcher = null;
             foreach (KeyValuePair<ulong, Character> pair in remoteHiders)
                 if (pair.Value != null && pair.Value.Root != null) Destroy(pair.Value.Root);
             remoteHiders.Clear();
