@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace ChromaHide
 {
@@ -1183,19 +1184,19 @@ namespace ChromaHide
             RenderSettings.fogDensity = 0.0032f;
             RenderSettings.fogColor = new Color(0.085f, 0.08f, 0.075f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.34f, 0.35f, 0.4f);
-            RenderSettings.ambientEquatorColor = new Color(0.3f, 0.26f, 0.22f);
-            RenderSettings.ambientGroundColor = new Color(0.13f, 0.11f, 0.1f);
+            RenderSettings.ambientSkyColor = new Color(0.38f, 0.43f, 0.58f);
+            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.31f, 0.35f);
+            RenderSettings.ambientGroundColor = new Color(0.12f, 0.11f, 0.12f);
             RenderSettings.ambientIntensity = 1f;
 
             GameObject moonGo = new GameObject("Moonlight");
             moonGo.transform.SetParent(Root, false);
             moon = moonGo.AddComponent<Light>();
             moon.type = LightType.Directional;
-            moon.color = new Color(0.6f, 0.68f, 0.9f);
-            moon.intensity = 0.9f;
+            moon.color = new Color(0.55f, 0.66f, 1f);
+            moon.intensity = 1f;
             moon.shadows = LightShadows.Soft;
-            moon.shadowStrength = 0.82f;
+            moon.shadowStrength = 0.85f;
             moon.shadowBias = 0.02f;
             moon.shadowNormalBias = 0.32f;
             Vector3 moonPos = new Vector3(1.5f, 13f, -26f);
@@ -1207,7 +1208,7 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = new Color(1f, 0.84f, 0.66f);
-            fill.intensity = 0.35f;
+            fill.intensity = 0.20f;
             fill.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.LookRotation((new Vector3(0f, 1.2f, -5f) - new Vector3(0f, 6f, 12f)).normalized);
 
@@ -1232,24 +1233,24 @@ namespace ChromaHide
             AddShadowSpot(new Vector3(-11.5f, 3.55f, -4.1f), new Vector3(-11.4f, 0f, -1.1f), 4.2f, 8.5f, 80f, candle);
             AddShadowSpot(new Vector3(13.1f, 3.95f, -2.1f), new Vector3(10.9f, 0f, 0.1f), 4.2f, 8.5f, 78f, candle);
 
-            AddPoint(new Vector3(-4.6f, 5f, -0.5f), 5f, 15f, warm);
-            AddPoint(new Vector3(4.6f, 5f, -0.5f), 5f, 15f, warm);
-            AddPoint(new Vector3(0f, 4.2f, 5.6f), 5f, 17f, warm);
-            AddPoint(new Vector3(-11.5f, 2.9f, -3f), 2.4f, 12f, candle);
-            AddPoint(new Vector3(-11.5f, 3.1f, -16.5f), 2.8f, 13f, candle);
-            AddPoint(new Vector3(11.5f, 3.4f, -9.5f), 2.4f, 13f, candle);
-            AddPoint(new Vector3(11.7f, 2.9f, -0.6f), 2.2f, 11f, candle);
+            AddDownlight(new Vector3(-4.6f, 5.3f, -0.5f), 6f, 15f, warm);
+            AddDownlight(new Vector3(4.6f, 5.3f, -0.5f), 6f, 15f, warm);
+            AddDownlight(new Vector3(0f, 3.3f, 5.6f), 6f, 17f, warm);
+            AddDownlight(new Vector3(-11.5f, 2.9f, -3f), 2.88f, 12f, candle);
+            AddDownlight(new Vector3(-11.5f, 3.1f, -16.5f), 3.36f, 13f, candle);
+            AddDownlight(new Vector3(11.5f, 3f, -9.5f), 2.88f, 13f, candle);
+            AddDownlight(new Vector3(11.7f, 2.9f, -0.6f), 2.64f, 11f, candle);
             AddPoint(new Vector3(0f, 3.0f, 1.0f), 3f, 13f, warm);
             AddPoint(new Vector3(-5.1f, 3.4f, -2.2f), 2.3f, 9f, candle);
             AddPoint(new Vector3(0f, 2.6f, -9.6f), 2.8f, 12f, warm);
-            AddPoint(new Vector3(0f, 3.6f, -16f), 4.2f, 13f, warm);
-            AddPoint(new Vector3(0f, 3.6f, -21f), 4.2f, 13f, warm);
-            AddPoint(new Vector3(-11.5f, 3.0f, -25.5f), 2.8f, 11f, candle);
-            AddPoint(new Vector3(0f, 3.2f, -29f), 4.5f, 13f, warm);
-            AddPoint(new Vector3(13f, 2.6f, -29f), 3f, 11f, candle);
-            AddPoint(new Vector3(11.5f, 2.8f, -19f), 2.8f, 10f, candle);
-            AddPoint(new Vector3(21f, 3.2f, -17f), 4.2f, 14f, warm);
-            AddPoint(new Vector3(21f, 3.2f, -9f), 3.2f, 12f, warm);
+            AddDownlight(new Vector3(0f, 3.6f, -16f), 5.04f, 13f, warm);
+            AddDownlight(new Vector3(0f, 3.6f, -21f), 5.04f, 13f, warm);
+            AddDownlight(new Vector3(-11.5f, 3.0f, -25.5f), 3.36f, 11f, candle);
+            AddDownlight(new Vector3(0f, 3.2f, -29f), 5.4f, 13f, warm);
+            AddDownlight(new Vector3(13f, 2.6f, -29f), 3.6f, 11f, candle);
+            AddDownlight(new Vector3(11.5f, 2.8f, -19f), 3.36f, 10f, candle);
+            AddDownlight(new Vector3(21f, 3.2f, -17f), 5.04f, 14f, warm);
+            AddDownlight(new Vector3(21f, 3.2f, -9f), 3.84f, 12f, warm);
             Light fire = AddPoint(new Vector3(14f, 1f, -0.5f), 3.6f, 8f, new Color(1f, 0.5f, 0.2f));
             fireLights.Add(fire);
             fireBase.Add(3.6f);
@@ -1277,7 +1278,6 @@ namespace ChromaHide
             light.shadowStrength = 0.92f;
             light.shadowBias = 0.025f;
             light.shadowNormalBias = 0.35f;
-            light.shadowCustomResolution = 512;
             go.transform.rotation = Quaternion.LookRotation((target - position).normalized);
             shadowSpots.Add(light);
             return light;
@@ -1293,6 +1293,24 @@ namespace ChromaHide
             light.color = color;
             light.intensity = intensity;
             light.range = range;
+            light.shadows = LightShadows.None;
+            pointLights.Add(light);
+            return light;
+        }
+
+        private Light AddDownlight(Vector3 position, float intensity, float range, Color color)
+        {
+            GameObject go = new GameObject("Downlight");
+            go.transform.SetParent(Root, false);
+            go.transform.position = position;
+            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            Light light = go.AddComponent<Light>();
+            light.type = LightType.Spot;
+            light.color = color;
+            light.intensity = intensity * 1.3f;
+            light.range = range;
+            light.spotAngle = 172f;
+            light.innerSpotAngle = 100f;
             light.shadows = LightShadows.None;
             pointLights.Add(light);
             return light;
@@ -1404,21 +1422,17 @@ namespace ChromaHide
         public void SetShadowQuality(string level)
         {
             bool on = level != "off";
-            if (moon != null)
-            {
-                moon.shadows = on ? LightShadows.Soft : LightShadows.None;
-                moon.shadowCustomResolution = level == "high" ? 2048 : 1024;
-            }
+            if (moon != null) moon.shadows = on ? LightShadows.Soft : LightShadows.None;
             if (spot != null)
             {
                 spot.shadows = on ? LightShadows.Soft : LightShadows.None;
-                spot.shadowCustomResolution = level == "high" ? 2048 : 1024;
+                spot.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierHigh;
             }
             foreach (Light roomSpot in shadowSpots)
             {
                 if (roomSpot == null) continue;
-                roomSpot.shadows = on ? LightShadows.Soft : LightShadows.None;
-                roomSpot.shadowCustomResolution = level == "high" ? 1024 : 512;
+                roomSpot.shadows = level == "high" ? LightShadows.Soft : LightShadows.None;
+                roomSpot.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
             }
         }
 

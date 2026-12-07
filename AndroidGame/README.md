@@ -31,7 +31,7 @@ has furniture worth climbing on.
 ## Project
 
 - Unity **6000.6.3f1** (Unity 6.3), Universal Render Pipeline **17.6**, uGUI.
-- Target: **Android, ARM64, IL2CPP, min SDK 26, target SDK 34**, landscape.
+- Target: **Android, ARM64, IL2CPP, min SDK 26, target SDK 37 (Android 17), compile SDK 37**, landscape.
 - One scene: `Assets/ChromaHide/Scenes/Boot.unity`, containing a single `GameBootstrap` object.
   Everything else (world, characters, UI, audio, lights) is generated at runtime.
 - The Unity project lives in `AndroidGame/ChromaHide`; skills, research and this README live in
@@ -60,7 +60,7 @@ Install and launch on a connected device/emulator:
 
 ```bash
 adb install -r ChromaHide/Builds/ChromaHide.apk
-adb shell am start -n com.chromahide.game/com.unity3d.player.UnityPlayerGameActivity
+adb shell am start -n com.innovatelabs.chromahide/com.unity3d.player.UnityPlayerGameActivity
 adb logcat -s Unity
 ```
 
@@ -75,6 +75,26 @@ Start it with SwiftShader and Vulkan instead:
 That reports GLES 3.1 / Vulkan 1.3 and runs the player. A physical device with Vulkan works too.
 
 The APK is written to `ChromaHide/Builds/ChromaHide.apk`.
+
+## Release to Google Play
+
+The upload signing key and its environment file live outside the repository in
+`~/.chromahide-signing/`; never commit the keystore or passwords. Load the signing environment and
+build the signed Play artifact:
+
+```bash
+source ~/.chromahide-signing/release.env
+"$UNITY" -batchmode -quit -projectPath "$PWD/ChromaHide" \
+  -executeMethod ChromaHide.EditorTools.ProjectSetup.BuildAndroidBundle -logFile /tmp/android-aab.log
+```
+
+This writes `ChromaHide/Builds/ChromaHide.aab`; upload the matching `Builds/*.symbols.zip` as native
+debug symbols. The first Play Console upload enrols the app in Play App Signing and this key is the
+upload key: back it up securely. Increase `Android.bundleVersionCode` in `ProjectSetup.SetupPlayer`
+before every upload. Store listing text and graphics live in `StoreListing/` (`listing.md`,
+`data-safety.md`, `privacy-policy.md`, `icon-512.png`, `feature-graphic-1024x500.png`); launcher
+icons regenerate with `python3 StoreListing/tools/make_icons.py`. Select the Game category in Play
+Console.
 
 ## Controls
 

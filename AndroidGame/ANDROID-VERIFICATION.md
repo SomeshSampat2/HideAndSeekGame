@@ -6,13 +6,28 @@
 | --- | --- |
 | Unity 6 Android module installed | yes (SDK/NDK/OpenJDK under PlaybackEngines/AndroidPlayer) |
 | Project setup (`SetupAll`) | yes |
-| IL2CPP ARM64 APK build | yes — `ChromaHide/Builds/ChromaHide.apk` (~63 MB) |
-| `adb install -r` on the Pixel 8 API 37 arm64 emulator | yes |
-| Activity launch (`com.unity3d.player.UnityPlayerGameActivity`) | yes, process starts |
+| IL2CPP ARM64 APK build | yes — `ChromaHide/Builds/ChromaHide.apk` (~151 MiB) |
+| `adb install -r` on the Pixel 8 API 37 arm64 emulator | yes — earlier pre-publishing debug APK, not the final 1.0.0/target-37 artifact |
+| Activity launch (`com.unity3d.player.UnityPlayerGameActivity`) | yes, process starts for earlier pre-publishing debug APKs; the new 1.0.0/target-37 build launched once on the API 37 emulator before testing was stopped; not re-verified |
 | Desktop macOS player | yes — menu → prep → paint → hunt → caught → results → hunter mode → aim → shot, screenshots in `Docs/` |
-| Emulator with SwiftShader/Vulkan | yes — `-gpu swiftshader_indirect -feature Vulkan` reports GLES 3.1 / Vulkan 1.3 and reaches the menu |
-| Touch paint studio on the emulator | yes — painted strokes on the torso, eyedropper sampled a wall colour, brush size/colour changed |
-| Hunter controls on the emulator | yes — crosshair visible, AIM toggles to AIMING, FIRE consumes a round, RELOAD present |
+| Emulator with SwiftShader/Vulkan | yes for earlier pre-publishing debug APKs — `-gpu swiftshader_indirect -feature Vulkan` reports GLES 3.1 / Vulkan 1.3 and reaches the menu |
+| Touch paint studio on the emulator | yes for earlier pre-publishing debug APKs — painted strokes on the torso, eyedropper sampled a wall colour, brush size/colour changed |
+| Hunter controls on the emulator | yes for earlier pre-publishing debug APKs — crosshair visible, AIM toggles to AIMING, FIRE consumes a round, RELOAD present |
+
+## Publishing verification
+
+| Check | Result |
+| --- | --- |
+| Application id | `com.innovatelabs.chromahide` in the generated Gradle project, APK and AAB |
+| Version | versionName `1.0.0`, versionCode `1` |
+| SDK levels | min SDK 26, target SDK 37, compile SDK 37 |
+| Permissions | only `INTERNET`, `ACCESS_NETWORK_STATE`, and the app-private dynamic-receiver permission |
+| Launcher icons | only the adaptive icon slots are populated from `Assets/ChromaHide/Icons`; Unity 6000.6.3 ignores obsolete round/legacy slots. The generated fallback `mipmap-mdpi/app_icon.png` is still Unity's default cube but is never used because minSdk is 26 and adaptive icons take over |
+| Signed AAB | `Builds/ChromaHide.aab` signed with the Innovate Labs upload key, not the Android debug key |
+| Symbols | `Builds/ChromaHide-1.0.0-v1-IL2CPP.symbols.zip` generated for Play native crash symbolication |
+| Bundle validation | `bundletool validate` and `dump manifest` pass |
+| 16 KB page alignment | every `arm64-v8a` native library has ELF LOAD alignment `0x4000` |
+| Signing guard | `BuildAndroidBundle` exits before building when any `CHROMAHIDE_*` signing variable is missing |
 
 ## Emulator note
 
@@ -35,7 +50,7 @@ A phone with OpenGL ES 3.2 or Vulkan (any recent Snapdragon/Exynos/Tensor device
 ```bash
 adb install -r ChromaHide/Builds/ChromaHide.apk
 adb logcat -c
-adb shell am start -n com.chromahide.game/com.unity3d.player.UnityPlayerGameActivity
+adb shell am start -n com.innovatelabs.chromahide/com.unity3d.player.UnityPlayerGameActivity
 adb logcat -s Unity | grep ChromaHide
 adb exec-out screencap -p > android.png
 ```
@@ -47,3 +62,7 @@ Expected log markers: `[ChromaHide] UI built`, `materials built`, `mansion built
 
 - Touch joystick/look feel on real hardware.
 - Thermal/performance profiling for a full 150 s hunter round on a real GPU.
+- Back key and pause behaviour on Android 17 with target SDK 37 (Back events were seen reaching the app, first/second-press semantics were not confirmed).
+- Launcher icon appearance on real launchers.
+- Forward+ rendering and the Low/Balanced/High quality tiers on target GPUs (lighting was only checked with desktop captures, the first-run default is Low below 4500 MB RAM).
+- Installing the AAB through a Play internal-testing track.

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace ChromaHide
 {
@@ -1077,9 +1078,9 @@ namespace ChromaHide
             RenderSettings.fogDensity = 0.0035f;
             RenderSettings.fogColor = new Color(0.16f, 0.15f, 0.14f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.36f, 0.38f, 0.42f);
-            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.29f, 0.23f);
-            RenderSettings.ambientGroundColor = new Color(0.15f, 0.12f, 0.1f);
+            RenderSettings.ambientSkyColor = new Color(0.46f, 0.48f, 0.52f);
+            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.37f, 0.31f);
+            RenderSettings.ambientGroundColor = new Color(0.20f, 0.16f, 0.13f);
             RenderSettings.ambientIntensity = 1f;
             DynamicGI.UpdateEnvironment();
 
@@ -1088,7 +1089,7 @@ namespace ChromaHide
             moon = moonGo.AddComponent<Light>();
             moon.type = LightType.Directional;
             moon.color = new Color(0.95f, 0.88f, 0.76f);
-            moon.intensity = 0.8f;
+            moon.intensity = 1f;
             moon.shadows = LightShadows.None;
             moon.shadowStrength = 0.3f;
             moon.shadowBias = 0.025f;
@@ -1100,7 +1101,7 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = new Color(1f, 0.94f, 0.82f);
-            fill.intensity = 0.42f;
+            fill.intensity = 0.5f;
             fill.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.LookRotation((new Vector3(0f, 1.1f, 1.2f) - new Vector3(-2.5f, 5.5f, -9f)).normalized);
 
@@ -1138,6 +1139,7 @@ namespace ChromaHide
 
         private void AddPoint(Vector3 position, float intensity, float range, Color color)
         {
+            intensity *= 1.2f;
             GameObject go = new GameObject("Workshop Point");
             go.transform.SetParent(Root, false);
             go.transform.position = position;
@@ -1244,10 +1246,14 @@ namespace ChromaHide
             if (keySpot != null)
             {
                 keySpot.shadows = on ? LightShadows.Soft : LightShadows.None;
-                keySpot.shadowCustomResolution = level == "high" ? 2048 : 1024;
+                keySpot.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierHigh;
             }
             foreach (Light light in shadowSpots)
-                if (light != null) light.shadows = on ? LightShadows.Soft : LightShadows.None;
+            {
+                if (light == null) continue;
+                light.shadows = level == "high" ? LightShadows.Soft : LightShadows.None;
+                light.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
+            }
         }
 
         public void SetAtmosphere(bool on)
