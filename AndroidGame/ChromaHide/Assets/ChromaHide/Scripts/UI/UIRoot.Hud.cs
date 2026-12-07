@@ -181,6 +181,21 @@ namespace ChromaHide
 
         private void BuildAmmoPanel()
         {
+            RectTransform ammo = UITheme.NewGlass("ammo panel", hudHunterControls.transform, new Vector2(300f, 172f), 40f, 0.84f);
+            UITheme.At(ammo, TextAnchor.LowerRight, 60f, 492f, 300f, 172f);
+            hudAmmoPanel = ammo.gameObject;
+            Text label = UITheme.Caption("label", ammo, "RIFLE", 24, UITheme.Sun, TextAnchor.MiddleLeft);
+            UITheme.At(label.rectTransform, TextAnchor.UpperLeft, 26f, 12f, 140f, 28f);
+            hudAmmoText = UITheme.Heading("ammo", ammo, "6 / 6", 56, Color.white, HudStroke, TextAnchor.MiddleRight, 4f, false);
+            UITheme.At(hudAmmoText.rectTransform, TextAnchor.UpperRight, 22f, 4f, 210f, 64f);
+            for (int i = 0; i < 6; i++)
+            {
+                ammoPips[i] = UITheme.NewRounded("pip" + i, ammo, 7f, UITheme.Sun);
+                UITheme.At(ammoPips[i].rectTransform, TextAnchor.UpperLeft, 26f + i * 44f, 80f, 36f, 16f);
+                ammoPips[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, -8f);
+            }
+            hudHidersText = UITheme.Caption("hiders", ammo, "3 HIDERS REMAIN", 23, Color.white, TextAnchor.MiddleLeft);
+            UITheme.At(hudHidersText.rectTransform, TextAnchor.LowerLeft, 26f, 16f, 260f, 30f);
         }
 
         private void BuildCrosshair()
