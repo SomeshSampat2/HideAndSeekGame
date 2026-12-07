@@ -33,11 +33,14 @@ PROJECT="/Users/someshsampat/Documents/HideAndSeek/AndroidGame/ChromaHide"
 `ProjectSetup.BuildAndroid` runs `SetupAll` first (URP, player settings, textures, Boot scene) then
 builds `Builds/ChromaHide.apk`.
 
+For a signed Play artifact, source `~/.chromahide-signing/release.env` and run
+`ChromaHide.EditorTools.ProjectSetup.BuildAndroidBundle`; it writes `Builds/ChromaHide.aab`.
+
 Key settings:
 
 - Scripting backend **IL2CPP**, architecture **ARM64**. Unity 6 Mono does **not** support ARM64; a
   Mono build fails with `Target architecture not specified`.
-- Min SDK 26, target SDK 34, landscape auto-rotation, Vulkan first then OpenGLES3.
+- Min SDK 26, target SDK 37 (Android 17; compile SDK follows the target API level in this Unity version), landscape auto-rotation, Vulkan first then OpenGLES3.
 - ASTC 6×6 textures, 1024 shadow map, 0.85 render scale, 60 fps target.
 - `androidIsGame`, fullscreen, render outside safe area (the UI applies `Screen.safeArea` itself).
 
@@ -45,9 +48,9 @@ Key settings:
 
 ```bash
 adb install -r "$PROJECT/Builds/ChromaHide.apk"
-adb shell am force-stop com.chromahide.game
+adb shell am force-stop com.innovatelabs.chromahide
 adb logcat -c
-adb shell am start -n com.chromahide.game/com.unity3d.player.UnityPlayerGameActivity
+adb shell am start -n com.innovatelabs.chromahide/com.unity3d.player.UnityPlayerGameActivity
 adb logcat -d -s Unity | tail -40
 adb exec-out screencap -p > /tmp/android-menu.png
 ```

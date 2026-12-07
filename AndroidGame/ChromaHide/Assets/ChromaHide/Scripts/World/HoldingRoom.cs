@@ -61,13 +61,26 @@ namespace ChromaHide
 
             GameObject lamp = new GameObject("Holding Room Lamp");
             lamp.transform.SetParent(b.Root, false);
-            lamp.transform.position = new Vector3(ox, 2.7f, oz);
+            lamp.transform.position = new Vector3(ox, Height - 0.7f, oz);
+            lamp.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             Light light = lamp.AddComponent<Light>();
-            light.type = LightType.Point;
+            light.type = LightType.Spot;
             light.color = lampColor;
-            light.intensity = 5.5f;
-            light.range = 11f;
+            light.intensity = 8f;
+            light.range = 10f;
+            light.spotAngle = 150f;
+            light.innerSpotAngle = 70f;
             light.shadows = LightShadows.None;
+
+            GameObject fill = new GameObject("Holding Room Fill");
+            fill.transform.SetParent(b.Root, false);
+            fill.transform.position = new Vector3(ox, 1.2f, oz);
+            Light fillLight = fill.AddComponent<Light>();
+            fillLight.type = LightType.Point;
+            fillLight.color = lampColor;
+            fillLight.intensity = 1.8f;
+            fillLight.range = 7f;
+            fillLight.shadows = LightShadows.None;
 
             Collision.Zones.Add(new Rect(ox - half + 0.02f, oz - half + 0.02f, Size - 0.04f, Size - 0.04f));
             b.Chunk = previous;

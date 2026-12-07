@@ -79,11 +79,19 @@ default cube confirms this. Every procedural primitive must follow it:
 
 ## Renderer / lighting conventions
 
-- Moon directional (soft shadows, 1024/2048), chandelier spot (20–42 intensity), 8 warm point lights,
-  a warm fill directional and a small camera fill. `Renderer.receiveShadows = false` on characters.
-- `RenderSettings` trilight ambient, exponential-squared fog ~0.0085.
-- Reflection probe at the ballroom centre, baked once; `ReflectionProbe.RefreshMode.ViaScripting`.
-- Post volume: Bloom, ACES Tonemapping, Vignette, FilmGrain, ColorAdjustments. Bloom/grain off on Low.
+- URP uses Forward+. `Light.shadowCustomResolution` is ignored; key spots use the high
+  `UniversalAdditionalLightData` shadow tier and room shadow spots use the medium tier.
+- Mansion lighting: soft-shadow moon, warm fill at low intensity, chandelier key spot, room shadow
+  spots, and ceiling/chandelier fill as downward spots rather than points close to the ceiling.
+  Ballroom fill and fire lights remain points. The holding room uses a downward spot plus a faint
+  low fill so its ceiling does not blow out.
+- Toymaker lighting: shadowless daylight, warm fill, one key pendant spot and warm point accents.
+  Ceiling materials use a darker warm grey than the wall plaster.
+- Quality budget: Low disables shadows, SSAO and bloom; Balanced keeps moon/key spot shadows,
+  medium SSAO and low-cost bloom; High enables all room shadow spots, high-quality bloom and grain.
+- `RenderSettings` trilight ambient and exponential-squared fog are configured per map. Post volume:
+  Bloom, ACES Tonemapping, Vignette, FilmGrain, ColorAdjustments, WhiteBalance, LiftGammaGain and
+  SplitToning. SSAO uses medium samples/blur/normals with downsample enabled.
 - Dust uses a ParticleSystem with a soft circle texture and `renderer.maxParticleSize = 0.035`.
 
 ## Character rig
@@ -128,10 +136,11 @@ UNITY="/Applications/Unity/Hub/Editor/6000.6.3f1/Unity.app/Contents/MacOS/Unity"
   -executeMethod ChromaHide.EditorTools.ProjectSetup.BuildAndroid -logFile /tmp/android.log
 ```
 
+- Android targets min SDK 26 and target/compile SDK 37. For a signed Play bundle, source `~/.chromahide-signing/release.env` and use `ProjectSetup.BuildAndroidBundle`.
 - Check `/tmp/android.log` for `error CS`, `BuildFailed`, `Target architecture not specified`.
 - Mono does **not** support ARM64 in Unity 6; Android must be IL2CPP.
 - Install with `adb install -r ChromaHide/Builds/ChromaHide.apk`; launch
-  `com.chromahide.game/com.unity3d.player.UnityPlayerActivity`; `adb logcat -s Unity`.
+  `com.innovatelabs.chromahide/com.unity3d.player.UnityPlayerGameActivity`; `adb logcat -s Unity`.
 - The desktop player accepts `-autocapture` and writes `/tmp/chroma-shots/*.png`.
 - Before claiming done: build desktop, run the capture harness, inspect menu/prep/paint/hunt/results,
   build the APK, install and screenshot on the emulator.

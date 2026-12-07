@@ -134,7 +134,7 @@ namespace ChromaHide
 
             PlasterCream = Lit("plaster", null, WeaveNormal, MathX.Hex("#bfb299"), 0.2f, 0f, MathX.Hex("#b5a88e"), 0.3f);
             PlasterWarm = Lit("warm plaster", null, WeaveNormal, MathX.Hex("#a8977a"), 0.24f, 0f, MathX.Hex("#9d8c70"), 0.3f);
-            CeilingCream = Lit("ceiling", null, null, MathX.Hex("#cfc6b3"), 0.02f, 0f, MathX.Hex("#c4bba8"), 0f);
+            CeilingCream = Lit("ceiling", null, null, MathX.Hex("#8a8272"), 0.02f, 0f, MathX.Hex("#7f7767"), 0f);
             PlasterToy = Lit("toyroom painted plaster", toyPlaster, toyPlasterN, MathX.Hex("#b3a587"), 0.18f, 0f, MathX.Hex("#a99c80"), 0.48f);
             SetOcclusion(PlasterToy, "painted_plaster_wall/ao", 0.54f);
             ToyPaintSage = Lit("toyroom slate paint", fabric, WeaveNormal, MathX.Hex("#44514a"), 0.16f, 0f, MathX.Hex("#44514a"), 0.35f);

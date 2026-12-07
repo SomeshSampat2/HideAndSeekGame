@@ -120,7 +120,7 @@ namespace ChromaHide
             sensitivity = PlayerPrefs.GetFloat("chroma-sensitivity", 1f);
             invert = PlayerPrefs.GetInt("chroma-invert", 0) == 1;
             atmosphere = PlayerPrefs.GetInt("chroma-atmosphere", 1) == 1;
-            quality = (QualityLevel)PlayerPrefs.GetInt("chroma-quality", 1);
+            quality = PlayerPrefs.HasKey("chroma-quality") ? (QualityLevel)PlayerPrefs.GetInt("chroma-quality", 1) : (SystemInfo.systemMemorySize < 4500 ? QualityLevel.Low : QualityLevel.Balanced);
         }
 
         private void Start()
@@ -398,7 +398,7 @@ namespace ChromaHide
             tonemapping.mode.Override(TonemappingMode.ACES);
 
             vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.22f);
+            vignette.intensity.Override(Level == LevelId.Toymaker ? 0.22f : 0.24f);
             vignette.smoothness.Override(0.62f);
             vignette.color.Override(new Color(0.02f, 0.015f, 0.01f));
 
@@ -408,18 +408,32 @@ namespace ChromaHide
             grain.response.Override(0.8f);
 
             colorAdjustments = profile.Add<ColorAdjustments>(true);
-            colorAdjustments.postExposure.Override(0.1f);
-            colorAdjustments.contrast.Override(14f);
-            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? -4f : -9f);
+            colorAdjustments.postExposure.Override(Level == LevelId.Toymaker ? 0.3f : 0.5f);
+            colorAdjustments.contrast.Override(Level == LevelId.Toymaker ? 8f : 10f);
+            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? 8f : 4f);
 
             whiteBalance = profile.Add<WhiteBalance>(true);
-            whiteBalance.temperature.Override(5f);
+            whiteBalance.temperature.Override(0f);
             whiteBalance.tint.Override(0f);
 
             liftGammaGain = profile.Add<LiftGammaGain>(true);
-            liftGammaGain.lift.Override(new Vector4(1.012f, 1f, 1.028f, 0.012f));
-            liftGammaGain.gamma.Override(new Vector4(1f, 1f, 0.992f, 0.018f));
-            liftGammaGain.gain.Override(new Vector4(1.028f, 1.008f, 0.982f, 0f));
+            if (Level == LevelId.Toymaker)
+            {
+                liftGammaGain.lift.Override(new Vector4(1.012f, 1f, 1.028f, 0.012f));
+                liftGammaGain.gamma.Override(new Vector4(1f, 1f, 0.992f, 0.018f));
+                liftGammaGain.gain.Override(new Vector4(1.028f, 1.008f, 0.982f, 0f));
+            }
+            else
+            {
+                liftGammaGain.lift.Override(new Vector4(1f, 1f, 1.02f, 0f));
+                liftGammaGain.gamma.Override(new Vector4(1f, 1f, 1f, 0f));
+                liftGammaGain.gain.Override(new Vector4(1.01f, 1f, 0.99f, 0f));
+            }
+
+            SplitToning splitToning = profile.Add<SplitToning>(true);
+            splitToning.shadows.Override(Level == LevelId.Toymaker ? new Color(0.48f, 0.53f, 0.66f) : new Color(0.46f, 0.54f, 0.74f));
+            splitToning.highlights.Override(Level == LevelId.Toymaker ? new Color(0.62f, 0.55f, 0.46f) : new Color(0.66f, 0.56f, 0.44f));
+            splitToning.balance.Override(0f);
         }
 
         private void SetupReflectionProbe()
@@ -1350,27 +1364,26 @@ namespace ChromaHide
             UniversalRenderPipelineAsset urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (urp != null)
             {
+                float targetHeight = level == QualityLevel.Low ? 864f : level == QualityLevel.High ? 1440f : 1080f;
+                urp.renderScale = Mathf.Clamp(targetHeight / (float)Screen.height, 0.5f, 1f);
                 if (level == QualityLevel.Low)
                 {
-                    urp.renderScale = 0.8f;
                     urp.mainLightShadowmapResolution = 512;
-                    urp.additionalLightsShadowmapResolution = 512;
+                    urp.additionalLightsShadowmapResolution = 1024;
                     urp.shadowDistance = 16f;
                     urp.shadowCascadeCount = 2;
                     urp.msaaSampleCount = 1;
                 }
                 else if (level == QualityLevel.Balanced)
                 {
-                    urp.renderScale = 1f;
                     urp.mainLightShadowmapResolution = 1024;
-                    urp.additionalLightsShadowmapResolution = 1024;
+                    urp.additionalLightsShadowmapResolution = 2048;
                     urp.shadowDistance = 26f;
                     urp.shadowCascadeCount = 3;
                     urp.msaaSampleCount = 2;
                 }
                 else
                 {
-                    urp.renderScale = 1f;
                     urp.mainLightShadowmapResolution = 2048;
                     urp.additionalLightsShadowmapResolution = 2048;
                     urp.shadowDistance = 34f;
@@ -1386,11 +1399,12 @@ namespace ChromaHide
                 camData.antialiasingQuality = AntialiasingQuality.High;
             }
 
+            SetAmbientOcclusion(level != QualityLevel.Low);
             world.SetShadowQuality(level == QualityLevel.Low ? "off" : level == QualityLevel.High ? "high" : "low");
             if (bloom != null)
             {
                 bloom.intensity.Override(level == QualityLevel.Low ? 0f : level == QualityLevel.High ? 0.42f : 0.32f);
-                bloom.highQualityFiltering.Override(level != QualityLevel.Low);
+                bloom.highQualityFiltering.Override(level == QualityLevel.High);
                 bloom.active = level != QualityLevel.Low;
             }
             if (grain != null) grain.active = level == QualityLevel.High;
@@ -1401,6 +1415,15 @@ namespace ChromaHide
             if (ui != null) ui.SetQuality(level);
             PlayerPrefs.SetInt("chroma-quality", (int)level);
             if (save) PlayerPrefs.Save();
+        }
+
+        private static void SetAmbientOcclusion(bool on)
+        {
+            foreach (UniversalRendererData data in Resources.FindObjectsOfTypeAll<UniversalRendererData>())
+            {
+                foreach (ScriptableRendererFeature feature in data.rendererFeatures)
+                    if (feature is ScreenSpaceAmbientOcclusion) feature.SetActive(on);
+            }
         }
 
         public bool HasArg(string arg)

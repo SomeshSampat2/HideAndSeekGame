@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text;
 using UnityEditor;
+using UnityEditor.Android;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -23,6 +25,7 @@ namespace ChromaHide.EditorTools
             EnsureFolders();
             SetupPipeline();
             SetupPlayer();
+            SetupIcons();
             GenerateTextures();
             CreateShaderProxies();
             ApplyTextureSettings();
@@ -53,6 +56,8 @@ namespace ChromaHide.EditorTools
                 AssetDatabase.CreateAsset(rendererData, rendererPath);
             }
 
+            rendererData.renderingMode = RenderingMode.ForwardPlus;
+
             UniversalRenderPipelineAsset pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
             if (pipeline == null)
             {
@@ -77,7 +82,7 @@ namespace ChromaHide.EditorTools
             SetBool(pipelineObject, "m_AnyShadowsSupported", true);
             SetBool(pipelineObject, "m_SoftShadowsSupported", true);
             SerializedProperty softQuality = pipelineObject.FindProperty("m_SoftShadowQuality");
-            if (softQuality != null) softQuality.intValue = 3;
+            if (softQuality != null) softQuality.intValue = 2;
             pipelineObject.ApplyModifiedPropertiesWithoutUndo();
 
             EnsureAmbientOcclusionFeature(rendererData);
@@ -151,11 +156,11 @@ namespace ChromaHide.EditorTools
                 SetFloat(settings, "DirectLightingStrength", 0.12f);
                 SetFloat(settings, "Radius", 0.16f);
                 SetFloat(settings, "Falloff", 4f);
-                SetInt(settings, "Samples", 0);
-                SetInt(settings, "BlurQuality", 0);
-                SetInt(settings, "NormalSamples", 2);
+                SetInt(settings, "Samples", 1);
+                SetInt(settings, "BlurQuality", 1);
+                SetInt(settings, "NormalSamples", 1);
                 SetInt(settings, "Source", 1);
-                SetBool(settings, "Downsample", false);
+                SetBool(settings, "Downsample", true);
                 SetBool(settings, "AfterOpaque", false);
             }
             ssaoObject.ApplyModifiedPropertiesWithoutUndo();
@@ -176,8 +181,8 @@ namespace ChromaHide.EditorTools
         private static void SetupPlayer()
         {
             PlayerSettings.productName = "Chroma Hide";
-            PlayerSettings.companyName = "Chroma Hide Studio";
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.companyName = "Innovate Labs";
+            PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.gpuSkinning = true;
             PlayerSettings.use32BitDisplayBuffer = true;
@@ -192,14 +197,17 @@ namespace ChromaHide.EditorTools
             PlayerSettings.Android.renderOutsideSafeArea = true;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel37;
             PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.Android.preferredInstallLocation = AndroidPreferredInstallLocation.Auto;
             PlayerSettings.Android.useCustomKeystore = false;
+            PlayerSettings.Android.keystoreName = "";
+            PlayerSettings.Android.keyaliasName = "";
             PlayerSettings.Android.forceInternetPermission = true;
             PlayerSettings.Android.forceSDCardPermission = false;
             PlayerSettings.Android.blitType = AndroidBlitType.Always;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.chromahide.game");
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.innovatelabs.chromahide");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Release);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]
@@ -215,6 +223,48 @@ namespace ChromaHide.EditorTools
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+        }
+
+        private static void SetupIcons()
+        {
+            ConfigurePlatformIcons(AndroidPlatformIconKind.Adaptive, "adaptive_background_", "adaptive_foreground_");
+        }
+
+        private static void ConfigurePlatformIcons(PlatformIconKind kind, string firstPrefix, string secondPrefix)
+        {
+            PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+            foreach (PlatformIcon icon in icons)
+            {
+                Texture2D first = ConfigureIconTexture("Assets/ChromaHide/Icons/" + firstPrefix + icon.width + ".png");
+                if (secondPrefix != null)
+                {
+                    Texture2D second = ConfigureIconTexture("Assets/ChromaHide/Icons/" + secondPrefix + icon.width + ".png");
+                    if (first != null && second != null) icon.SetTextures(new[] { first, second });
+                }
+                else if (first != null) icon.SetTexture(first, 0);
+            }
+            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+        }
+
+        private static Texture2D ConfigureIconTexture(string path)
+        {
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (texture == null || importer == null)
+            {
+                Debug.LogError("Missing launcher icon texture: " + path);
+                return null;
+            }
+            bool changed = false;
+            if (importer.textureType != TextureImporterType.Default) { importer.textureType = TextureImporterType.Default; changed = true; }
+            if (importer.mipmapEnabled) { importer.mipmapEnabled = false; changed = true; }
+            if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+            if (importer.crunchedCompression) { importer.crunchedCompression = false; changed = true; }
+            if (importer.npotScale != TextureImporterNPOTScale.None) { importer.npotScale = TextureImporterNPOTScale.None; changed = true; }
+            if (!importer.sRGBTexture) { importer.sRGBTexture = true; changed = true; }
+            if (!importer.alphaIsTransparency) { importer.alphaIsTransparency = true; changed = true; }
+            if (changed) importer.SaveAndReimport();
+            return texture;
         }
 
         private static void GenerateTextures()
@@ -443,6 +493,8 @@ namespace ChromaHide.EditorTools
         public static void BuildAndroid()
         {
             SetupAll();
+            EditorUserBuildSettings.buildAppBundle = false;
+            EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
             Directory.CreateDirectory("Builds");
             BuildPlayerOptions options = new BuildPlayerOptions
             {
@@ -457,6 +509,72 @@ namespace ChromaHide.EditorTools
             {
                 EditorApplication.Exit(1);
             }
+        }
+
+        [MenuItem("Chroma Hide/Build Android Bundle (AAB)")]
+        public static void BuildAndroidBundle()
+        {
+            string keystorePath = Environment.GetEnvironmentVariable("CHROMAHIDE_KEYSTORE_PATH");
+            string keystorePass = Environment.GetEnvironmentVariable("CHROMAHIDE_KEYSTORE_PASS");
+            string keyAlias = Environment.GetEnvironmentVariable("CHROMAHIDE_KEY_ALIAS");
+            string keyPass = Environment.GetEnvironmentVariable("CHROMAHIDE_KEY_PASS");
+            List<string> missing = new List<string>();
+            if (string.IsNullOrEmpty(keystorePath)) missing.Add("CHROMAHIDE_KEYSTORE_PATH");
+            if (string.IsNullOrEmpty(keystorePass)) missing.Add("CHROMAHIDE_KEYSTORE_PASS");
+            if (string.IsNullOrEmpty(keyAlias)) missing.Add("CHROMAHIDE_KEY_ALIAS");
+            if (string.IsNullOrEmpty(keyPass)) missing.Add("CHROMAHIDE_KEY_PASS");
+            bool fileMissing = !string.IsNullOrEmpty(keystorePath) && !File.Exists(keystorePath);
+            if (missing.Count > 0 || fileMissing)
+            {
+                string message = "Android bundle signing is not configured.";
+                if (missing.Count > 0) message += " Missing environment variables: " + string.Join(", ", missing) + ".";
+                if (fileMissing) message += " Keystore file does not exist.";
+                Debug.LogError(message);
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            UnityEditor.Build.Reporting.BuildReport report = null;
+            try
+            {
+                SetupAll();
+                PlayerSettings.Android.useCustomKeystore = true;
+                PlayerSettings.Android.keystoreName = keystorePath;
+                PlayerSettings.Android.keystorePass = keystorePass;
+                PlayerSettings.Android.keyaliasName = keyAlias;
+                PlayerSettings.Android.keyaliasPass = keyPass;
+                EditorUserBuildSettings.buildAppBundle = true;
+                EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Public;
+                Directory.CreateDirectory("Builds");
+                BuildPlayerOptions options = new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = "Builds/ChromaHide.aab",
+                    target = BuildTarget.Android,
+                    options = BuildOptions.None
+                };
+                report = BuildPipeline.BuildPlayer(options);
+            }
+            finally
+            {
+                EditorUserBuildSettings.buildAppBundle = false;
+                EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
+                PlayerSettings.Android.useCustomKeystore = false;
+                PlayerSettings.Android.keystoreName = "";
+                PlayerSettings.Android.keystorePass = "";
+                PlayerSettings.Android.keyaliasName = "";
+                PlayerSettings.Android.keyaliasPass = "";
+                AssetDatabase.SaveAssets();
+            }
+
+            if (report == null)
+            {
+                Debug.LogError("Android bundle result: Failed no build report");
+                EditorApplication.Exit(1);
+                return;
+            }
+            Debug.Log("Android bundle result: " + report.summary.result + " size=" + report.summary.totalSize);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
         }
     }
 }

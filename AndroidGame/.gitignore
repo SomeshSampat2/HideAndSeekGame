@@ -30,3 +30,10 @@ ChromaHide/Builds/
 # Crash and memory captures
 ChromaHide/crashes/
 ChromaHide/MemoryCaptures/
+
+# Signing secrets and release artifacts
+*.keystore
+*.jks
+*.symbols.zip
+release.env
+signing.env
