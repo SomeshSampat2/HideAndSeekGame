@@ -42,7 +42,7 @@ All of it is encrypted in transit. Authentication and Lobby offer data deletion;
 Other answers:
 
 - Data encrypted in transit: **Yes**.
-- Users can request deletion: **Yes**, through the contact address in `privacy-policy.md`. The game does not show the
+- Users can request deletion: **Yes**, through the contact address in the privacy policy (`docs/privacy-policy.html`). The game does not show the
   anonymous player ID today; adding a Player ID line to Settings would make deletion requests easier to action.
 - Advertising ID: **not used**. Financial info, contacts, photos, audio, health: **not collected**.
 - Not directed to children under 13.
