@@ -121,6 +121,7 @@ namespace ChromaHide
             invert = PlayerPrefs.GetInt("chroma-invert", 0) == 1;
             atmosphere = PlayerPrefs.GetInt("chroma-atmosphere", 1) == 1;
             quality = PlayerPrefs.HasKey("chroma-quality") ? (QualityLevel)PlayerPrefs.GetInt("chroma-quality", 1) : (SystemInfo.systemMemorySize < 4500 ? QualityLevel.Low : QualityLevel.Balanced);
+            if (HasArg("-qualityhigh")) quality = QualityLevel.High;
         }
 
         private void Start()
@@ -1489,6 +1490,10 @@ namespace ChromaHide
             for (int i = 0; i < hiders.Count; i++)
                 Debug.Log("[ChromaHide] HIDER " + i + " alive=" + hiders[i].Alive + " state=" + hiders[i].State + " pos=" + hiders[i].Position + " paint=" + hiders[i].PaintHex);
         }
+        public int DebugHiderCount => hiders.Count;
+        public Vector3 DebugHiderPosition(int index) => index >= 0 && index < hiders.Count ? hiders[index].Position : Vector3.zero;
+        public float DebugHiderYaw(int index) => index >= 0 && index < hiders.Count ? hiders[index].Yaw : 0f;
+        public string DebugHiderPaint(int index) => index >= 0 && index < hiders.Count ? hiders[index].PaintHex : "";
         public void DebugOpenPaint() { OpenPaint(); }
         public void DebugClosePaint() { ClosePaint(); }
         public void DebugPaintOrbit(float yaw, float pitch, float dist) { player.SetPaintOrbit(yaw, pitch, dist); }
@@ -1506,6 +1511,26 @@ namespace ChromaHide
             p.FillPart("handR", "#F2E8D5");
             p.FillPart("footL", "#3E5A3A");
             p.FillPart("footR", "#7A2A2A");
+            p.Flush(true);
+        }
+        /// <summary>Paints the player body in the tones of the active map's hiding surfaces, the way a careful hider would.</summary>
+        public void DebugCamouflagePlayer(LevelId level)
+        {
+            PaintSystem p = playerCharacter.Paint;
+            string wallHex = level == LevelId.Toymaker ? "#6B4E33" : "#37402F";
+            string lowHex = level == LevelId.Toymaker ? "#54391F" : "#2A3527";
+            string floorHex = level == LevelId.Toymaker ? "#7A5A3C" : "#232E22";
+            p.Reset();
+            p.SetRoughness(0.82f);
+            p.SetMetalness(0f);
+            p.SetOpacity(0.9f);
+            p.FillBody(wallHex);
+            p.SetRoughness(0.64f);
+            p.FillPart("legL", lowHex);
+            p.FillPart("legR", lowHex);
+            p.SetRoughness(0.48f);
+            p.FillPart("footL", floorHex);
+            p.FillPart("footR", floorHex);
             p.Flush(true);
         }
         public void DebugPaintStroke()
@@ -1537,6 +1562,19 @@ namespace ChromaHide
             cam.transform.position = position;
             cam.transform.rotation = Quaternion.LookRotation(new Vector3(tx, ty, tz) - position);
             cam.fieldOfView = fov;
+            photoCamPos = position;
+            photoCamRot = cam.transform.rotation;
+            photoCamFov = fov;
+        }
+        private Vector3 photoCamPos;
+        private Quaternion photoCamRot;
+        private float photoCamFov;
+        private void LateUpdate()
+        {
+            if (!photoMode || cam == null) return;
+            cam.transform.position = photoCamPos;
+            cam.transform.rotation = photoCamRot;
+            cam.fieldOfView = photoCamFov;
         }
         public void DebugEndPhoto()
         {
@@ -1750,6 +1788,12 @@ namespace ChromaHide
             if (Game.HasArg("-watchcapture"))
             {
                 yield return WatchCapture();
+                Application.Quit();
+                yield break;
+            }
+            if (Game.HasArg("-storecapture"))
+            {
+                yield return StoreCapture();
                 Application.Quit();
                 yield break;
             }
@@ -2057,6 +2101,90 @@ namespace ChromaHide
             Game.DebugWatchReport();
             yield return Capture("48w-after-chase");
             Debug.Log("[ChromaHide] watch capture finished state=" + Game.DebugState + " watching=" + Game.DebugWatching);
+        }
+
+        /// <summary>Marketing shots (-autocapture -storecapture): real camouflaged hiders framed the way a hunter discovers them.</summary>
+        private System.Collections.IEnumerator StoreCapture()
+        {
+            yield return new WaitForSecondsRealtime(6f);
+
+            // Hunter round: the three hiders walk to their spots and paint themselves for real.
+            Game.DebugSetRoleHunter();
+            Game.DebugStartRound();
+            yield return new WaitForSecondsRealtime(2f);
+            Game.DebugSkipToHunt();
+            yield return new WaitForSecondsRealtime(38f);
+            Game.DebugHiderStates();
+
+            Vector3 mapCenter = Game.Level == LevelId.Toymaker ? new Vector3(0f, 0f, 0f) : new Vector3(0f, 0f, -4f);
+            int bestHider = 0;
+            float bestLuma = 1f;
+            for (int i = 0; i < Game.DebugHiderCount; i++)
+            {
+                string hex = Game.DebugHiderPaint(i);
+                if (hex.Length >= 7)
+                {
+                    int r = System.Convert.ToInt32(hex.Substring(1, 2), 16);
+                    int g = System.Convert.ToInt32(hex.Substring(3, 2), 16);
+                    int b = System.Convert.ToInt32(hex.Substring(5, 2), 16);
+                    float luma = (r * 0.3f + g * 0.55f + b * 0.15f) / 255f;
+                    if (luma < bestLuma) { bestLuma = luma; bestHider = i; }
+                }
+            }
+            Debug.Log("[ChromaHide] store best hider=" + bestHider + " luma=" + bestLuma);
+
+            for (int i = 0; i < Game.DebugHiderCount; i++)
+            {
+                Vector3 pos = Game.DebugHiderPosition(i);
+                Vector3 inward = mapCenter - pos;
+                inward.y = 0f;
+                inward = inward.sqrMagnitude < 0.01f ? Vector3.forward : inward.normalized;
+                Vector3 side = new Vector3(inward.z, 0f, -inward.x);
+                Vector3 lookAt = pos + Vector3.up * 0.55f;
+                Debug.Log("[ChromaHide] store frame hider=" + i + " pos=" + pos + " paint=" + Game.DebugHiderPaint(i));
+                // Frame from the room side, the direction a hunter actually approaches from.
+                Vector3 closeCam = pos + inward * 2.6f + side * 0.8f + Vector3.up * 1.5f;
+                Game.DebugPhotoCamera(closeCam.x, closeCam.y, closeCam.z, lookAt.x, lookAt.y, lookAt.z, 44f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("s1-spot-hider-" + i);
+                Vector3 wideCam = pos + inward * 4.6f + side * 1.7f + Vector3.up * 1.9f;
+                Game.DebugPhotoCamera(wideCam.x, wideCam.y, wideCam.z, lookAt.x, lookAt.y, lookAt.z, 52f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Capture("s2-room-hider-" + i);
+            }
+            Game.DebugEndPhoto();
+
+            // The aim shot: the hunter closes in on the best-camouflaged hider, rifle up.
+            Vector3 targetPos = Game.DebugHiderPosition(bestHider);
+            Vector3 approach = mapCenter - targetPos;
+            approach.y = 0f;
+            approach = approach.sqrMagnitude < 0.01f ? Vector3.forward : approach.normalized;
+            Vector3 standPos = targetPos + approach * 2.3f;
+            float faceYaw = Mathf.Atan2(targetPos.x - standPos.x, targetPos.z - standPos.z);
+            Game.DebugTeleportHunter(standPos.x, standPos.z, faceYaw);
+            yield return new WaitForSecondsRealtime(1f);
+            Game.DebugClickAim();
+            yield return new WaitForSecondsRealtime(0.3f);
+            Game.DebugAimAtHider(bestHider);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("s3-hunter-aim-painted");
+            Game.DebugFire();
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Capture("s4-hunter-shot");
+
+            // Your own paint job hiding you: the player painted for the room, tucked into a corner, hunt HUD live.
+            Game.DebugSetRoleHider();
+            Game.DebugStartRound();
+            yield return new WaitForSecondsRealtime(2f);
+            Game.DebugCamouflagePlayer(Game.Level);
+            if (Game.Level == LevelId.Toymaker) Game.DebugTeleportPlayer(14.6f, 2.4f, 0.6f);
+            else Game.DebugTeleportPlayer(-13.4f, -19.2f, -2.3f);
+            Game.DebugPose(PoseName.Curl);
+            yield return new WaitForSecondsRealtime(1f);
+            Game.DebugSkipToHunt();
+            yield return new WaitForSecondsRealtime(5.5f);
+            yield return Capture("s5-player-camouflaged");
+            Debug.Log("[ChromaHide] store capture finished");
         }
 
         private System.Collections.IEnumerator Capture(string name)

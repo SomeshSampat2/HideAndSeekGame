@@ -470,6 +470,23 @@ namespace ChromaHide.EditorTools
             if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
+        [MenuItem("Chroma Hide/Build Desktop Release")]
+        public static void BuildDesktopRelease()
+        {
+            SetupAll();
+            Directory.CreateDirectory("Builds");
+            BuildPlayerOptions options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/ChromaHide-Release.app",
+                target = BuildTarget.StandaloneOSX,
+                options = BuildOptions.None
+            };
+            UnityEditor.Build.Reporting.BuildReport report = BuildPipeline.BuildPlayer(options);
+            Debug.Log("Desktop release build result: " + report.summary.result + " size=" + report.summary.totalSize);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
         [MenuItem("Chroma Hide/Build Android APK (Mono)")]
         public static void BuildAndroidMono()
         {
