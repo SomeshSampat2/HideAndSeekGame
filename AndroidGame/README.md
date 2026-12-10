@@ -93,8 +93,9 @@ debug symbols. The first Play Console upload enrols the app in Play App Signing 
 upload key: back it up securely. Increase `Android.bundleVersionCode` in `ProjectSetup.SetupPlayer`
 before every upload. Store listing text and graphics live in `StoreListing/` (`listing.md`,
 `data-safety.md`, `privacy-policy.md`, `icon-512.png`, `feature-graphic-1024x500.png`); launcher
-icons regenerate with `python3 StoreListing/tools/make_icons.py`. Select the Game category in Play
-Console.
+icons regenerate with `python3 StoreListing/tools/make_icons.py`. The privacy policy itself is
+`docs/privacy-policy.html` at the repository root, served by GitHub Pages; `privacy-policy.md` holds
+its URL. Select the Game category in Play Console.
 
 ## Controls
 

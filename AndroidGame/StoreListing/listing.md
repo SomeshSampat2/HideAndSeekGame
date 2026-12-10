@@ -61,6 +61,6 @@ No ads. No purchases.
 - Ads: **No**. In-app purchases: **No**.
 - Content rating questionnaire: the hunter fires a rifle at cartoon figures; there is no blood, gore or
   realistic violence. Answer the IARC questions truthfully for that; the result is likely to land around Teen / PEGI 12.
-- Data safety: see `data-safety.md`. Privacy policy: host `privacy-policy.md` on a public URL and paste it
-  into Play Console (App content > Privacy policy).
+- Data safety: see `data-safety.md`. Privacy policy (App content > Privacy policy):
+  `https://someshsampat2.github.io/HideAndSeekGame/privacy-policy.html`, published from `docs/privacy-policy.html`.
 - App access: all features are available without an account; online play signs in anonymously.
