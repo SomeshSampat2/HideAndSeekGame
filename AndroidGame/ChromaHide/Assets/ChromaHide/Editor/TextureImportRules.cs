@@ -26,6 +26,9 @@ namespace ChromaHide.EditorTools
             bool normal = path.EndsWith("/nor.jpg") || path.EndsWith("_normal.png");
             bool palette = models && path.EndsWith("colormap.png");
             bool overlay = path.EndsWith("soft_circle.png") || path.EndsWith("shaft.png") || path.EndsWith("flame.png");
+            bool splats = path.EndsWith("paint_splats.png") || path.EndsWith("sun_patch.png");
+            bool clamp = path.Contains("/sign_") || path.EndsWith("puppet_backdrop.png") || path.EndsWith("day_sky.png")
+                || path.Contains("/quilt_") || path.Contains("/blueprint_") || splats;
             bool big = path.Contains("/marble_01/") || path.Contains("/dark_wood/") || path.Contains("/dark_paneled_wood/");
             int size = normal ? 1024 : big ? 2048 : 1024;
             if (path.Contains("/portrait_")) size = 1024;
@@ -34,15 +37,15 @@ namespace ChromaHide.EditorTools
 
             importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.sRGBTexture = !normal;
-            importer.mipmapEnabled = !palette && !overlay;
+            importer.mipmapEnabled = !palette && !overlay && !splats;
             importer.filterMode = palette ? FilterMode.Bilinear : FilterMode.Trilinear;
-            importer.anisoLevel = palette || overlay ? 0 : normal ? 4 : 8;
-            importer.wrapMode = palette || overlay ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            importer.anisoLevel = palette || overlay || splats ? 0 : normal ? 4 : 8;
+            importer.wrapMode = palette || overlay || clamp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             importer.maxTextureSize = palette ? 512 : size;
-            importer.alphaIsTransparency = overlay;
+            importer.alphaIsTransparency = overlay || splats;
 
             TextureImporterPlatformSettings android = importer.GetPlatformTextureSettings("Android");
-            if (palette || overlay)
+            if (palette || overlay || splats)
             {
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 android.overridden = false;

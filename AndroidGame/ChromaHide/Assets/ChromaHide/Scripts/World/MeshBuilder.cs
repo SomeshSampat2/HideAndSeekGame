@@ -593,6 +593,102 @@ namespace ChromaHide
             }
         }
 
+        public void Lathe(Vector3 center, Vector2[] profile, int segments, float uvScale, Color color, bool capBottom = false, bool capTop = false)
+        {
+            if (profile == null || profile.Length < 2) return;
+            int rows = profile.Length;
+            int cols = segments + 1;
+            int baseIndex = Vertices.Count;
+            float s = 1f / Mathf.Max(0.01f, uvScale);
+            float maxR = 0.01f;
+            for (int i = 0; i < rows; i++) maxR = Mathf.Max(maxR, profile[i].x);
+            for (int i = 0; i < rows; i++)
+            {
+                Vector2 prev = profile[Mathf.Max(0, i - 1)];
+                Vector2 next = profile[Mathf.Min(rows - 1, i + 1)];
+                Vector2 tangent = next - prev;
+                if (tangent.sqrMagnitude < 1e-8f) tangent = new Vector2(0f, 1f);
+                tangent.Normalize();
+                Vector2 n2 = new Vector2(tangent.y, -tangent.x);
+                for (int k = 0; k < cols; k++)
+                {
+                    float t = k / (float)segments;
+                    float a = t * MathX.Tau;
+                    float cos = Mathf.Cos(a);
+                    float sin = Mathf.Sin(a);
+                    Vector3 p = center + new Vector3(cos * profile[i].x, profile[i].y, sin * profile[i].x);
+                    Vector3 n = new Vector3(cos * n2.x, n2.y, sin * n2.x);
+                    AddVertex(p, n, new Vector2(t * MathX.Tau * maxR * s, profile[i].y * s), color);
+                }
+            }
+            for (int i = 0; i < rows - 1; i++)
+            {
+                for (int k = 0; k < segments; k++)
+                {
+                    int a = baseIndex + i * cols + k;
+                    int b = baseIndex + (i + 1) * cols + k;
+                    int c = a + 1;
+                    int d = b + 1;
+                    AddTriangle(a, b, c);
+                    AddTriangle(b, d, c);
+                }
+            }
+            if (capBottom && profile[0].x > 0.0001f)
+                CapDisc(center + new Vector3(0f, profile[0].y, 0f), profile[0].x, segments, Vector3.down, color, false);
+            if (capTop && profile[rows - 1].x > 0.0001f)
+                CapDisc(center + new Vector3(0f, profile[rows - 1].y, 0f), profile[rows - 1].x, segments, Vector3.up, color, true);
+        }
+
+        private void CapDisc(Vector3 center, float radius, int segments, Vector3 normal, Color color, bool flip)
+        {
+            int centerIndex = AddVertex(center, normal, new Vector2(0.5f, 0.5f), color);
+            int ringStart = Vertices.Count;
+            for (int k = 0; k <= segments; k++)
+            {
+                float a = k / (float)segments * MathX.Tau;
+                Vector3 p = center + new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius);
+                AddVertex(p, normal, new Vector2(0.5f + Mathf.Cos(a) * 0.5f, 0.5f + Mathf.Sin(a) * 0.5f), color);
+            }
+            for (int k = 0; k < segments; k++)
+            {
+                if (flip) AddTriangle(centerIndex, ringStart + k + 1, ringStart + k);
+                else AddTriangle(centerIndex, ringStart + k, ringStart + k + 1);
+            }
+        }
+
+        public void TorusArc(Vector3 center, float major, float minor, float startDeg, float endDeg, int majorSegments, int minorSegments, Color color)
+        {
+            int baseIndex = Vertices.Count;
+            float span = (endDeg - startDeg) * Mathf.Deg2Rad;
+            float start = startDeg * Mathf.Deg2Rad;
+            for (int i = 0; i <= majorSegments; i++)
+            {
+                float u = i / (float)majorSegments;
+                float a = start + u * span;
+                Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                for (int j = 0; j <= minorSegments; j++)
+                {
+                    float v = j / (float)minorSegments;
+                    float b = v * MathX.Tau;
+                    Vector3 n = dir * Mathf.Cos(b) + Vector3.up * Mathf.Sin(b);
+                    AddVertex(center + dir * major + n * minor, n, new Vector2(u, v), color);
+                }
+            }
+            int cols = minorSegments + 1;
+            for (int i = 0; i < majorSegments; i++)
+            {
+                for (int j = 0; j < minorSegments; j++)
+                {
+                    int a = baseIndex + i * cols + j;
+                    int b = a + 1;
+                    int c = a + cols + 1;
+                    int d = a + cols;
+                    AddTriangle(a, b, c);
+                    AddTriangle(a, c, d);
+                }
+            }
+        }
+
         public void AddMesh(Mesh mesh, Matrix4x4 m, Color color, float uvScale = 1f)
         {
             Transform.Push(m);

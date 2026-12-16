@@ -11,6 +11,7 @@ namespace ChromaHide
         private static Shader lit;
         private static Shader unlit;
         private static Shader vertex;
+        private static Shader shaft;
 
         public static Shader Lit
         {
@@ -36,6 +37,15 @@ namespace ChromaHide
             {
                 if (vertex == null) vertex = Find("ChromaHide/VertexLit", "Shaders/Vertex");
                 return vertex;
+            }
+        }
+
+        public static Shader Shaft
+        {
+            get
+            {
+                if (shaft == null) shaft = Find("ChromaHide/Shaft", "Shaders/Shaft");
+                return shaft;
             }
         }
 

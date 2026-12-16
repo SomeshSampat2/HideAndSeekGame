@@ -134,6 +134,11 @@ namespace ChromaHide
             UpdateRoleControls();
         }
 
+        public void SetHudVisible(bool visible)
+        {
+            if (hudScreen != null) hudScreen.SetActive(visible);
+        }
+
         public void SetRole(PlayerRole role)
         {
             Role = role;

@@ -316,6 +316,12 @@ namespace ChromaHide
                 }
             }
             Debug.Log("[ChromaHide] static world: chunks=" + chunks.Count + " draws=" + created.Count + " verts=" + vertices + " tris=" + triangles + " colliders=" + Colliders.Count);
+            foreach (KeyValuePair<string, Dictionary<Material, MeshBuilder>> chunk in chunks)
+            {
+                int chunkVerts = 0;
+                foreach (KeyValuePair<Material, MeshBuilder> pair in chunk.Value) chunkVerts += pair.Value.VertexCount;
+                Debug.Log("[ChromaHide] chunk " + chunk.Key + " verts=" + chunkVerts);
+            }
             return created;
         }
     }
