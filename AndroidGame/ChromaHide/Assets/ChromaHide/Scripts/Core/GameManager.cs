@@ -399,7 +399,7 @@ namespace ChromaHide
             tonemapping.mode.Override(TonemappingMode.ACES);
 
             vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(Level == LevelId.Toymaker ? 0.22f : 0.24f);
+            vignette.intensity.Override(0.22f);
             vignette.smoothness.Override(0.62f);
             vignette.color.Override(new Color(0.02f, 0.015f, 0.01f));
 
@@ -409,9 +409,9 @@ namespace ChromaHide
             grain.response.Override(0.8f);
 
             colorAdjustments = profile.Add<ColorAdjustments>(true);
-            colorAdjustments.postExposure.Override(Level == LevelId.Toymaker ? 0.3f : 0.5f);
-            colorAdjustments.contrast.Override(Level == LevelId.Toymaker ? 8f : 10f);
-            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? 8f : 4f);
+            colorAdjustments.postExposure.Override(Level == LevelId.Toymaker ? 0.3f : 0.56f);
+            colorAdjustments.contrast.Override(Level == LevelId.Toymaker ? 8f : 11f);
+            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? 8f : 6f);
 
             whiteBalance = profile.Add<WhiteBalance>(true);
             whiteBalance.temperature.Override(0f);
@@ -1404,7 +1404,7 @@ namespace ChromaHide
             world.SetShadowQuality(level == QualityLevel.Low ? "off" : level == QualityLevel.High ? "high" : "low");
             if (bloom != null)
             {
-                bloom.intensity.Override(level == QualityLevel.Low ? 0f : level == QualityLevel.High ? 0.42f : 0.32f);
+                bloom.intensity.Override(level == QualityLevel.Low ? 0f : level == QualityLevel.High ? 0.46f : 0.34f);
                 bloom.highQualityFiltering.Override(level == QualityLevel.High);
                 bloom.active = level != QualityLevel.Low;
             }

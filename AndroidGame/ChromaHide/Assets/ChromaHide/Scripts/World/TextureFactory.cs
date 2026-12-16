@@ -348,15 +348,21 @@ namespace ChromaHide
             return c;
         }
 
+        private static void WriteMissing(string folder, string file, System.Func<PixelCanvas> make)
+        {
+            string path = Path.Combine(folder, file);
+            if (!File.Exists(path)) make().SavePng(path);
+        }
+
         public static void GenerateCandy(string folder)
         {
             if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
-            CandyChecker(MathX.Hex("#FF8FBF"), MathX.Hex("#FFF3F8"), 31).SavePng(Path.Combine(folder, "checker_pink.png"));
-            CandyChecker(MathX.Hex("#4FD9B0"), MathX.Hex("#F2FFF9"), 33).SavePng(Path.Combine(folder, "checker_mint.png"));
-            CandyChecker(MathX.Hex("#FFB02E"), MathX.Hex("#FFF4D6"), 35).SavePng(Path.Combine(folder, "checker_sun.png"));
-            Rug(MathX.Hex("#FF6FA8"), MathX.Hex("#7A2BD9"), MathX.Hex("#FFD23F"), MathX.Hex("#FFF1B8"), 14).SavePng(Path.Combine(folder, "rug_candy_pink.png"));
-            Rug(MathX.Hex("#19C7B8"), MathX.Hex("#1B4FD6"), MathX.Hex("#FFD23F"), MathX.Hex("#FFF8D0"), 16).SavePng(Path.Combine(folder, "rug_candy_teal.png"));
-            Rug(MathX.Hex("#8B5CFF"), MathX.Hex("#FF4FA3"), MathX.Hex("#FFE066"), MathX.Hex("#FFFFFF"), 18).SavePng(Path.Combine(folder, "rug_candy_violet.png"));
+            WriteMissing(folder, "checker_pink.png", () => CandyChecker(MathX.Hex("#FF8FBF"), MathX.Hex("#FFF3F8"), 31));
+            WriteMissing(folder, "checker_mint.png", () => CandyChecker(MathX.Hex("#4FD9B0"), MathX.Hex("#F2FFF9"), 33));
+            WriteMissing(folder, "checker_sun.png", () => CandyChecker(MathX.Hex("#FFB02E"), MathX.Hex("#FFF4D6"), 35));
+            WriteMissing(folder, "rug_candy_pink.png", () => Rug(MathX.Hex("#FF6FA8"), MathX.Hex("#7A2BD9"), MathX.Hex("#FFD23F"), MathX.Hex("#FFF1B8"), 14));
+            WriteMissing(folder, "rug_candy_teal.png", () => Rug(MathX.Hex("#19C7B8"), MathX.Hex("#1B4FD6"), MathX.Hex("#FFD23F"), MathX.Hex("#FFF8D0"), 16));
+            WriteMissing(folder, "rug_candy_violet.png", () => Rug(MathX.Hex("#8B5CFF"), MathX.Hex("#FF4FA3"), MathX.Hex("#FFE066"), MathX.Hex("#FFFFFF"), 18));
         }
 
         public static PixelCanvas MarbleInlay(int size = 512)
@@ -743,25 +749,33 @@ namespace ChromaHide
             return c;
         }
 
+        /// <summary>
+        /// Generates any missing fallback textures. Existing files are left alone because the
+        /// authored surface textures and museum portraits live in the same folder.
+        /// </summary>
         public static void GenerateAll(string folder)
         {
             if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
-            Damask(MathX.Hex("#16301f"), MathX.Hex("#4e7a58"), MathX.Hex("#d8c078"), 3).SavePng(Path.Combine(folder, "damask_green.png"));
-            Damask(MathX.Hex("#152a42"), MathX.Hex("#3e6a96"), MathX.Hex("#c9b478"), 5).SavePng(Path.Combine(folder, "damask_blue.png"));
-            Damask(MathX.Hex("#301315"), MathX.Hex("#6e2e32"), MathX.Hex("#c9a45a"), 9).SavePng(Path.Combine(folder, "damask_red.png"));
-            CheckerMarble().SavePng(Path.Combine(folder, "checker.png"));
-            MarbleInlay().SavePng(Path.Combine(folder, "marble_inlay.png"));
-            Rug(MathX.Hex("#5e1c22"), MathX.Hex("#17233b"), MathX.Hex("#c5a45a"), MathX.Hex("#e0cfa8"), 4).SavePng(Path.Combine(folder, "rug_red.png"));
-            Rug(MathX.Hex("#1c3a2c"), MathX.Hex("#121c17"), MathX.Hex("#b9974c"), MathX.Hex("#d9c69a"), 6).SavePng(Path.Combine(folder, "rug_green.png"));
-            Rug(MathX.Hex("#1b2d4a"), MathX.Hex("#121a28"), MathX.Hex("#b9974c"), MathX.Hex("#d6c8a8"), 8).SavePng(Path.Combine(folder, "rug_blue.png"));
-            for (int i = 0; i < 6; i++) Portrait(i).SavePng(Path.Combine(folder, "portrait_" + i + ".png"));
-            WeaveNormal().SavePng(Path.Combine(folder, "weave_normal.png"));
-            BrushedMetalNormal().SavePng(Path.Combine(folder, "brushed_normal.png"));
-            SoftCircle(64).SavePng(Path.Combine(folder, "soft_circle.png"));
-            NightSky().SavePng(Path.Combine(folder, "night_sky.png"));
-            DaySky().SavePng(Path.Combine(folder, "day_sky.png"));
-            MirrorSheen().SavePng(Path.Combine(folder, "mirror_sheen.png"));
-            Flame().SavePng(Path.Combine(folder, "flame.png"));
+            WriteMissing(folder, "damask_green.png", () => Damask(MathX.Hex("#16301f"), MathX.Hex("#4e7a58"), MathX.Hex("#d8c078"), 3));
+            WriteMissing(folder, "damask_blue.png", () => Damask(MathX.Hex("#152a42"), MathX.Hex("#3e6a96"), MathX.Hex("#c9b478"), 5));
+            WriteMissing(folder, "damask_red.png", () => Damask(MathX.Hex("#301315"), MathX.Hex("#6e2e32"), MathX.Hex("#c9a45a"), 9));
+            WriteMissing(folder, "checker.png", () => CheckerMarble());
+            WriteMissing(folder, "marble_inlay.png", () => MarbleInlay());
+            WriteMissing(folder, "rug_red.png", () => Rug(MathX.Hex("#5e1c22"), MathX.Hex("#17233b"), MathX.Hex("#c5a45a"), MathX.Hex("#e0cfa8"), 4));
+            WriteMissing(folder, "rug_green.png", () => Rug(MathX.Hex("#1c3a2c"), MathX.Hex("#121c17"), MathX.Hex("#b9974c"), MathX.Hex("#d9c69a"), 6));
+            WriteMissing(folder, "rug_blue.png", () => Rug(MathX.Hex("#1b2d4a"), MathX.Hex("#121a28"), MathX.Hex("#b9974c"), MathX.Hex("#d6c8a8"), 8));
+            for (int i = 0; i < 8; i++)
+            {
+                int index = i;
+                WriteMissing(folder, "portrait_" + index + ".png", () => Portrait(index));
+            }
+            WriteMissing(folder, "weave_normal.png", () => WeaveNormal());
+            WriteMissing(folder, "brushed_normal.png", () => BrushedMetalNormal());
+            WriteMissing(folder, "soft_circle.png", () => SoftCircle(64));
+            WriteMissing(folder, "night_sky.png", () => NightSky());
+            WriteMissing(folder, "day_sky.png", () => DaySky());
+            WriteMissing(folder, "mirror_sheen.png", () => MirrorSheen());
+            WriteMissing(folder, "flame.png", () => Flame());
             GenerateCandy(folder);
         }
     }

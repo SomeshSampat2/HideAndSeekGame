@@ -23,12 +23,14 @@ namespace ChromaHide.EditorTools
             bool models = path.Contains("Resources/Models");
             if (!textures && !generated && !models) return false;
 
-            bool normal = path.EndsWith("/nor.jpg") || path.EndsWith("weave_normal.png") || path.EndsWith("brushed_normal.png");
+            bool normal = path.EndsWith("/nor.jpg") || path.EndsWith("_normal.png");
             bool palette = models && path.EndsWith("colormap.png");
             bool overlay = path.EndsWith("soft_circle.png") || path.EndsWith("shaft.png") || path.EndsWith("flame.png");
             bool big = path.Contains("/marble_01/") || path.Contains("/dark_wood/") || path.Contains("/dark_paneled_wood/");
             int size = normal ? 1024 : big ? 2048 : 1024;
-            if (path.Contains("/portrait_")) size = 512;
+            if (path.Contains("/portrait_")) size = 1024;
+            // Long runner rugs keep their native 512x1792 resolution so the medallions stay crisp underfoot.
+            if (path.Contains("rug_runner_")) size = 2048;
 
             importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             importer.sRGBTexture = !normal;

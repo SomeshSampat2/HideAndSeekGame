@@ -5,9 +5,28 @@
 - Poly Haven (CC0): dark wood, dark panelled wood, American walnut veneer, oak wood planks,
   herringbone parquet, marble 01, marble tiles, brown leather, metal plate, velour velvet,
   wood floor, worn wood floor, painted plaster wall and plywood.
-- Everything else is generated in code: damask wallpaper, checkerboard marble, marble inlay, Persian
-  rugs, portraits, night sky, mirror sheen, weave/brushed normal maps, fabric noise, dust, light
-  shafts, UI sprites.
+- Everything else is generated in code: portraits for fallback, night sky, mirror sheen,
+  weave/brushed normal maps, fabric noise, dust, light shafts, UI sprites and runtime fallbacks.
+- Project-authored surface textures in `Assets/Resources/Generated`: damask wallpapers,
+  checkerboard and inlay marble, cellar stone and plaster (with normal maps), Persian rugs, runners
+  and toy-room fallback textures.
+- Portraits from The Metropolitan Museum of Art, New York, Open Access (CC0), cropped and resized
+  for the gallery walls (https://www.metmuseum.org/art/collection):
+  - Rembrandt (Rembrandt van Rijn), *Self-Portrait* (1660), Bequest of Benjamin Altman, 1913,
+    object 437397.
+  - Johannes Vermeer, *Study of a Young Woman* (ca. 1665–67), Gift of Mr. and Mrs. Charles
+    Wrightsman, in memory of Theodore Rousseau Jr., 1979, object 437879.
+  - John Singer Sargent, *Madame X (Virginie Amélie Avegno Gautreau)* (1883–84), Arthur Hoppock
+    Hearn Fund, 1916, object 12127.
+  - Elisabeth Louise Vigée Le Brun, *Comtesse de la Châtre* (1789), Gift of Jessie Woolworth
+    Donahue, 1954, object 437900.
+  - Jean Auguste Dominique Ingres, *Joséphine-Éléonore-Marie-Pauline de Galard de Brassac de
+    Béarn, Princesse de Broglie* (1851–53), Robert Lehman Collection, 1975, object 459106.
+  - Anthony van Dyck, *Portrait of a Woman, Called the Marchesa Durazzo* (probably ca. 1622–25),
+    Bequest of Benjamin Altman, 1913, object 436255.
+  - Bronzino (Agnolo di Cosimo di Mariano), *Portrait of a Young Man* (1530s), H. O. Havemeyer
+    Collection, Bequest of Mrs. H. O. Havemeyer, 1929, object 435802.
+  - Frans Hals, *Boy with a Lute* (ca. 1625), Bequest of Benjamin Altman, 1913, object 436626.
 
 ## Models
 
