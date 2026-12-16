@@ -237,14 +237,14 @@ namespace ChromaHide
         {
             AudioClip[] set = surface == "marble" ? marbleSteps : surface == "rug" ? rugSteps : woodSteps;
             AudioClip clip = set[UnityEngine.Random.Range(0, set.Length)];
-            sfx.PlayOneShot(clip, 0.5f * loudness * volume * UnityEngine.Random.Range(0.88f, 1.06f));
+            sfx.PlayOneShot(clip, 0.25f * loudness * volume * UnityEngine.Random.Range(0.88f, 1.06f));
         }
 
         public void SeekerFootstep(float distance, string surface = "marble", float pan = 0f)
         {
             AudioClip[] set = surface == "rug" ? rugSteps : surface == "wood" ? woodSteps : marbleSteps;
             AudioClip clip = set[UnityEngine.Random.Range(0, set.Length)];
-            float vol = Mathf.Clamp01(1f - distance / 22f) * 0.75f * volume;
+            float vol = Mathf.Clamp01(1f - distance / 22f) * 0.375f * volume;
             if (vol <= 0.01f) return;
             seekerSteps.panStereo = Mathf.Clamp(pan, -1f, 1f) * 0.8f;
             seekerSteps.PlayOneShot(clip, vol);
@@ -258,7 +258,7 @@ namespace ChromaHide
         public void HiderStep(Vector3 position, float loudness, string surface = "wood")
         {
             AudioClip[] set = surface == "rug" ? rugSteps : surface == "wood" ? woodSteps : marbleSteps;
-            AudioSource.PlayClipAtPoint(set[UnityEngine.Random.Range(0, set.Length)], position, loudness * 0.35f * volume);
+            AudioSource.PlayClipAtPoint(set[UnityEngine.Random.Range(0, set.Length)], position, loudness * 0.175f * volume);
         }
 
         public void BrushStart()

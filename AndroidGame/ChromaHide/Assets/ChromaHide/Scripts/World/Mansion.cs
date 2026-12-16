@@ -13,7 +13,7 @@ namespace ChromaHide
     {
         public static string At(float x, float z)
         {
-            if (x > -12.6f && x < -10.4f && z > -9.25f && z < 6.25f) return "rug";
+            if (x > -13.25f && x < -9.75f && z > -7.5f && z < 4.5f) return "rug";
             if (x > -14.5f && x < -8.5f && z > -20.1f && z < -12.7f) return "rug";
             if (x > 8.7f && x < 14.3f && z > -12.7f && z < -6.3f) return "rug";
             if (x > 9.1f && x < 14.3f && z > -3.6f && z < 2.0f) return "rug";
@@ -257,8 +257,7 @@ namespace ChromaHide
             MeshBuilder dark = Builder.Batch(m.MarbleDark);
             dark.Cylinder(new Vector3(0f, 0.012f, -4.5f), 2.45f, 2.45f, 0.015f, 48, 0.25f, m.BaseColor(m.MarbleDark));
             MeshBuilder goldRing = Builder.Batch(m.Gold);
-            goldRing.Torus(new Vector3(0f, 0.026f, -4.5f), 2.31f, 0.014f, 48, 6, m.BaseColor(m.Gold));
-            goldRing.Torus(new Vector3(0f, 0.026f, -4.5f), 0.52f, 0.012f, 32, 6, m.BaseColor(m.Gold));
+            goldRing.Torus(new Vector3(0f, 0.026f, -4.5f), 2.31f, 0.016f, 48, 6, m.BaseColor(m.Gold));
             Box(m.MarbleDark, new Vector3(0f, 0.012f, 1.72f), new Vector3(15.4f, 0.02f, 0.36f));
             Box(m.MarbleDark, new Vector3(0f, 0.012f, -11.72f), new Vector3(15.4f, 0.02f, 0.36f));
             Box(m.MarbleDark, new Vector3(-7.72f, 0.012f, -5f), new Vector3(0.36f, 0.02f, 13.8f));
@@ -328,10 +327,16 @@ namespace ChromaHide
             float uv;
             switch (room.Floor)
             {
-                case "checker": mat = room.Name == "hallway" ? m.CheckerMint : m.MarbleChecker; uv = 6.4f; break;
+                case "checker":
+                    mat = room.Name == "hallway" ? m.CheckerMint : room.Name == "gallery" ? m.CheckerGallery : m.MarbleChecker;
+                    uv = 6.4f;
+                    break;
                 case "parquet": mat = m.WoodFloor; uv = 2.4f; break;
                 case "oak": mat = m.WoodOak; uv = 2.2f; break;
-                case "tile": mat = m.MarbleDark; uv = 3f; break;
+                case "tile":
+                    mat = room.Name == "cellar" ? m.StoneCellar : room.Name == "kitchen" ? m.KitchenFloor : m.MarbleDark;
+                    uv = room.Name == "cellar" || room.Name == "kitchen" ? 2.4f : 3f;
+                    break;
                 default: mat = m.MarbleCream; uv = 4f; break;
             }
             float w = room.X2 - room.X1;
@@ -476,17 +481,37 @@ namespace ChromaHide
 
         private void WallMaterials(RoomDef room, out Material wall, out Material wainscot, out Material trim, out float uv)
         {
-            // One wall colour for the whole house; rooms differ by floor, panelling and furniture.
-            wall = m.WallPaint;
-            wainscot = m.WoodPanel;
+            // Each room has its own period colourway, joinery and wallpaper scale.
+            wall = m.WallpaperGold;
+            wainscot = m.WoodWalnut;
             trim = m.TrimWhite;
-            uv = 3f;
-            if (room.Name == "cellar")
+            uv = 2.6f;
+            switch (room.Name)
             {
-                wall = m.MarbleDark;
-                wainscot = m.WoodDark;
-                trim = m.WoodDark;
-                uv = 2f;
+                case "ballroom":
+                    wall = m.WallpaperGold; wainscot = m.WoodWalnut; trim = m.TrimWhite; uv = 2.9f; break;
+                case "hallway":
+                    wall = m.WallpaperGreen; wainscot = m.WoodDark; trim = m.TrimWhite; uv = 2.2f; break;
+                case "library":
+                    wall = m.WoodPanel; wainscot = m.WoodDark; trim = m.WoodWalnut; uv = 1.8f; break;
+                case "dining":
+                    wall = m.WallpaperRed; wainscot = m.WoodWalnut; trim = m.TrimWhite; uv = 2.5f; break;
+                case "parlor":
+                    wall = m.WallpaperBlue; wainscot = m.WoodWalnut; trim = m.TrimWhite; uv = 2.3f; break;
+                case "foyer":
+                    wall = m.FoyerPlaster; wainscot = m.PaintCream; trim = m.TrimWhite; uv = 2.6f; break;
+                case "gallery":
+                    wall = m.GalleryPlaster; wainscot = m.PaintCream; trim = m.TrimWhite; uv = 2.8f; break;
+                case "study":
+                    wall = m.WallpaperTeal; wainscot = m.WoodDark; trim = m.WoodWalnut; uv = 2.1f; break;
+                case "billiard":
+                    wall = m.WoodPanel; wainscot = m.WoodDark; trim = m.WoodWalnut; uv = 1.8f; break;
+                case "cellar":
+                    wall = m.StoneCellar; wainscot = m.WoodDark; trim = m.WoodDark; uv = 2.4f; break;
+                case "pantry":
+                    wall = m.PantryPlaster; wainscot = m.WoodDark; trim = m.WoodDark; uv = 2.3f; break;
+                case "kitchen":
+                    wall = m.KitchenPlaster; wainscot = m.TrimWhite; trim = m.WoodDark; uv = 2.6f; break;
             }
         }
 
@@ -606,7 +631,7 @@ namespace ChromaHide
         {
             if (WallFrame(x, z, yaw, out RoomDef room, out string side, out float along))
             {
-                Reserve(room, side, along - (w + 0.14f) * 0.5f, along + (w + 0.14f) * 0.5f, y - (h + 0.14f) * 0.5f, y + (h + 0.14f) * 0.5f, "painting");
+                Reserve(room, side, along - (w + 0.2f) * 0.5f, along + (w + 0.2f) * 0.5f, y - (h + 0.2f) * 0.5f, y + (h + 0.2f) * 0.5f, "painting");
                 SeatOnWall(room, side, 0.034f, ref x, ref z);
             }
             Props.Painting(Builder, m, x, y, z, yaw, w, h, variant);
@@ -913,7 +938,7 @@ namespace ChromaHide
 
         private void BuildHallwayDetails()
         {
-            Props.Rug(Builder, m.RugRed, -11.5f, -1.5f, 2.2f, 15.5f);
+            Props.Rug(Builder, m.RugRunnerRed, -11.5f, -1.5f, 3.4f, 11.9f);
             foreach (float z in new[] { -4.5f, 1.5f, 6f })
             {
                 Props.ConsoleTable(Builder, m, -14.62f, z, Mathf.PI * 0.5f, 1.4f);
@@ -995,8 +1020,8 @@ namespace ChromaHide
 
         private void BuildFoyerDetails()
         {
-            Props.Rug(Builder, m.RugRed, 0f, 5.6f, 6.2f, 4.2f);
-            Props.Chandelier(Builder, m, 0f, 3.55f, 5.6f, 0.76f, 5.0f);
+            Props.Rug(Builder, m.RugGold, 0f, 5.6f, 6.2f, 4.2f);
+            Props.Chandelier(Builder, m, 0f, 4.0f, 5.6f, 0.68f, 5.0f);
             Props.DoorPanel(Builder, m, -0.9f, 8.86f, 1.8f, 3.2f, 0);
             Props.DoorPanel(Builder, m, 0.9f, 8.86f, 1.8f, 3.2f, 1);
             Builder.AddCollider(-1.8f, 1.8f, 0f, 3.2f, 8.8f, 8.95f, "door");
@@ -1028,9 +1053,9 @@ namespace ChromaHide
 
         private void BuildGalleryDetails()
         {
-            Props.Rug(Builder, m.RugRed, 0f, -18f, 3f, 10.6f);
+            Props.Rug(Builder, m.RugRunnerBlue, 0f, -18f, 3f, 10.6f);
             foreach (float z in new[] { -14.2f, -18f, -21.8f })
-                Props.Chandelier(Builder, m, 0f, 3.9f, z, 0.8f, 5.4f);
+                Props.Chandelier(Builder, m, 0f, 4.32f, z, 0.76f, 5.4f);
             Props.Statue(Builder, m, -6.4f, -17.4f, 0.4f);
             Props.Statue(Builder, m, -6.4f, -20.2f, -0.2f);
             Props.Statue(Builder, m, 6.4f, -15f, -0.4f);
@@ -1042,7 +1067,7 @@ namespace ChromaHide
             Props.Plant(Builder, m, -7.1f, -12.7f, 1.1f);
             Props.Plant(Builder, m, 7.1f, -12.7f, 1.1f);
             foreach (float x in new[] { -6f, -2.5f, 2.5f, 6f })
-                Painting(x, 2.6f, -12.14f, Mathf.PI, 1.3f, 1.7f, Mathf.Abs((int)(x * 3f)) % 6);
+                Painting(x, 2.6f, -12.14f, Mathf.PI, 1.3f, 1.7f, Mathf.Abs((int)(x * 3f)) % m.Paintings.Length);
             Painting(-7.86f, 2.6f, -17.2f, Mathf.PI * 0.5f, 1.3f, 1.7f, 1);
             Painting(-7.86f, 2.6f, -19.9f, Mathf.PI * 0.5f, 1.3f, 1.7f, 4);
             Painting(7.86f, 3.2f, -15.6f, -Mathf.PI * 0.5f, 1.2f, 1.2f, 2);
@@ -1103,6 +1128,8 @@ namespace ChromaHide
             Props.Candelabra(Builder, m, 13f, 0.79f, -28.4f, 0.6f);
             Props.CrateStack(Builder, m, 16.6f, -32.8f, 0.2f);
             Props.CrateStack(Builder, m, 9.1f, -32.9f, -0.3f, 2);
+            Props.PendantLamp(Builder, m, 13f, -28.4f, 2.55f, 3.4f);
+            Props.PendantLamp(Builder, m, 13f, -32.2f, 2.5f, 3.4f);
         }
 
         private void BuildPantryDetails()
@@ -1133,6 +1160,9 @@ namespace ChromaHide
             Props.Bookshelf(Builder, m, 15.34f, -15.2f, Mathf.PI * 0.5f, 2.2f, 2.7f);
             Props.Bookshelf(Builder, m, 15.34f, -7.2f, Mathf.PI * 0.5f, 2.2f, 2.7f);
             Props.RoundTable(Builder, m, 19f, -9f, m.VelvetCream);
+            Props.PendantLamp(Builder, m, 20.1f, -19.5f, 3.05f, 4.2f);
+            Props.PendantLamp(Builder, m, 22.9f, -19.5f, 3.05f, 4.2f);
+            Props.PendantLamp(Builder, m, 21f, -14.5f, 3.1f, 4.2f);
         }
 
         private void BuildBarrier()
@@ -1184,9 +1214,9 @@ namespace ChromaHide
             RenderSettings.fogDensity = 0.0032f;
             RenderSettings.fogColor = new Color(0.085f, 0.08f, 0.075f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.38f, 0.43f, 0.58f);
-            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.31f, 0.35f);
-            RenderSettings.ambientGroundColor = new Color(0.12f, 0.11f, 0.12f);
+            RenderSettings.ambientSkyColor = new Color(0.44f, 0.48f, 0.60f);
+            RenderSettings.ambientEquatorColor = new Color(0.40f, 0.36f, 0.38f);
+            RenderSettings.ambientGroundColor = new Color(0.20f, 0.175f, 0.17f);
             RenderSettings.ambientIntensity = 1f;
 
             GameObject moonGo = new GameObject("Moonlight");
@@ -1208,7 +1238,7 @@ namespace ChromaHide
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
             fill.color = new Color(1f, 0.84f, 0.66f);
-            fill.intensity = 0.20f;
+            fill.intensity = 0.26f;
             fill.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.LookRotation((new Vector3(0f, 1.2f, -5f) - new Vector3(0f, 6f, 12f)).normalized);
 
@@ -1247,10 +1277,12 @@ namespace ChromaHide
             AddDownlight(new Vector3(0f, 3.6f, -21f), 5.04f, 13f, warm);
             AddDownlight(new Vector3(-11.5f, 3.0f, -25.5f), 3.36f, 11f, candle);
             AddDownlight(new Vector3(0f, 3.2f, -29f), 5.4f, 13f, warm);
-            AddDownlight(new Vector3(13f, 2.6f, -29f), 3.6f, 11f, candle);
-            AddDownlight(new Vector3(11.5f, 2.8f, -19f), 3.36f, 10f, candle);
-            AddDownlight(new Vector3(21f, 3.2f, -17f), 5.04f, 14f, warm);
-            AddDownlight(new Vector3(21f, 3.2f, -9f), 3.84f, 12f, warm);
+            AddDownlight(new Vector3(13f, 2.5f, -28.4f), 3.6f, 10f, candle);
+            AddDownlight(new Vector3(13f, 2.5f, -32.2f), 3.2f, 10f, candle);
+            AddDownlight(new Vector3(11.5f, 2.8f, -19f), 4.0f, 11.5f, candle);
+            AddDownlight(new Vector3(21f, 3.0f, -19.5f), 3.8f, 10f, warm);
+            AddDownlight(new Vector3(21f, 3.05f, -14.5f), 4.2f, 11f, warm);
+            AddDownlight(new Vector3(21f, 3.2f, -9f), 4.2f, 13f, warm);
             Light fire = AddPoint(new Vector3(14f, 1f, -0.5f), 3.6f, 8f, new Color(1f, 0.5f, 0.2f));
             fireLights.Add(fire);
             fireBase.Add(3.6f);

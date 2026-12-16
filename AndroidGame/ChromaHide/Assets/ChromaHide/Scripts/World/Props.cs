@@ -75,9 +75,22 @@ namespace ChromaHide
 
         public static void Rug(Builder b, Material m, float x, float z, float w, float d, float yaw = 0f, float y = 0.006f)
         {
-            b.Batch(m).Push(new Vector3(x, y, z), Quaternion.Euler(0f, yaw * Mathf.Rad2Deg, 0f), Vector3.one);
-            b.Batch(m).Plane(Vector3.zero, new Vector2(w, d), Quaternion.identity, 1f, b.Materials.BaseColor(m));
-            b.Batch(m).Pop();
+            // Persian rugs are authored as a single framed picture: map the whole 0..1 texture
+            // over the rug, with the taller texture axis running along the rug's long side.
+            MeshBuilder mb = b.Batch(m);
+            mb.Push(new Vector3(x, y, z), Quaternion.Euler(0f, yaw * Mathf.Rad2Deg, 0f), Vector3.one);
+            float hw = w * 0.5f;
+            float hd = d * 0.5f;
+            Color color = b.Materials.BaseColor(m);
+            Vector3 a = new Vector3(-hw, 0f, -hd);
+            Vector3 bb = new Vector3(-hw, 0f, hd);
+            Vector3 c = new Vector3(hw, 0f, hd);
+            Vector3 dd = new Vector3(hw, 0f, -hd);
+            if (d >= w)
+                mb.AddQuadN(a, bb, c, dd, Vector3.up, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), color);
+            else
+                mb.AddQuadN(a, bb, c, dd, Vector3.up, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f), color);
+            mb.Pop();
         }
 
         /// <summary>A vertical quad facing local +Z with upright UVs, for canvases and skies.</summary>
@@ -90,37 +103,128 @@ namespace ChromaHide
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), color);
         }
 
+        public static void PendantLamp(Builder b, MaterialLibrary m, float x, float z, float y, float ceiling, float scale = 1f)
+        {
+            Prop(b, x, z, 0f);
+            Color gold = m.BaseColor(m.ChandelierGold);
+            float s = scale;
+            // ceiling rose and slender rod
+            Cyl(b, m.ChandelierGold, 0f, ceiling - 0.04f, 0f, 0.13f * s, 0.09f * s, 0.08f, 14);
+            Sphere(b, m.ChandelierGold, 0f, ceiling - 0.095f, 0f, 0.042f * s, 8, 5);
+            Cyl(b, m.ChandelierGold, 0f, (y + 0.18f + ceiling - 0.08f) * 0.5f, 0f, 0.012f * s, 0.012f * s, ceiling - y - 0.26f, 6);
+            int beads = Mathf.Clamp(Mathf.RoundToInt((ceiling - y - 0.3f) / 0.32f), 1, 6);
+            for (int i = 1; i <= beads; i++)
+            {
+                float ly = Mathf.Lerp(y + 0.28f, ceiling - 0.18f, i / (float)(beads + 1));
+                Sphere(b, m.ChandelierGold, 0f, ly, 0f, 0.028f * s, 6, 4);
+            }
+            // brass cap, flared shade, rolled rim and glowing glass bulb
+            Cyl(b, m.ChandelierGold, 0f, y + 0.2f, 0f, 0.032f * s, 0.048f * s, 0.07f, 12);
+            Sphere(b, m.ChandelierGold, 0f, y + 0.165f, 0f, 0.04f * s, 8, 5);
+            Cyl(b, m.ChandelierGold, 0f, y + 0.115f, 0f, 0.055f * s, 0.175f * s, 0.13f, 16);
+            Cyl(b, m.ChandelierGold, 0f, y + 0.048f, 0f, 0.175f * s, 0.186f * s, 0.026f, 16);
+            b.Batch(m.ChandelierGold).Torus(new Vector3(0f, y + 0.038f, 0f), 0.184f * s, 0.013f * s, 18, 5, gold);
+            Sphere(b, m.LanternGlow, 0f, y + 0.005f, 0f, 0.066f * s, 10, 7);
+            Sphere(b, m.ChandelierGold, 0f, y - 0.075f, 0f, 0.022f * s, 6, 4);
+            End(b);
+        }
+
         public static void Chandelier(Builder b, MaterialLibrary m, float x, float y, float z, float scale, float ceiling = 0f)
         {
             Prop(b, x, z, 0f);
-            Cyl(b, m.ChandelierGold, 0f, y - 0.35f, 0f, 0.035f, 0.035f, 0.7f, 8);
-            Sphere(b, m.ChandelierGold, 0f, y - 0.72f, 0f, 0.09f, 12, 8);
-            Cyl(b, m.ChandelierGold, 0f, y - 0.5f, 0f, 0.13f, 0.15f, 0.09f, 12);
+            float s = scale;
+            Color gold = m.BaseColor(m.ChandelierGold);
+
+            // ceiling canopy, slim rod and turned beads along the drop
             if (ceiling > y + 0.15f)
             {
-                Cyl(b, m.ChandelierGold, 0f, (y + ceiling) * 0.5f, 0f, 0.012f, 0.012f, ceiling - y, 6);
-                Cyl(b, m.ChandelierGold, 0f, ceiling - 0.05f, 0f, 0.15f, 0.1f, 0.1f, 12);
+                Cyl(b, m.ChandelierGold, 0f, ceiling - 0.045f, 0f, 0.17f, 0.11f, 0.09f, 14);
+                Cyl(b, m.ChandelierGold, 0f, ceiling - 0.13f, 0f, 0.085f, 0.12f, 0.08f, 14);
+                Cyl(b, m.ChandelierGold, 0f, (y + ceiling) * 0.5f, 0f, 0.013f, 0.013f, ceiling - y - 0.04f, 6);
+                int beads = Mathf.Clamp(Mathf.RoundToInt((ceiling - y) / 0.34f), 1, 10);
+                for (int i = 1; i <= beads; i++)
+                {
+                    float ly = Mathf.Lerp(y + 0.12f, ceiling - 0.18f, i / (float)(beads + 1));
+                    Sphere(b, m.ChandelierGold, 0f, ly, 0f, 0.036f, 6, 4);
+                }
             }
-            int arms = HighDetail ? 8 : 6;
-            float radius = 0.78f * scale;
+
+            // turned baluster stem
+            Cyl(b, m.ChandelierGold, 0f, y - 0.03f, 0f, 0.045f, 0.065f, 0.06f, 12);
+            Cyl(b, m.ChandelierGold, 0f, y - 0.13f, 0f, 0.05f, 0.11f, 0.14f, 12);
+            Sphere(b, m.ChandelierGold, 0f, y - 0.24f, 0f, 0.082f, 10, 6);
+            Cyl(b, m.ChandelierGold, 0f, y - 0.36f, 0f, 0.03f, 0.03f, 0.2f, 8);
+            b.Batch(m.ChandelierGold).Torus(new Vector3(0f, y - 0.36f, 0f), 0.085f, 0.02f, 16, 5, gold);
+            Cyl(b, m.ChandelierGold, 0f, y - 0.52f, 0f, 0.085f, 0.15f, 0.16f, 14);
+            Cyl(b, m.ChandelierGold, 0f, y - 0.63f, 0f, 0.19f, 0.115f, 0.1f, 14);
+            Sphere(b, m.ChandelierGold, 0f, y - 0.72f, 0f, 0.062f, 10, 6);
+            // crystal stem drop and bottom finial
+            Cyl(b, m.Crystal, 0f, y - 0.83f, 0f, 0.028f, 0.062f, 0.14f, 8);
+            Sphere(b, m.Crystal, 0f, y - 0.94f, 0f, 0.03f, 8, 5);
+            if (HighDetail) b.Batch(m.Crystal).Torus(new Vector3(0f, y - 0.65f, 0f), 0.235f * s, 0.016f, 20, 4, Color.white);
+
+            int arms = HighDetail ? 10 : 8;
+            float radius = 0.82f * s;
+            float armY = y - 0.52f;
+            Vector3[] tips = new Vector3[arms];
             for (int i = 0; i < arms; i++)
             {
-                float a = i / (float)arms * MathX.Tau;
-                float ax = Mathf.Cos(a) * radius * 0.45f;
-                float az = Mathf.Sin(a) * radius * 0.45f;
-                float bx = Mathf.Cos(a) * radius;
-                float bz = Mathf.Sin(a) * radius;
-                b.Batch(m.ChandelierGold).Push(new Vector3(0f, y - 0.55f, 0f), Quaternion.identity, Vector3.one);
-                b.Batch(m.ChandelierGold).CylinderBetween(new Vector3(ax, 0f, az), new Vector3(bx, 0.05f, bz), 0.03f, 0.022f, 6, 1f, m.BaseColor(m.ChandelierGold));
-                b.Batch(m.ChandelierGold).Pop();
-                Cyl(b, m.Candle, bx, y - 0.42f, bz, 0.022f, 0.022f, 0.14f, 8);
-                Sphere(b, m.Flame, bx, y - 0.33f, bz, 0.042f, 8, 6);
+                float a = i / (float)arms * MathX.Tau + 0.18f;
+                float ca = Mathf.Cos(a);
+                float sa = Mathf.Sin(a);
+                Vector3 p0 = new Vector3(ca * 0.08f * s, y - 0.6f, sa * 0.08f * s);
+                Vector3 p1 = new Vector3(ca * radius * 0.52f, y - 0.94f, sa * radius * 0.52f);
+                Vector3 p2 = new Vector3(ca * radius, armY, sa * radius);
+                tips[i] = p2;
+                Vector3 prev = p0;
+                const int steps = 4;
+                for (int k = 1; k <= steps; k++)
+                {
+                    float t = k / (float)steps;
+                    Vector3 cur = MathX.Bezier(p0, p1, p2, t);
+                    float r0 = Mathf.Lerp(0.034f, 0.016f, (k - 1f) / steps);
+                    float r1 = Mathf.Lerp(0.034f, 0.016f, k / (float)steps);
+                    b.Batch(m.ChandelierGold).CylinderBetween(prev, cur, r0, r1, 6, 1f, gold);
+                    prev = cur;
+                }
+                // scrolled inner curl gives the arm a classic S silhouette from below
                 if (HighDetail)
                 {
-                    for (int k = 0; k < 3; k++)
+                    Vector3 curl = new Vector3(ca * radius * 0.36f, y - 0.6f, sa * radius * 0.36f);
+                    Vector3 curl2 = new Vector3(ca * radius * 0.5f, y - 0.66f, sa * radius * 0.5f);
+                    b.Batch(m.ChandelierGold).CylinderBetween(curl, curl2, 0.02f, 0.014f, 5, 1f, gold);
+                    Sphere(b, m.ChandelierGold, curl.x, curl.y, curl.z, 0.026f, 6, 4);
+                }
+                // bobeche, drip rim and candle sleeve
+                Cyl(b, m.ChandelierGold, p2.x, armY + 0.025f, p2.z, 0.045f, 0.075f, 0.05f, 10);
+                Cyl(b, m.ChandelierGold, p2.x, armY + 0.06f, p2.z, 0.078f, 0.07f, 0.022f, 10);
+                Cyl(b, m.Candle, p2.x, armY + 0.165f, p2.z, 0.024f, 0.027f, 0.19f, 8);
+                Cyl(b, m.ChandelierGold, p2.x, armY + 0.09f, p2.z, 0.032f, 0.032f, 0.02f, 8);
+                Sphere(b, m.Flame, p2.x, armY + 0.295f, p2.z, 0.038f, 6, 5);
+                // crystal drop beneath each cup
+                Cyl(b, m.Crystal, p2.x, armY - 0.1f, p2.z, 0.01f, 0.03f, 0.09f, 6);
+                Sphere(b, m.Crystal, p2.x, armY - 0.155f, p2.z, 0.02f, 6, 4);
+            }
+
+            // crystal swags linking the arms on the high detail tier
+            if (HighDetail && arms >= 4)
+            {
+                for (int i = 0; i < arms; i++)
+                {
+                    Vector3 from = tips[i] + new Vector3(0f, 0.02f, 0f);
+                    Vector3 to = tips[(i + 1) % arms] + new Vector3(0f, 0.02f, 0f);
+                    Vector3 mid = (from + to) * 0.5f + new Vector3(0f, -0.3f, 0f);
+                    Vector3 prev = from;
+                    for (int k = 1; k <= 4; k++)
                     {
-                        float ca = a + (k - 1) * 0.16f;
-                        Sphere(b, m.Gold, Mathf.Cos(ca) * radius * 0.82f, y - 0.64f - k * 0.09f, Mathf.Sin(ca) * radius * 0.82f, 0.022f, 6, 4);
+                        Vector3 cur = MathX.Bezier(from, mid, to, k / 4f);
+                        b.Batch(m.ChandelierGold).CylinderBetween(prev, cur, 0.006f, 0.006f, 4, 1f, gold, false);
+                        prev = cur;
+                    }
+                    foreach (float t in new[] { 0.3f, 0.5f, 0.7f })
+                    {
+                        Vector3 p = MathX.Bezier(from, mid, to, t);
+                        Sphere(b, m.Crystal, p.x, p.y - 0.035f, p.z, 0.024f, 6, 4);
                     }
                 }
             }
@@ -363,10 +467,29 @@ namespace ChromaHide
         public static void Column(Builder b, MaterialLibrary m, float x, float z, float height, float radius)
         {
             Prop(b, x, z, 0f);
-            Cyl(b, m.MarbleCream, 0f, 0.12f, 0f, radius * 1.3f, radius * 1.45f, 0.24f, 16);
-            Cyl(b, m.MarbleCream, 0f, height * 0.5f, 0f, radius, radius * 1.05f, height - 0.5f, 16);
-            Cyl(b, m.MarbleCream, 0f, height - 0.2f, 0f, radius * 1.35f, radius * 1.1f, 0.4f, 16);
-            Box(b, m.Gold, 0f, height - 0.42f, 0f, radius * 2.4f, 0.06f, radius * 2.4f);
+            float r = radius;
+
+            // square plinth and stepped attic base, kept inside the collider footprint
+            RBox(b, m.MarbleCream, 0f, 0.09f, 0f, r * 2.7f, 0.18f, r * 2.7f, 0.022f, 1.2f);
+            Cyl(b, m.MarbleCream, 0f, 0.22f, 0f, r * 1.25f, r * 1.32f, 0.08f, 20);
+            b.Batch(m.Gold).Torus(new Vector3(0f, 0.275f, 0f), r * 1.16f, 0.026f, 20, 6, m.BaseColor(m.Gold));
+            Cyl(b, m.MarbleCream, 0f, 0.335f, 0f, r * 1.12f, r * 1.2f, 0.09f, 20);
+            b.Batch(m.MarbleCream).Torus(new Vector3(0f, 0.395f, 0f), r * 1.0f, 0.038f, 20, 6, m.BaseColor(m.MarbleCream));
+
+            // tall tapered shaft with a gilded necking ring under the capital
+            float shaftBottom = 0.42f;
+            float shaftTop = height - 0.62f;
+            Cyl(b, m.MarbleCream, 0f, (shaftBottom + shaftTop) * 0.5f, 0f, r * 0.86f, r, shaftTop - shaftBottom, 24);
+            b.Batch(m.Gold).Torus(new Vector3(0f, shaftTop - 0.025f, 0f), r * 0.89f, 0.024f, 20, 6, m.BaseColor(m.Gold));
+
+            // bell-shaped capital with gilt corner volutes, abacus and top gold band
+            Cyl(b, m.MarbleCream, 0f, shaftTop + 0.08f, 0f, r * 0.98f, r * 0.86f, 0.16f, 20);
+            Cyl(b, m.MarbleCream, 0f, shaftTop + 0.215f, 0f, r * 1.26f, r * 0.98f, 0.13f, 20);
+            for (int sx = -1; sx <= 1; sx += 2)
+            for (int sz = -1; sz <= 1; sz += 2)
+                Sphere(b, m.Gold, sx * r * 1.0f, shaftTop + 0.2f, sz * r * 1.0f, 0.05f, 8, 5);
+            RBox(b, m.MarbleCream, 0f, height - 0.11f, 0f, r * 2.7f, 0.17f, r * 2.7f, 0.022f, 1.2f);
+            Box(b, m.Gold, 0f, height - 0.03f, 0f, r * 2.74f, 0.035f, r * 2.74f, 0.8f);
             End(b);
             Collider(b, x, z, 0f, radius * 2.8f, radius * 2.8f, height, "column");
         }
@@ -374,10 +497,24 @@ namespace ChromaHide
         public static void Painting(Builder b, MaterialLibrary m, float x, float y, float z, float yaw, float w, float h, int variant)
         {
             Prop(b, x, z, yaw);
-            Box(b, m.Gold, 0f, y, 0f, w + 0.14f, h + 0.14f, 0.06f, 1f);
-            Box(b, m.WoodBlack, 0f, y, 0.02f, w + 0.06f, h + 0.06f, 0.04f);
+            const float fw = 0.085f;
+            const float slip = 0.025f;
+            const float rail = fw - slip;
+            // dark backing board, recessed canvas, a slim brass slip and a proud stepped gilt frame
+            Box(b, m.WoodBlack, 0f, y, 0.008f, w + 0.1f, h + 0.1f, 0.016f, 1f);
+            Box(b, m.Gold, 0f, y + h * 0.5f + slip + rail * 0.5f, 0.0425f, w + fw * 2f, rail, 0.045f, 1.2f);
+            Box(b, m.Gold, 0f, y - h * 0.5f - slip - rail * 0.5f, 0.0425f, w + fw * 2f, rail, 0.045f, 1.2f);
+            Box(b, m.Gold, -w * 0.5f - slip - rail * 0.5f, y, 0.0425f, rail, h + slip * 2f, 0.045f, 1.2f);
+            Box(b, m.Gold, w * 0.5f + slip + rail * 0.5f, y, 0.0425f, rail, h + slip * 2f, 0.045f, 1.2f);
+            Box(b, m.Brass, 0f, y + h * 0.5f + slip * 0.5f, 0.031f, w + slip * 2f, slip, 0.042f, 0.8f);
+            Box(b, m.Brass, 0f, y - h * 0.5f - slip * 0.5f, 0.031f, w + slip * 2f, slip, 0.042f, 0.8f);
+            Box(b, m.Brass, -w * 0.5f - slip * 0.5f, y, 0.031f, slip, h, 0.042f, 0.8f);
+            Box(b, m.Brass, w * 0.5f + slip * 0.5f, y, 0.031f, slip, h, 0.042f, 0.8f);
+            for (int sx = -1; sx <= 1; sx += 2)
+            for (int sy = -1; sy <= 1; sy += 2)
+                Sphere(b, m.Gold, sx * (w * 0.5f + fw - 0.028f), y + sy * (h * 0.5f + fw - 0.028f), 0.05f, 0.034f, 8, 5);
             MeshBuilder canvas = b.Batch(m.Paintings[variant % m.Paintings.Length]);
-            canvas.Push(new Vector3(0f, y, 0.045f), Quaternion.identity, Vector3.one);
+            canvas.Push(new Vector3(0f, y, 0.048f), Quaternion.identity, Vector3.one);
             VerticalPlane(canvas, Vector3.zero, w, h, Color.white);
             canvas.Pop();
             End(b);
@@ -934,30 +1071,79 @@ namespace ChromaHide
         public static void Fireplace(Builder b, MaterialLibrary m, float x, float z, float yaw)
         {
             Prop(b, x, z, yaw);
-            RBox(b, m.MarbleDark, 0f, 0.12f, 0f, 1.9f, 0.24f, 0.75f, 0.035f, 1.2f);
-            RBox(b, m.MarbleGreen, 0f, 1.25f, 0f, 2.0f, 0.16f, 0.35f, 0.028f, 1.2f);
+            Color iron = m.BaseColor(m.Iron);
+
+            // raised dark-marble hearth with a slim gilt inlay along its front lip
+            RBox(b, m.MarbleDark, 0f, 0.07f, 0.05f, 2.0f, 0.14f, 0.66f, 0.028f, 1.2f);
+            Box(b, m.Gold, 0f, 0.075f, 0.383f, 1.72f, 0.022f, 0.012f, 0.8f);
+
+            // soot-black firebox recess behind the stone surround
+            Box(b, m.WoodBlack, 0f, 0.63f, -0.25f, 1.5f, 1.08f, 0.06f);
+            Box(b, m.WoodBlack, -0.64f, 0.63f, -0.03f, 0.08f, 1.0f, 0.46f);
+            Box(b, m.WoodBlack, 0.64f, 0.63f, -0.03f, 0.08f, 1.0f, 0.46f);
+            Box(b, m.WoodBlack, 0f, 1.115f, -0.05f, 1.34f, 0.08f, 0.5f);
+
+            // carved cream-marble pilasters with brass inlay and gilt paterae
             for (int side = -1; side <= 1; side += 2)
-                RBox(b, m.MarbleGreen, side * 0.85f, 0.75f, 0f, 0.28f, 1.1f, 0.38f, 0.025f, 1.2f);
-            Box(b, m.WoodBlack, 0f, 0.55f, -0.22f, 1.35f, 0.85f, 0.06f);
-            Box(b, m.WoodBlack, -0.66f, 0.55f, -0.06f, 0.1f, 0.85f, 0.3f);
-            Box(b, m.WoodBlack, 0.66f, 0.55f, -0.06f, 0.1f, 0.85f, 0.3f);
-            Box(b, m.WoodBlack, 0f, 0.93f, -0.06f, 1.35f, 0.1f, 0.3f);
-            // fire
-            b.Batch(m.Ember).Push(new Vector3(0f, 0.25f, 0.06f), Quaternion.identity, Vector3.one);
-            b.Batch(m.Ember).Sphere(Vector3.zero, 0.22f, 8, 6, m.BaseColor(m.Ember));
+            {
+                float px = side * 0.79f;
+                RBox(b, m.MarbleCream, px, 0.22f, 0.075f, 0.4f, 0.16f, 0.33f, 0.02f, 1.2f);
+                RBox(b, m.MarbleCream, px, 0.66f, 0.055f, 0.34f, 0.76f, 0.27f, 0.022f, 1.2f);
+                RBox(b, m.MarbleCream, px, 1.09f, 0.085f, 0.42f, 0.12f, 0.32f, 0.02f, 1.2f);
+                Box(b, m.Brass, px, 0.66f, 0.193f, 0.024f, 0.56f, 0.012f, 0.8f);
+                Sphere(b, m.Gold, px, 1.09f, 0.245f, 0.036f, 8, 5);
+            }
+
+            // marble frieze with a central tablet, gilt crown band and walnut mantel shelf
+            RBox(b, m.MarbleCream, 0f, 1.21f, 0.06f, 1.94f, 0.18f, 0.28f, 0.022f, 1.2f);
+            Box(b, m.Gold, 0f, 1.21f, 0.205f, 0.34f, 0.125f, 0.02f, 0.8f);
+            Box(b, m.WoodBlack, 0f, 1.21f, 0.216f, 0.24f, 0.07f, 0.008f, 1f);
+            RBox(b, m.Gold, 0f, 1.31f, 0.08f, 1.96f, 0.028f, 0.33f, 0.01f, 0.8f);
+            RBox(b, m.WoodWalnut, 0f, 1.365f, 0.085f, 2.06f, 0.09f, 0.42f, 0.024f, 1.2f);
+
+            // glowing ember bed and charred logs
+            b.Batch(m.Ember).Push(new Vector3(0f, 0.2f, 0f), Quaternion.identity, new Vector3(1f, 0.38f, 0.65f));
+            b.Batch(m.Ember).Sphere(Vector3.zero, 0.32f, 10, 6, m.BaseColor(m.Ember));
             b.Batch(m.Ember).Pop();
             for (int i = 0; i < 4; i++)
             {
-                b.Batch(m.WoodWalnut).Push(new Vector3(-0.3f + i * 0.2f, 0.2f, 0.12f), Quaternion.Euler(0f, 0f, 90f + i * 12f), Vector3.one);
-                b.Batch(m.WoodWalnut).Cylinder(Vector3.zero, 0.05f, 0.05f, 0.55f, 6, 1f, m.BaseColor(m.WoodWalnut));
-                b.Batch(m.WoodWalnut).Pop();
+                Material wood = i % 2 == 0 ? m.WoodBlack : m.WoodDark;
+                float lz = i % 2 == 0 ? -0.05f : 0.07f;
+                b.Batch(wood).Push(new Vector3(-0.25f + i * 0.165f, 0.225f + (i % 2) * 0.03f, lz), Quaternion.Euler((i - 1.5f) * 6f, (i - 1.5f) * 10f, 90f + (i - 1.5f) * 7f), Vector3.one);
+                b.Batch(wood).Cylinder(Vector3.zero, 0.05f, 0.05f, 0.58f, 7, 1f, m.BaseColor(wood));
+                b.Batch(wood).Pop();
             }
-            // mantel decor
-            Cyl(b, m.CeramicWhite, -0.7f, 1.45f, 0f, 0.08f, 0.06f, 0.24f, 10);
-            Cyl(b, m.CeramicBlue, 0.72f, 1.44f, 0f, 0.07f, 0.05f, 0.2f, 10);
-            RBox(b, m.Gold, 0f, 1.43f, 0f, 0.3f, 0.2f, 0.06f, 0.012f);
+
+            // cast-iron fire basket across the front of the firebox
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                b.Batch(m.Iron).CylinderBetween(new Vector3(sx * 0.44f, 0.14f, 0.19f), new Vector3(sx * 0.44f, 0.48f, 0.19f), 0.022f, 0.02f, 6, 1f, iron);
+                Sphere(b, m.Gold, sx * 0.44f, 0.495f, 0.19f, 0.036f, 8, 5);
+            }
+            b.Batch(m.Iron).CylinderBetween(new Vector3(-0.5f, 0.38f, 0.19f), new Vector3(0.5f, 0.38f, 0.19f), 0.016f, 0.016f, 6, 1f, iron, false);
+            b.Batch(m.Iron).CylinderBetween(new Vector3(-0.5f, 0.24f, 0.19f), new Vector3(0.5f, 0.24f, 0.19f), 0.014f, 0.014f, 6, 1f, iron, false);
+
+            // mantel garniture: porcelain vases flanking a small walnut mantel clock
+            Cyl(b, m.CeramicWhite, -0.72f, 1.475f, 0.09f, 0.052f, 0.08f, 0.13f, 12);
+            Cyl(b, m.CeramicWhite, -0.72f, 1.552f, 0.09f, 0.032f, 0.04f, 0.03f, 10);
+            Cyl(b, m.CeramicWhite, -0.72f, 1.573f, 0.09f, 0.05f, 0.038f, 0.016f, 12);
+            Cyl(b, m.CeramicBlue, 0.72f, 1.475f, 0.09f, 0.052f, 0.08f, 0.13f, 12);
+            Cyl(b, m.CeramicBlue, 0.72f, 1.552f, 0.09f, 0.032f, 0.04f, 0.03f, 10);
+            Cyl(b, m.CeramicBlue, 0.72f, 1.573f, 0.09f, 0.05f, 0.038f, 0.016f, 12);
+            RBox(b, m.WoodWalnut, 0f, 1.5f, 0.1f, 0.34f, 0.18f, 0.14f, 0.02f, 1.2f);
+            RBox(b, m.WoodWalnut, 0f, 1.595f, 0.1f, 0.24f, 0.04f, 0.12f, 0.015f, 1.2f);
+            MeshBuilder bezel = b.Batch(m.Gold);
+            bezel.Push(new Vector3(0f, 1.5f, 0.172f), Quaternion.Euler(90f, 0f, 0f), Vector3.one);
+            bezel.Cylinder(Vector3.zero, 0.068f, 0.072f, 0.014f, 16, 1f, m.BaseColor(m.Gold));
+            bezel.Pop();
+            MeshBuilder dial = b.Batch(m.Candle);
+            dial.Push(new Vector3(0f, 1.5f, 0.178f), Quaternion.Euler(90f, 0f, 0f), Vector3.one);
+            dial.Cylinder(Vector3.zero, 0.055f, 0.055f, 0.008f, 16, 1f, m.BaseColor(m.Candle));
+            dial.Pop();
+            Box(b, m.WoodBlack, 0f, 1.52f, 0.184f, 0.01f, 0.048f, 0.006f);
+            Box(b, m.WoodBlack, 0.018f, 1.5f, 0.184f, 0.042f, 0.01f, 0.006f);
             End(b);
-            CreateFireVisual(b, m, x, z, yaw, 0.78f, 0.2f, 0.12f, 5, "Animated Fireplace");
+            CreateFireVisual(b, m, x, z, yaw, 0.74f, 0.2f, 0.12f, 5, "Animated Fireplace");
             Collider(b, x, z, yaw, 2.1f, 0.8f, 1.5f, "fireplace");
         }
 

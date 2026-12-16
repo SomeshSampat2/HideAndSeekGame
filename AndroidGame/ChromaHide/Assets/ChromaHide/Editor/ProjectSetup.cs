@@ -98,7 +98,7 @@ namespace ChromaHide.EditorTools
             }
             QualitySettings.SetQualityLevel(Mathf.Min(2, levels - 1), false);
             QualitySettings.vSyncCount = 0;
-            QualitySettings.antiAliasing = 0;
+            QualitySettings.antiAliasing = 4;
         }
 
         private static void SetBool(SerializedObject serialized, string property, bool value)
