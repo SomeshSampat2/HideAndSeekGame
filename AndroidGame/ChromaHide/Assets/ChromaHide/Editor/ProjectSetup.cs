@@ -361,6 +361,20 @@ namespace ChromaHide.EditorTools
             vertex.shader = vertexShader;
             EditorUtility.SetDirty(vertex);
 
+            Shader shaftShader = Shader.Find("ChromaHide/Shaft");
+            if (shaftShader != null)
+            {
+                Material shaft = AssetDatabase.LoadAssetAtPath<Material>(folder + "/Shaft.mat");
+                if (shaft == null)
+                {
+                    shaft = new Material(shaftShader) { name = "Shaft Proxy" };
+                    AssetDatabase.CreateAsset(shaft, folder + "/Shaft.mat");
+                }
+                shaft.shader = shaftShader;
+                shaft.SetColor("_BaseColor", new Color(1f, 0.9f, 0.7f, 0.3f));
+                EditorUtility.SetDirty(shaft);
+            }
+
             UnityEngine.Object global = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/UniversalRenderPipelineGlobalSettings.asset");
             if (global != null)
             {

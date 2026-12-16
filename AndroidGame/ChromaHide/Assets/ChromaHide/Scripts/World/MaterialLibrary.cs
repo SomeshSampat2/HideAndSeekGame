@@ -31,6 +31,21 @@ namespace ChromaHide
         public Material ToyModel;
         public Material TrainModel;
 
+        // Toymaker's Workshop: painted storybook set
+        public Material QuiltStar, QuiltWarm, QuiltBlue, QuiltGreen;
+        public Material WainscotTeal, CeilingPlanks, WallpaperToys;
+        public Material GiftWrapStripes, GiftWrapDots, GiftWrapStars;
+        public Material GinghamRed, GinghamTeal;
+        public Material BlueprintHorse, BlueprintBear, BlueprintTrain, BlueprintPuppet;
+        public Material PuppetBackdrop;
+        public Material SignWorkshop, SignTheatre, SignPaint, SignTrains, SignPuppets, SignPacking, SignWorkbenches;
+        public Material PaintSplats;
+        public Material EaselPainting, SunPatch, SunShaft, SkylightShaft;
+        public Material LanternPaper, WarmBulb, FairyLight;
+        public Material FurBrown, FurCream;
+        public Material WoodBeam;
+        public Material ToyRed, ToyMustard, ToyTeal, ToyCobalt, ToySage, ToyRose, ToyPlum, ToyCream, ToyOrange;
+
         public readonly List<Material> All = new List<Material>();
         public Texture2D WeaveNormal;
 
@@ -110,8 +125,8 @@ namespace ChromaHide
             WoodWalnut = Lit("walnut", walnut, walnutN, MathX.Hex("#c08a5f"), 0.48f, 0f, MathX.Hex("#74462c"), 1f);
             WoodOak = Lit("oak floor", oak, oakN, MathX.Hex("#a88660"), 0.52f, 0f, MathX.Hex("#93683e"), 1f);
             WoodOakLight = Lit("aged pine", null, null, MathX.Hex("#b39a6c"), 0.28f, 0f, MathX.Hex("#a88a58"), 0f);
-            WoodToyFloor = Lit("toy workshop oak floor", toyFloor, null, new Color(0.74f, 0.68f, 0.62f), 0.14f, 0f, MathX.Hex("#a88a63"), 0f);
-            WoodPlywood = Lit("toy workshop plywood", plywood, plywoodN, MathX.Hex("#c7a77a"), 0.38f, 0f, MathX.Hex("#a67e50"), 0.48f);
+            WoodToyFloor = Lit("toy workshop oak floor", toyFloor, toyFloorN, new Color(1.04f, 0.96f, 0.84f), 0.36f, 0f, MathX.Hex("#a97747"), 0.85f);
+            WoodPlywood = Lit("toy workshop plywood", plywood, plywoodN, new Color(1.06f, 0.93f, 0.76f), 0.32f, 0f, MathX.Hex("#b98a5c"), 0.7f);
             WoodFloor = Lit("parquet", parquet, parquetN, MathX.Hex("#a5764c"), 0.54f, 0f, MathX.Hex("#805532"), 1f);
             WoodBlack = Lit("ebony", null, brushed, MathX.Hex("#12100e"), 0.82f, 0.1f, MathX.Hex("#0c0b0a"), 0.35f);
             SetOcclusion(WoodDark, "dark_wood/ao", 0.78f);
@@ -119,8 +134,10 @@ namespace ChromaHide
             SetOcclusion(WoodWalnut, "american_walnut_veneer/ao", 0.76f);
             SetOcclusion(WoodOak, "oak_wood_planks/ao", 0.76f);
             SetOcclusion(WoodFloor, "herringbone_parquet/ao", 0.8f);
-            SetOcclusion(WoodToyFloor, "wood_floor/ao", 0.5f);
-            SetOcclusion(WoodPlywood, "plywood/ao", 0.52f);
+            SetOcclusion(WoodToyFloor, "wood_floor/ao", 0.55f);
+            SetOcclusion(WoodPlywood, "plywood/ao", 0.55f);
+            WoodBeam = Lit("workshop beam timber", darkWood, darkWoodN, MathX.Hex("#c98e62"), 0.3f, 0f, MathX.Hex("#6f4129"), 0.85f);
+            SetOcclusion(WoodBeam, "dark_wood/ao", 0.75f);
 
             Brass = Lit("brass", metal, metalN, MathX.Hex("#b08a3e"), 0.72f, 1f, MathX.Hex("#8a6a2c"), 0.8f);
             Gold = Lit("gold", null, brushed, MathX.Hex("#d8b25a"), 0.78f, 1f, MathX.Hex("#c9a24a"), 0.4f);
@@ -200,7 +217,7 @@ namespace ChromaHide
             WindowGlass.SetFloat("_ZWrite", 0f);
             WindowGlass.renderQueue = 3000;
             Mirror = Lit("mirror", mirrorTex, null, Color.white, 0.9f, 0.3f, MathX.Hex("#9aa8b2"), 1f);
-            Paper = Lit("paper", null, WeaveNormal, MathX.Hex("#e8dfc8"), 0.1f, 0f, MathX.Hex("#e0d7c0"), 0.3f);
+            Paper = Lit("paper", null, WeaveNormal, MathX.Hex("#D8C8A6"), 0.1f, 0f, MathX.Hex("#CFBE9B"), 0.3f);
             WhiteStatue = Lit("statue", null, WeaveNormal, MathX.Hex("#ded6c6"), 0.45f, 0f, MathX.Hex("#d6cebe"), 0.25f);
             BlackFabric = Lit("black fabric", fabric, WeaveNormal, MathX.Hex("#141416"), 0.2f, 0f, MathX.Hex("#101012"), 0.4f);
             Sheer = Lit("sheer", null, WeaveNormal, new Color(0.92f, 0.9f, 0.84f, 0.34f), 0.2f, 0f, new Color(0.92f, 0.9f, 0.84f), 0.3f);
@@ -238,19 +255,20 @@ namespace ChromaHide
             Paintings = new Material[8];
             for (int i = 0; i < 8; i++) Paintings[i] = Lit("portrait " + i, portraits[i], null, Color.white, 0.32f, 0f, new Color(0.3f, 0.22f, 0.15f), 1f);
 
-            // Toy paints: muted enamel colours that read as painted wood and tin rather than neon plastic.
+            // Toy paints: rich storybook enamel colours that read as painted wood and tin.
             Color[] balloonColors =
             {
-                MathX.Hex("#9e3a35"), MathX.Hex("#4a7a55"), MathX.Hex("#c0932f"), MathX.Hex("#3f6a96"),
-                MathX.Hex("#7a4e72"), MathX.Hex("#b0622a"), MathX.Hex("#6f8a4a"), MathX.Hex("#5a5f8a")
+                MathX.Hex("#C63F32"), MathX.Hex("#3E8C5A"), MathX.Hex("#E0A63A"), MathX.Hex("#3F72B8"),
+                MathX.Hex("#8B5A8E"), MathX.Hex("#D97A3A"), MathX.Hex("#6F9A5A"), MathX.Hex("#4E5A9E"),
+                MathX.Hex("#2F8B86"), MathX.Hex("#D9788A"), MathX.Hex("#F1E3C6")
             };
             Balloons = new Material[balloonColors.Length];
             for (int i = 0; i < balloonColors.Length; i++)
-                Balloons[i] = Lit("toy paint " + i, null, null, balloonColors[i], 0.55f, 0f, balloonColors[i], 1f);
+                Balloons[i] = Lit("toy paint " + i, fabric, WeaveNormal, balloonColors[i], 0.46f, 0f, balloonColors[i], 0.28f);
 
             Color[] buntingColors =
             {
-                MathX.Hex("#8a3a3a"), MathX.Hex("#b08a3e"), MathX.Hex("#3f6a52"), MathX.Hex("#3a5a80"), MathX.Hex("#c4baa3")
+                MathX.Hex("#C4473A"), MathX.Hex("#E0A63A"), MathX.Hex("#2F7F7A"), MathX.Hex("#3E6DA8"), MathX.Hex("#F3E6CC")
             };
             Bunting = new Material[buntingColors.Length];
             for (int i = 0; i < buntingColors.Length; i++)
@@ -263,6 +281,95 @@ namespace ChromaHide
             Curtains = new Material[curtainColors.Length];
             for (int i = 0; i < curtainColors.Length; i++)
                 Curtains[i] = Lit("curtain " + i, fabric, WeaveNormal, curtainColors[i], 0.12f, 0f, curtainColors[i], 0.5f);
+
+            // ---- Toymaker's Workshop painted storybook set
+            Texture2D quiltStar = Asset("quilt_star", false);
+            Texture2D quiltWarm = Asset("quilt_warm", false);
+            Texture2D quiltBlue = Asset("quilt_blue", false);
+            Texture2D quiltGreen = Asset("quilt_green", false);
+            Texture2D wainscot = Asset("wainscot_teal", true);
+            Texture2D wainscotN = Asset("wainscot_teal_normal", true);
+            Texture2D ceilingPlanks = Asset("ceiling_planks", true);
+            Texture2D ceilingPlanksN = Asset("ceiling_planks_normal", true);
+            Texture2D wallpaperToys = Asset("wallpaper_toys", true);
+            Texture2D wrapStripes = Asset("giftwrap_stripes", true);
+            Texture2D wrapDots = Asset("giftwrap_dots", true);
+            Texture2D wrapStars = Asset("giftwrap_stars", true);
+            Texture2D ginghamRed = Asset("fabric_gingham_red", true);
+            Texture2D ginghamTeal = Asset("fabric_gingham_teal", true);
+            Texture2D blueprintHorse = Asset("blueprint_horse", false);
+            Texture2D blueprintBear = Asset("blueprint_bear", false);
+            Texture2D blueprintTrain = Asset("blueprint_train", false);
+            Texture2D blueprintPuppet = Asset("blueprint_puppet", false);
+            Texture2D backdrop = Asset("puppet_backdrop", false);
+            Texture2D signWorkshop = Asset("sign_workshop", false);
+            Texture2D signTheatre = Asset("sign_theatre", false);
+            Texture2D signPaint = Asset("sign_paint", false);
+            Texture2D signTrains = Asset("sign_trains", false);
+            Texture2D signPuppets = Asset("sign_puppets", false);
+            Texture2D signPacking = Asset("sign_packing", false);
+            Texture2D signWorkbenches = Asset("sign_workbenches", false);
+            Texture2D splats = Asset("paint_splats", false);
+            Texture2D lanternPaper = Asset("lantern_paper", true);
+
+            QuiltStar = Lit("star quilt", quiltStar, WeaveNormal, Color.white, 0.1f, 0f, MathX.Hex("#EADFC8"), 0.35f);
+            QuiltWarm = Lit("pinwheel quilt", quiltWarm, WeaveNormal, Color.white, 0.1f, 0f, MathX.Hex("#EADFC8"), 0.35f);
+            QuiltBlue = Lit("blue star quilt", quiltBlue, WeaveNormal, Color.white, 0.1f, 0f, MathX.Hex("#EADFC8"), 0.35f);
+            QuiltGreen = Lit("green pinwheel quilt", quiltGreen, WeaveNormal, Color.white, 0.1f, 0f, MathX.Hex("#EADFC8"), 0.35f);
+            WainscotTeal = Lit("teal beadboard", wainscot, wainscotN, Color.white, 0.42f, 0f, MathX.Hex("#2F6461"), 0.9f);
+            CeilingPlanks = Lit("cream ceiling planks", ceilingPlanks, ceilingPlanksN, Color.white, 0.08f, 0f, MathX.Hex("#E9DBC0"), 0.8f);
+            WallpaperToys = Lit("toy stencil wallpaper", wallpaperToys, plasterNormal, Color.white, 0.1f, 0f, MathX.Hex("#EADCC1"), 0.35f);
+            GiftWrapStripes = Lit("striped wrapping paper", wrapStripes, WeaveNormal, Color.white, 0.28f, 0f, MathX.Hex("#C4473A"), 0.3f);
+            GiftWrapDots = Lit("dotted wrapping paper", wrapDots, WeaveNormal, Color.white, 0.28f, 0f, MathX.Hex("#2F6E6A"), 0.3f);
+            GiftWrapStars = Lit("starry wrapping paper", wrapStars, WeaveNormal, Color.white, 0.28f, 0f, MathX.Hex("#2F4F80"), 0.3f);
+            GinghamRed = Lit("red gingham", ginghamRed, WeaveNormal, Color.white, 0.12f, 0f, MathX.Hex("#C4473A"), 0.35f);
+            GinghamTeal = Lit("teal gingham", ginghamTeal, WeaveNormal, Color.white, 0.12f, 0f, MathX.Hex("#2F6E6A"), 0.35f);
+            BlueprintHorse = Lit("rocking horse blueprint", blueprintHorse, null, Color.white, 0.12f, 0f, MathX.Hex("#EADDC0"), 0f);
+            BlueprintBear = Lit("teddy blueprint", blueprintBear, null, Color.white, 0.12f, 0f, MathX.Hex("#EADDC0"), 0f);
+            BlueprintTrain = Lit("engine blueprint", blueprintTrain, null, Color.white, 0.12f, 0f, MathX.Hex("#EADDC0"), 0f);
+            BlueprintPuppet = Lit("marionette blueprint", blueprintPuppet, null, Color.white, 0.12f, 0f, MathX.Hex("#EADDC0"), 0f);
+            PuppetBackdrop = Lit("puppet stage backdrop", backdrop, null, Color.white, 0.12f, 0f, MathX.Hex("#3A3055"), 0f);
+            Emissive(PuppetBackdrop, new Color(0.34f, 0.27f, 0.33f));
+            SignWorkshop = Lit("workshop sign", signWorkshop, null, Color.white, 0.18f, 0f, MathX.Hex("#264E4C"), 0f);
+            SignTheatre = Lit("toy theatre sign", signTheatre, null, Color.white, 0.18f, 0f, MathX.Hex("#5E1F26"), 0f);
+            SignPaint = Lit("paint room sign", signPaint, null, Color.white, 0.18f, 0f, MathX.Hex("#2F6461"), 0f);
+            SignTrains = Lit("train hall sign", signTrains, null, Color.white, 0.18f, 0f, MathX.Hex("#2F4F80"), 0f);
+            SignPuppets = Lit("puppet room sign", signPuppets, null, Color.white, 0.18f, 0f, MathX.Hex("#7C4E75"), 0f);
+            SignPacking = Lit("packing room sign", signPacking, null, Color.white, 0.18f, 0f, MathX.Hex("#8C5A3C"), 0f);
+            SignWorkbenches = Lit("workbenches sign", signWorkbenches, null, Color.white, 0.18f, 0f, MathX.Hex("#2F6461"), 0f);
+            Emissive(SignWorkshop, new Color(0.2f, 0.17f, 0.12f));
+            Emissive(SignTheatre, new Color(0.22f, 0.15f, 0.11f));
+            Emissive(SignPaint, new Color(0.16f, 0.14f, 0.1f));
+            Emissive(SignTrains, new Color(0.14f, 0.13f, 0.11f));
+            Emissive(SignPuppets, new Color(0.16f, 0.13f, 0.13f));
+            Emissive(SignPacking, new Color(0.17f, 0.13f, 0.1f));
+            Emissive(SignWorkbenches, new Color(0.16f, 0.14f, 0.1f));
+            PaintSplats = UnlitTransparent("paint splats", Color.white, splats);
+            PaintSplats.SetFloat("_Cull", 0f);
+            Texture2D easelPainting = Asset("easel_painting", false);
+            Texture2D sunPatch = Asset("sun_patch", false);
+            EaselPainting = Lit("easel painting", easelPainting, null, Color.white, 0.18f, 0f, MathX.Hex("#8FC8EA"), 0f);
+            Emissive(EaselPainting, new Color(0.12f, 0.1f, 0.08f));
+            SunPatch = UnlitTransparent("sun patch", new Color(1f, 0.86f, 0.6f, 0.4f), sunPatch);
+            SunPatch.SetFloat("_Cull", 0f);
+            Texture2D shaftTex = LoadGenerated("shaft", () => CreateShaft(), false);
+            SunShaft = ShaftMaterial("sun shaft", new Color(1f, 0.86f, 0.62f, 0.3f), shaftTex);
+            SkylightShaft = ShaftMaterial("skylight shaft", new Color(1f, 0.9f, 0.72f, 0.08f), shaftTex);
+            LanternPaper = Lit("lantern paper", lanternPaper, WeaveNormal, Color.white, 0.08f, 0f, MathX.Hex("#F6E3B4"), 0.25f);
+            Emissive(LanternPaper, new Color(0.72f, 0.46f, 0.2f));
+            WarmBulb = Unlit("warm bulb", new Color(1f, 0.78f, 0.46f) * 4.0f);
+            FairyLight = Unlit("fairy light", new Color(1f, 0.7f, 0.36f) * 4.6f);
+            FurBrown = Lit("teddy fur", fabric, WeaveNormal, MathX.Hex("#B47C4C"), 0.06f, 0f, MathX.Hex("#B47C4C"), 0.3f);
+            FurCream = Lit("cream fur", fabric, WeaveNormal, MathX.Hex("#EDD9B6"), 0.06f, 0f, MathX.Hex("#EDD9B6"), 0.3f);
+            ToyRed = Balloons[0];
+            ToyMustard = Balloons[2];
+            ToyCobalt = Balloons[3];
+            ToyPlum = Balloons[4];
+            ToyOrange = Balloons[5];
+            ToySage = Balloons[6];
+            ToyTeal = Balloons[8];
+            ToyRose = Balloons[9];
+            ToyCream = Balloons[10];
 
             Texture2D soft = LoadGenerated("soft_circle", () => TextureFactory.SoftCircle(64).ToTexture("soft_circle", false));
             Dust = UnlitTransparent("dust", new Color(1f, 0.92f, 0.78f, 0.35f), soft);
@@ -292,6 +399,14 @@ namespace ChromaHide
             All.AddRange(Balloons);
             All.AddRange(Bunting);
             All.AddRange(Curtains);
+            All.AddRange(new[]
+            {
+                QuiltStar, QuiltWarm, QuiltBlue, QuiltGreen, WainscotTeal, CeilingPlanks, WallpaperToys, WoodBeam,
+                GiftWrapStripes, GiftWrapDots, GiftWrapStars, GinghamRed, GinghamTeal,
+                BlueprintHorse, BlueprintBear, BlueprintTrain, BlueprintPuppet, PuppetBackdrop,
+                SignWorkshop, SignTheatre, SignPaint, SignTrains, SignPuppets, SignPacking, SignWorkbenches,
+                PaintSplats, EaselPainting, SunPatch, SunShaft, SkylightShaft, LanternPaper, WarmBulb, FairyLight, FurBrown, FurCream
+            });
         }
 
         public Color BaseColor(Material material)
@@ -313,6 +428,18 @@ namespace ChromaHide
                 Debug.LogWarning("Missing texture: " + path);
                 tex = Texture2D.whiteTexture;
             }
+            return tex;
+        }
+
+        private Texture2D Asset(string name, bool repeat = true)
+        {
+            Texture2D tex = Resources.Load<Texture2D>("Generated/" + name);
+            if (tex == null)
+            {
+                Debug.LogWarning("Missing generated texture: " + name);
+                tex = Texture2D.whiteTexture;
+            }
+            tex.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             return tex;
         }
 
@@ -376,6 +503,16 @@ namespace ChromaHide
             return m;
         }
 
+        private Material ShaftMaterial(string name, Color color, Texture2D texture)
+        {
+            Material m = new Material(Shaders.Shaft) { name = name };
+            m.SetColor("_BaseColor", color);
+            m.SetTexture("_BaseMap", texture);
+            m.renderQueue = 3000;
+            BaseColors[m] = color;
+            return m;
+        }
+
         private Material UnlitTransparent(string name, Color color, Texture2D texture)
         {
             Material m = new Material(unlitShader) { name = name };
@@ -421,6 +558,12 @@ namespace ChromaHide
             return tex;
         }
 
+        private static float SmoothEdge(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * (3f - 2f * t);
+        }
+
         private Texture2D CreateShaft()
         {
             PixelCanvas c = new PixelCanvas(128, 256, new Color(0, 0, 0, 0));
@@ -429,9 +572,9 @@ namespace ChromaHide
             {
                 float u = x / 128f;
                 float v = y / 256f;
-                float edge = Mathf.SmoothStep(0f, 0.22f, u) * Mathf.SmoothStep(0f, 0.22f, 1f - u);
-                float fade = Mathf.SmoothStep(0f, 0.2f, v) * Mathf.SmoothStep(0f, 0.4f, 1f - v);
-                c.Set(x, y, new Color(1f, 1f, 1f, edge * fade * 0.55f));
+                float edge = SmoothEdge(u / 0.24f) * SmoothEdge((1f - u) / 0.24f);
+                float fade = SmoothEdge(v / 0.18f) * SmoothEdge((1f - v) / 0.42f);
+                c.Set(x, y, new Color(1f, 1f, 1f, edge * fade * 0.85f));
             }
             return c.ToTexture("shaft", false);
         }

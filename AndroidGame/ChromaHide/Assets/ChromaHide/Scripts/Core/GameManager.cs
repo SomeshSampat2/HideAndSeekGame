@@ -409,20 +409,20 @@ namespace ChromaHide
             grain.response.Override(0.8f);
 
             colorAdjustments = profile.Add<ColorAdjustments>(true);
-            colorAdjustments.postExposure.Override(Level == LevelId.Toymaker ? 0.3f : 0.56f);
-            colorAdjustments.contrast.Override(Level == LevelId.Toymaker ? 8f : 11f);
-            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? 8f : 6f);
+            colorAdjustments.postExposure.Override(Level == LevelId.Toymaker ? 0.12f : 0.56f);
+            colorAdjustments.contrast.Override(Level == LevelId.Toymaker ? 15f : 11f);
+            colorAdjustments.saturation.Override(Level == LevelId.Toymaker ? 14f : 6f);
 
             whiteBalance = profile.Add<WhiteBalance>(true);
-            whiteBalance.temperature.Override(0f);
+            whiteBalance.temperature.Override(Level == LevelId.Toymaker ? 6f : 0f);
             whiteBalance.tint.Override(0f);
 
             liftGammaGain = profile.Add<LiftGammaGain>(true);
             if (Level == LevelId.Toymaker)
             {
-                liftGammaGain.lift.Override(new Vector4(1.012f, 1f, 1.028f, 0.012f));
-                liftGammaGain.gamma.Override(new Vector4(1f, 1f, 0.992f, 0.018f));
-                liftGammaGain.gain.Override(new Vector4(1.028f, 1.008f, 0.982f, 0f));
+                liftGammaGain.lift.Override(new Vector4(0.985f, 1f, 1.035f, 0.01f));
+                liftGammaGain.gamma.Override(new Vector4(1.02f, 1f, 0.975f, 0.016f));
+                liftGammaGain.gain.Override(new Vector4(1.035f, 1.01f, 0.975f, 0f));
             }
             else
             {
@@ -432,9 +432,9 @@ namespace ChromaHide
             }
 
             SplitToning splitToning = profile.Add<SplitToning>(true);
-            splitToning.shadows.Override(Level == LevelId.Toymaker ? new Color(0.48f, 0.53f, 0.66f) : new Color(0.46f, 0.54f, 0.74f));
-            splitToning.highlights.Override(Level == LevelId.Toymaker ? new Color(0.62f, 0.55f, 0.46f) : new Color(0.66f, 0.56f, 0.44f));
-            splitToning.balance.Override(0f);
+            splitToning.shadows.Override(Level == LevelId.Toymaker ? new Color(0.44f, 0.52f, 0.72f) : new Color(0.46f, 0.54f, 0.74f));
+            splitToning.highlights.Override(Level == LevelId.Toymaker ? new Color(0.68f, 0.56f, 0.4f) : new Color(0.66f, 0.56f, 0.44f));
+            splitToning.balance.Override(Level == LevelId.Toymaker ? 0.06f : 0f);
         }
 
         private void SetupReflectionProbe()
@@ -1404,7 +1404,10 @@ namespace ChromaHide
             world.SetShadowQuality(level == QualityLevel.Low ? "off" : level == QualityLevel.High ? "high" : "low");
             if (bloom != null)
             {
-                bloom.intensity.Override(level == QualityLevel.Low ? 0f : level == QualityLevel.High ? 0.46f : 0.34f);
+                float toyBloom = level == QualityLevel.High ? 0.58f : 0.42f;
+                float baseBloom = level == QualityLevel.High ? 0.46f : 0.34f;
+                bloom.intensity.Override(level == QualityLevel.Low ? 0f : Level == LevelId.Toymaker ? toyBloom : baseBloom);
+                bloom.threshold.Override(Level == LevelId.Toymaker ? 0.92f : 1.0f);
                 bloom.highQualityFiltering.Override(level == QualityLevel.High);
                 bloom.active = level != QualityLevel.Low;
             }
@@ -1517,9 +1520,9 @@ namespace ChromaHide
         public void DebugCamouflagePlayer(LevelId level)
         {
             PaintSystem p = playerCharacter.Paint;
-            string wallHex = level == LevelId.Toymaker ? "#6B4E33" : "#37402F";
-            string lowHex = level == LevelId.Toymaker ? "#54391F" : "#2A3527";
-            string floorHex = level == LevelId.Toymaker ? "#7A5A3C" : "#232E22";
+            string wallHex = level == LevelId.Toymaker ? "#E4D3B4" : "#37402F";
+            string lowHex = level == LevelId.Toymaker ? "#2F6461" : "#2A3527";
+            string floorHex = level == LevelId.Toymaker ? "#A97747" : "#232E22";
             p.Reset();
             p.SetRoughness(0.82f);
             p.SetMetalness(0f);
@@ -1768,6 +1771,7 @@ namespace ChromaHide
         public void DebugShowHowTo() { ui.ShowHowTo(); }
         public void DebugShowSettings() { ui.ShowSettings(); }
         public void DebugHideModals() { ui.HideModals(); }
+        public void DebugHideHud() { if (ui != null) ui.SetHudVisible(false); }
         public void DebugPauseGame() { Pause(); }
         public void DebugResumeGame() { Resume(); }
         public void DebugShowResults(bool win) { ShowResults(win); }
@@ -1785,6 +1789,12 @@ namespace ChromaHide
         {
             dir = Game.ArgValue("-shotdir", "/tmp/chroma-shots");
             System.IO.Directory.CreateDirectory(dir);
+            if (Game.HasArg("-tourcapture"))
+            {
+                yield return TourCapture();
+                Application.Quit();
+                yield break;
+            }
             if (Game.HasArg("-watchcapture"))
             {
                 yield return WatchCapture();
@@ -2049,6 +2059,81 @@ namespace ChromaHide
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Capture("51-results-lose");
             Application.Quit();
+        }
+
+        /// <summary>Fast environment tour for art iteration (-autocapture -tourcapture -toymaker).</summary>
+        private System.Collections.IEnumerator TourCapture()
+        {
+            yield return new WaitForSecondsRealtime(6f);
+            Game.DebugSetRoleHider();
+            Game.DebugStartRound();
+            yield return new WaitForSecondsRealtime(4.2f);
+            Game.DebugHideHud();
+            yield return new WaitForSecondsRealtime(0.2f);
+            Game.DebugPhotoCamera(0f, 3.1f, -7.7f, 0f, 1.1f, 1.4f, 55f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("10-workshop-wide");
+            Game.DebugPhotoCamera(3.8f, 2.3f, -2.7f, 0f, 0.9f, 1.1f, 52f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("11-worktables");
+            Game.DebugPhotoCamera(-5.2f, 2.3f, -3.8f, -9.1f, 0.9f, -6.6f, 52f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("12-doll-corner");
+            Game.DebugPhotoCamera(4.5f, 2.3f, -3.8f, 8.2f, 0.6f, -6.0f, 52f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("13-train-rug");
+            Game.DebugPhotoCamera(-3.7f, 2.2f, -4.5f, -6.6f, 0.9f, -1.8f, 52f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("14-block-castle");
+            Game.DebugPhotoCamera(1.8f, 2.2f, 8.4f, -3.8f, 0.8f, 6.6f, 52f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("15-packing-nook");
+            Game.DebugPhotoCamera(8.8f, 2.4f, 5.0f, 7.3f, 1.0f, 2.3f, 52f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("16-paint-bench");
+            Game.DebugPhotoCamera(0f, 2.1f, -3.4f, 0f, 3.4f, 8.8f, 58f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("17-workshop-windows");
+            Game.DebugPhotoCamera(-12.6f, 2.5f, -8.8f, -19f, 0.9f, 1.5f, 58f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("18-west-wing");
+            Game.DebugPhotoCamera(12.6f, 2.5f, -8.8f, 19f, 0.7f, 0.5f, 58f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("19-east-wing");
+            Game.DebugPhotoCamera(0f, 2.5f, -10.6f, 0f, 1.2f, -19.5f, 58f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("1a-south-wing");
+            Game.DebugPhotoCamera(0f, 2.5f, 10.6f, 0f, 1.3f, 19f, 58f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("1b-north-wing");
+            Game.DebugPhotoCamera(-3f, 2.5f, 8.4f, -12f, 1.2f, 3f, 62f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("1c-hall-west");
+            Game.DebugPhotoCamera(0f, 2.7f, -13.0f, 0f, 1.9f, -19.0f, 55f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("20-puppet-stage");
+            Game.DebugPhotoCamera(0f, 2.7f, 11.6f, 0f, 1.5f, 16.0f, 55f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("21-carousel");
+            Game.DebugPhotoCamera(7.2f, 2.2f, 5.0f, 10.2f, 1.3f, 7.8f, 52f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("22-nutcracker");
+            Game.DebugPhotoCamera(-16.5f, 2.2f, 1.0f, -22.8f, 1.3f, 3.2f, 55f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("23-easel");
+            Game.DebugPhotoCamera(0f, 2.2f, -3.5f, 0f, 2.4f, -9.9f, 60f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("24-hall-south");
+            Game.DebugPhotoCamera(0f, 2.2f, 2.6f, 0f, 2.2f, 9.9f, 60f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("25-hall-north");
+            Game.DebugPhotoCamera(15.5f, 1.4f, -6.9f, 18.6f, 0.5f, -7.1f, 45f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("26-train-close");
+            Game.DebugPhotoCamera(1.7f, 1.25f, 14.2f, 0f, 1.05f, 16.0f, 50f);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Capture("27-carousel-close");
+            Game.DebugEndPhoto();
         }
 
         /// <summary>Short WATCH-only run (-autocapture -watchcapture): the Curator cannot see the player until the chase step.</summary>
