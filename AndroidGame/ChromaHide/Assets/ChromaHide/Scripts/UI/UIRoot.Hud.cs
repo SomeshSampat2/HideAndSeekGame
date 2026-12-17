@@ -7,20 +7,14 @@ namespace ChromaHide
     {
         private Text hudPhase;
         private Text hudTime;
-        private Text hudMap;
-        private Text hudRoom;
         private Text hudObjective;
-        private Text hudBlendText;
         private Text hudAmmoText;
         private Text hudHidersText;
         private UIBar hudTimerBar;
-        private UIBar hudBlendBar;
-        private Image hudBlendSwatch;
         private Image hudVignette;
         private CandyButton hudCrouchCandy;
         private CandyButton hudPoseCandy;
         private CandyButton aimCandy;
-        private GameObject hudBlendPanel;
         private GameObject hudHiderControls;
         private GameObject hudHunterControls;
         private GameObject hudPaintButton;
@@ -260,15 +254,11 @@ namespace ChromaHide
             }
         }
 
-        public void SetMapName(string name)
-        {
-            if (hudMap != null) hudMap.text = name.ToUpperInvariant();
-        }
+        // The HUD deliberately shows no map/room label, BLEND percentage or DETECTION bar; the
+        // setters stay as no-ops so the round logic does not need to know about presentation.
+        public void SetMapName(string name) { }
 
-        public void SetRoom(string room)
-        {
-            if (hudRoom != null) hudRoom.text = room.ToUpperInvariant();
-        }
+        public void SetRoom(string room) { }
 
         public void SetObjective(string text)
         {
@@ -276,20 +266,13 @@ namespace ChromaHide
             if (hudObjectivePill != null) hudObjectivePill.SetActive(!watching && !string.IsNullOrEmpty(text));
         }
 
-        public void SetBlend(float value, Color swatch)
-        {
-            if (hudBlendText == null) return;
-            float v = Mathf.Clamp01(value);
-            hudBlendText.text = Mathf.RoundToInt(v * 100f) + "%";
-            hudBlendBar.Set(v);
-            hudBlendBar.SetColor(Color.Lerp(UITheme.Red.Top, UITheme.Green.Top, v), Color.Lerp(UITheme.Red.Bottom, UITheme.Green.Bottom, v));
-            hudBlendSwatch.color = swatch;
-        }
+        public void SetBlend(float value, Color swatch) { }
 
         public void SetDanger(float value)
         {
+            // Only the edge glow remains as a danger cue.
             danger = Mathf.Clamp01(value);
-            if (hudVignette != null) hudVignette.color = new Color(0.95f, 0.15f, 0.3f, danger * 0.6f);
+            if (hudVignette != null) hudVignette.color = new Color(0.95f, 0.15f, 0.3f, danger * 0.36f);
         }
 
         public void SetPose(PoseName pose)
@@ -302,7 +285,8 @@ namespace ChromaHide
             }
             if (hudCrouchCandy != null)
             {
-                PoseName shown = pose == PoseName.Stand ? PoseName.Crouch : pose == PoseName.Crouch ? PoseName.Stand : pose;
+                // The button always shows what tapping it will do: crouch from standing, otherwise stand up.
+                PoseName shown = pose == PoseName.Stand ? PoseName.Crouch : PoseName.Stand;
                 hudCrouchCandy.Icon.sprite = UISprites.Icon(PoseIcon(shown));
                 hudCrouchCandy.SetLabel(Poses.Label(shown));
             }
@@ -332,8 +316,11 @@ namespace ChromaHide
             if (hudHidersText != null) hudHidersText.text = remaining + (remaining == 1 ? " HIDER REMAINS" : " HIDERS REMAIN");
         }
 
+        public bool AimHeld => aimHeld;
+
         public void SetAiming(bool aiming)
         {
+            if (aimHeld == aiming) return;
             aimHeld = aiming;
             crosshairTarget = aiming ? 0f : 1f;
             if (aimCandy != null)

@@ -52,6 +52,8 @@ namespace ChromaHide
         private string rosterSignature = "";
         private float refreshTimer;
         private bool savingPlayerData;
+        private int attemptId;
+        private float transientTimer;
         private readonly Queue<KeyValuePair<string, string>> pendingPlayerProperties = new Queue<KeyValuePair<string, string>>();
 
         public class LobbyPlayer
@@ -111,6 +113,9 @@ namespace ChromaHide
 
         public async void CreateRoom(int levelId, string displayName)
         {
+            if (State == NetState.SigningIn || State == NetState.Starting) return;
+            int token = ++attemptId;
+            transientTimer = 0f;
             try
             {
                 State = NetState.SigningIn;
@@ -118,6 +123,7 @@ namespace ChromaHide
                 HostLevelId = levelId;
                 LocalName = string.IsNullOrEmpty(displayName) ? "host" : displayName;
                 await EnsureServices();
+                if (token != attemptId) return;
                 var options = new SessionOptions
                 {
                     Type = "chroma-hide-room",
@@ -127,35 +133,41 @@ namespace ChromaHide
                 };
                 options.SessionProperties[SessionLevelKey] = new SessionProperty(levelId.ToString(), VisibilityPropertyOptions.Member);
                 session = await MultiplayerService.Instance.CreateSessionAsync(options);
+                if (token != attemptId) return;
                 IsHost = true;
                 EnterLobby();
             }
             catch (System.Exception e)
             {
-                Fail("create failed: " + e.Message);
+                if (token == attemptId) Fail("create failed: " + e.Message);
             }
         }
 
         public async void JoinRoom(string code, string displayName)
         {
+            if (State == NetState.SigningIn || State == NetState.Starting) return;
+            int token = ++attemptId;
+            transientTimer = 0f;
             try
             {
                 State = NetState.SigningIn;
                 LevelId = PlayerPrefs.GetInt(GameConfig.LevelKey, 0);
                 LocalName = string.IsNullOrEmpty(displayName) ? "hider" : displayName;
                 await EnsureServices();
+                if (token != attemptId) return;
                 var options = new JoinSessionOptions
                 {
                     Type = "chroma-hide-room",
                     PlayerProperties = LocalPlayerProperties(LocalName, LevelId)
                 };
                 session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant(), options);
+                if (token != attemptId) return;
                 IsHost = false;
                 EnterLobby();
             }
             catch (System.Exception e)
             {
-                Fail("join failed: " + e.Message);
+                if (token == attemptId) Fail("join failed: " + e.Message);
             }
         }
 
@@ -218,6 +230,20 @@ namespace ChromaHide
 
         private void Update()
         {
+            // A cloud call can stall on a flaky mobile connection. Without a deadline the
+            // Create/Join/Start buttons would stay disabled on "Connecting…" forever.
+            if (State == NetState.SigningIn || State == NetState.Starting)
+            {
+                transientTimer += Time.unscaledDeltaTime;
+                if (transientTimer > 25f)
+                {
+                    attemptId++;
+                    string what = State == NetState.SigningIn ? "Connection timed out. Try again." : "Starting the room timed out. Try again.";
+                    Fail(what);
+                }
+                return;
+            }
+            transientTimer = 0f;
             if (session == null || State != NetState.InLobby) return;
             refreshTimer -= Time.deltaTime;
             if (refreshTimer <= 0f)
@@ -425,6 +451,7 @@ namespace ChromaHide
             }
             try
             {
+                transientTimer = 0f;
                 State = NetState.Starting;
                 EnsureNetworkManager();
                 IHostSession host = session.AsHost();
@@ -505,8 +532,14 @@ namespace ChromaHide
 
         private void EndSessionLocally()
         {
+            if (session == null && State == NetState.Offline && pendingPlayerProperties.Count == 0)
+            {
+                // Already torn down (for example Deleted fired while Leave was awaiting the host call).
+                return;
+            }
             UnsubscribeSession();
             session = null;
+            pendingPlayerProperties.Clear();
             State = NetState.Offline;
             players.Clear();
             rosterSignature = "";

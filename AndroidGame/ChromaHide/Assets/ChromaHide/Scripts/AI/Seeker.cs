@@ -252,7 +252,7 @@ namespace ChromaHide
             UnityEngine.Object.Destroy(shadowGo.GetComponent<Collider>());
             shadowGo.transform.SetParent(Root.transform, false);
             shadowGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            shadowGo.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+            shadowGo.transform.localPosition = new Vector3(0f, 0.032f, 0f);
             shadowGo.transform.localScale = new Vector3(1.1f, 1.1f, 1f);
             shadowGo.GetComponent<MeshRenderer>().sharedMaterial = BlobShadowMaterial();
             shadowGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

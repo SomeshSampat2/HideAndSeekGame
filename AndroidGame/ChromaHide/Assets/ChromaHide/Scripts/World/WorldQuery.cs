@@ -49,6 +49,43 @@ namespace ChromaHide
         }
     }
 
+    /// <summary>
+    /// Third-person camera arm collision shared by the hider, hunter and spectator rigs. A camera
+    /// may never sit behind a wall: when geometry is closer than the wanted boom length the arm
+    /// shortens past the normal comfort minimum, and the smoothed position is re-clamped so fast
+    /// swings cannot lag the camera into a doorway frame or bookcase.
+    /// </summary>
+    public static class CameraArm
+    {
+        public const float MinDistance = 0.16f;
+
+        public static float SafeDistance(WorldQuery query, Vector3 pivot, Vector3 dir, float wanted, float skin = 0.2f)
+        {
+            if (query == null) return wanted;
+            if (query.FirstHit(pivot, -dir, wanted + 0.3f, out RaycastHit hit))
+            {
+                float safe = hit.distance - skin;
+                return Mathf.Clamp(Mathf.Min(wanted, safe), MinDistance, wanted);
+            }
+            return wanted;
+        }
+
+        public static Vector3 ClampLineOfSight(WorldQuery query, Vector3 pivot, Vector3 cameraPos, float skin = 0.12f)
+        {
+            if (query == null) return cameraPos;
+            Vector3 toCam = cameraPos - pivot;
+            float len = toCam.magnitude;
+            if (len < 0.001f) return cameraPos;
+            Vector3 dir = toCam / len;
+            if (query.FirstHit(pivot, dir, len + 0.1f, out RaycastHit hit))
+            {
+                float safe = Mathf.Clamp(hit.distance - skin, MinDistance, len);
+                return pivot + dir * safe;
+            }
+            return cameraPos;
+        }
+    }
+
     public class NavGrid
     {
         public readonly float Cell = 0.35f;

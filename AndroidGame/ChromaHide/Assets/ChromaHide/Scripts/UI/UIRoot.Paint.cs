@@ -663,8 +663,9 @@ namespace ChromaHide
                 entry.TitleStroke = entry.Title.GetComponent<UIStroke>();
                 button.onClick.AddListener(() =>
                 {
+                    // GameManager validates headroom and updates the HUD only when the pose sticks;
+                    // updating the card here too made a refused pose look selected.
                     OnPose?.Invoke(pose);
-                    SetPose(pose);
                     ShowPoseWheel(false);
                 });
                 poseCards[pose] = entry;

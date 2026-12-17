@@ -14,6 +14,10 @@ namespace ChromaHide
 
     public class HunterController
     {
+        // Positive pitch lifts the over-the-shoulder camera higher behind the hunter and tilts the
+        // view slightly down over him (about 11.5 degrees) instead of sitting nearly level.
+        public const float DefaultPitch = 0.20f;
+
         public readonly Camera Camera;
         public readonly Seeker Seeker;
         public readonly TouchInput Input;
@@ -22,7 +26,7 @@ namespace ChromaHide
         public Vector3 Eye;
         public Vector3 Forward;
         public float Yaw;
-        public float Pitch = 0.1f;
+        public float Pitch = DefaultPitch;
         public float Speed;
         public bool Aiming;
         public bool CanFire = true;
@@ -91,7 +95,7 @@ namespace ChromaHide
             bodyYawSmooth = yaw;
             Seeker.SetClimbing(false);
             Yaw = yaw;
-            Pitch = 0.1f;
+            Pitch = DefaultPitch;
             Speed = 0f;
             Noise = 0f;
             Aiming = false;
@@ -116,8 +120,9 @@ namespace ChromaHide
         {
             if (Input.LookDelta.sqrMagnitude > 0f)
             {
-                Yaw += Input.LookDelta.x * 0.0022f * Input.Sensitivity;
-                Pitch -= (Input.InvertY ? -1f : 1f) * Input.LookDelta.y * 0.0022f * Input.Sensitivity;
+                // TouchInput already applies the sensitivity setting to the raw drag.
+                Yaw += Input.LookDelta.x * 0.0022f;
+                Pitch -= (Input.InvertY ? -1f : 1f) * Input.LookDelta.y * 0.0022f;
                 Pitch = Mathf.Clamp(Pitch, -0.55f, 0.95f);
             }
             if (Input.GetMouseButton(1)) Aiming = true;
@@ -266,9 +271,11 @@ namespace ChromaHide
                     continue;
                 float distance = Vector3.Distance(origin, point);
                 if (distance >= hitDistance) continue;
-                Vector3 toHit = point - Eye;
+                // Occlude from the crosshair ray's own origin so the gun can never shoot through
+                // a wall the camera is looking past.
+                Vector3 toHit = point - origin;
                 float shotLength = toHit.magnitude;
-                if (shotLength > 0.01f && query.FirstHit(Eye, toHit / shotLength, shotLength - 0.05f, out _)) continue;
+                if (shotLength > 0.01f && query.FirstHit(origin, toHit / shotLength, shotLength - 0.05f, out _)) continue;
                 hitHider = hider;
                 hitPoint = point;
                 hitDistance = distance;
@@ -337,25 +344,25 @@ namespace ChromaHide
                 smoothPivot.z = MathX.Damp(smoothPivot.z, pivot.z, 20f, dt);
             }
 
-            float dist = Aiming ? 2f : cameraDistance;
+            float wanted = Aiming ? 2f : cameraDistance;
             Vector3 dir = new Vector3(
                 Mathf.Sin(Yaw) * Mathf.Cos(Pitch),
                 -Mathf.Sin(Pitch),
                 Mathf.Cos(Yaw) * Mathf.Cos(Pitch)).normalized;
-            // Keep the arm inside the room. A 3.4 m arm clears the foyer, but in the library
-            // and hallway it would otherwise end up behind a bookcase or a wall.
-            if (query.FirstHit(smoothPivot, -dir, dist + 0.3f, out RaycastHit camHit))
-                dist = Mathf.Min(dist, Mathf.Max(Motor.Climbing ? 0.55f : 1.15f, camHit.distance - 0.22f));
+            // Keep the arm inside the room, but never let the comfort minimum push it through a
+            // wall: in corridors the arm shortens all the way to just in front of the obstacle.
+            float dist = CameraArm.SafeDistance(query, smoothPivot, dir, wanted, 0.22f);
             desiredCam = smoothPivot - dir * dist;
-
 
             if (snap || currentCam.sqrMagnitude < 0.0001f) currentCam = desiredCam;
             else
             {
-                currentCam.x = MathX.Damp(currentCam.x, desiredCam.x, 24f, dt);
-                currentCam.y = MathX.Damp(currentCam.y, desiredCam.y, 24f, dt);
-                currentCam.z = MathX.Damp(currentCam.z, desiredCam.z, 24f, dt);
+                float k = (desiredCam - smoothPivot).sqrMagnitude < (currentCam - smoothPivot).sqrMagnitude ? 34f : 24f;
+                currentCam.x = MathX.Damp(currentCam.x, desiredCam.x, k, dt);
+                currentCam.y = MathX.Damp(currentCam.y, desiredCam.y, k, dt);
+                currentCam.z = MathX.Damp(currentCam.z, desiredCam.z, k, dt);
             }
+            if (!snap) currentCam = CameraArm.ClampLineOfSight(query, smoothPivot, currentCam, 0.14f);
 
             Camera.transform.position = currentCam;
             Camera.transform.rotation = Quaternion.LookRotation(currentCam + dir * 10f - currentCam);

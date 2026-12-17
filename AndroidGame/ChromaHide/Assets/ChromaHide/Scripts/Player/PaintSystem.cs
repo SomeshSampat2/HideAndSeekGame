@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace ChromaHide
@@ -25,7 +26,9 @@ namespace ChromaHide
         private readonly byte[] smoothness;
         private readonly byte[] metallic;
         private Color32[] glossBuffer;
+        private Color32[] tileBuffer;
         private readonly int half;
+        private int dirtyMask;
         private bool dirty = true;
         private float lastUpload = -1f;
         private float lastStamp = -1f;
@@ -72,6 +75,7 @@ namespace ChromaHide
             };
             ColorTexture.SetPixels32(color);
             ColorTexture.Apply(false, false);
+            dirtyMask = 0;
 
             GlossTexture = new Texture2D(half, half, TextureFormat.RGBA32, false, true)
             {
@@ -217,6 +221,7 @@ namespace ChromaHide
             if (maxX - x < r) DrawStamp(buffer, size, x - tile, y, r, minX, maxX, minY, maxY, tint, alpha);
             if (y - minY < r) DrawStamp(buffer, size, x, y + tile, r, minX, maxX, minY, maxY, tint, alpha);
             if (maxY - y < r) DrawStamp(buffer, size, x, y - tile, r, minX, maxX, minY, maxY, tint, alpha);
+            if (ReferenceEquals(buffer, color)) dirtyMask |= 1 << (part.Row * BodyAtlas.Grid + part.Col);
         }
 
         private void StampByte(byte[] buffer, int size, float x, float y, float r, PartDef part, float value, float alpha)
@@ -327,6 +332,7 @@ namespace ChromaHide
             byte mt = (byte)Mathf.Clamp(Mathf.RoundToInt(Metalness * 255f), 0, 255);
             for (int i = 0; i < smoothness.Length; i++) smoothness[i] = s;
             for (int i = 0; i < metallic.Length; i++) metallic[i] = mt;
+            dirtyMask = 0xFFFF;
             dirty = true;
             Flush(true);
         }
@@ -361,6 +367,7 @@ namespace ChromaHide
                 smoothness[y * half + x] = s;
                 metallic[y * half + x] = mt;
             }
+            dirtyMask |= 1 << (part.Row * BodyAtlas.Grid + part.Col);
             dirty = true;
             StrokeCount++;
         }
@@ -382,6 +389,7 @@ namespace ChromaHide
             for (int i = 0; i < smoothness.Length; i++) smoothness[i] = 70;
             for (int i = 0; i < metallic.Length; i++) metallic[i] = 0;
             StrokeCount = 0;
+            dirtyMask = 0xFFFF;
             dirty = true;
             Flush(true);
         }
@@ -391,10 +399,16 @@ namespace ChromaHide
             dirty = true;
         }
 
+        /// <summary>Full-body fills repaint every atlas tile, so mark them all dirty.</summary>
+        private void MarkAllTiles()
+        {
+            dirtyMask = 0xFFFF;
+        }
+
         public void Flush(bool full)
         {
-            ColorTexture.SetPixels32(color);
-            ColorTexture.Apply(false, false);
+            if (full) MarkAllTiles();
+            UploadDirtyTiles();
             if (full)
             {
                 WriteGloss();
@@ -402,6 +416,38 @@ namespace ChromaHide
             }
             lastUpload = Time.unscaledTime;
             if (full) dirty = false;
+        }
+
+        /// <summary>
+        /// Uploads only the atlas tiles that changed since the last flush. Painting one limb no
+        /// longer pushes the whole 1024² texture to the GPU on every throttled frame.
+        /// </summary>
+        private void UploadDirtyTiles()
+        {
+            if (dirtyMask == 0) return;
+            int grid = BodyAtlas.Grid;
+            int tile = Atlas / grid;
+            if (tile <= 0)
+            {
+                dirtyMask = 0;
+                return;
+            }
+            if (tileBuffer == null || tileBuffer.Length != tile * tile) tileBuffer = new Color32[tile * tile];
+            bool uploaded = false;
+            for (int i = 0; i < grid * grid; i++)
+            {
+                if ((dirtyMask & (1 << i)) == 0) continue;
+                int col = i % grid;
+                int row = i / grid;
+                int x0 = col * tile;
+                int y0 = row * tile;
+                for (int y = 0; y < tile; y++)
+                    Array.Copy(color, (y0 + y) * Atlas + x0, tileBuffer, y * tile, tile);
+                ColorTexture.SetPixels32(x0, y0, tile, tile, tileBuffer);
+                uploaded = true;
+            }
+            dirtyMask = 0;
+            if (uploaded) ColorTexture.Apply(false, false);
         }
 
         public void Update()

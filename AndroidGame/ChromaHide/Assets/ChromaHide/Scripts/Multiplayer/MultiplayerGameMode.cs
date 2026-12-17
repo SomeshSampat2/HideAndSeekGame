@@ -41,16 +41,21 @@ namespace ChromaHide
         private readonly Dictionary<ulong, Character> remoteHiders = new Dictionary<ulong, Character>();
         private readonly Dictionary<ulong, InterpState> interp = new Dictionary<ulong, InterpState>();
         private readonly PaintOps.Writer paintWriter = new PaintOps.Writer();
+        private readonly List<byte[]> paintBatches = new List<byte[]>(8);
+        private readonly Dictionary<ulong, float> remoteSteps = new Dictionary<ulong, float>();
+        private readonly List<ulong> staleVisuals = new List<ulong>();
+        private readonly Camouflage camo = new Camouflage();
         private float sendTimer;
         private float paintTimer;
         private float lastFireRequest = -99f;
         private bool reloadAudioPlayed;
         private float startCountdown = -1f;
+        private float loadingElapsed;
+        private float blendTimer;
+        private float blend;
         private readonly List<ulong> spawnedFor = new List<ulong>();
-        private bool rolesAssigned;
         private int slotsAssigned;
         private byte appliedPhase = 255;
-        private bool remoteHunterBound;
         private bool networkObjectsSpawned;
 
         private class InterpState
@@ -118,31 +123,32 @@ namespace ChromaHide
         {
             if (!NetworkManager.Singleton.IsServer) return;
             // A dropped hider is eliminated in v1; a dropped hunter or host ends the round.
-            bool hunterDropped = false;
+            // Recount from the remaining avatars rather than decrementing: the leaving client's
+            // own objects may already be despawned (or still present) when this callback fires.
+            foreach (PlayerAvatar avatar in PlayerAvatar.All)
+                if (avatar.OwnerClientId == clientId && !avatar.IsHunter) avatar.Alive.Value = false;
+            RoundState round = RoundState.Instance;
+            if (round == null) return;
+            if (round.Phase.Value != RoundState.PhasePrep && round.Phase.Value != RoundState.PhaseHunt) return;
+            int hiders = 0;
+            int hunters = 0;
             foreach (PlayerAvatar avatar in PlayerAvatar.All)
             {
-                if (avatar.OwnerClientId != clientId) continue;
-                hunterDropped |= avatar.IsHunter;
-                if (!avatar.IsHunter && avatar.Alive.Value)
-                {
-                    avatar.Alive.Value = false;
-                    if (RoundState.Instance != null)
-                        RoundState.Instance.AliveHiders.Value = Mathf.Max(0, RoundState.Instance.AliveHiders.Value - 1);
-                }
+                if (avatar.OwnerClientId == clientId) continue;
+                if (avatar.IsHunter) hunters++;
+                else if (avatar.Alive.Value) hiders++;
             }
-            RoundState round = RoundState.Instance;
-            if (round != null && (round.Phase.Value == RoundState.PhasePrep || round.Phase.Value == RoundState.PhaseHunt))
+            bool hunterDropped = hunters == 0;
+            round.AliveHiders.Value = hiders;
+            if (hunterDropped)
             {
-                if (hunterDropped)
-                {
-                    round.Winner.Value = 1;
-                    round.Phase.Value = RoundState.PhaseResults;
-                }
-                else if (round.AliveHiders.Value <= 0)
-                {
-                    round.Winner.Value = 2;
-                    round.Phase.Value = RoundState.PhaseResults;
-                }
+                round.Winner.Value = 1;
+                round.Phase.Value = RoundState.PhaseResults;
+            }
+            else if (hiders <= 0)
+            {
+                round.Winner.Value = 2;
+                round.Phase.Value = RoundState.PhaseResults;
             }
         }
 
@@ -236,7 +242,12 @@ namespace ChromaHide
             }
             int expected = session.PlayerCount;
             if (expected < 2) return;
-            if (matched >= expected)
+            loadingElapsed += dt;
+            // Normally everyone reports in within a second; if one client never manages to spawn
+            // its avatar, start with the peers that did instead of hanging on the loading screen.
+            bool allIn = matched >= expected;
+            bool timedOut = loadingElapsed > 8f && matched >= 2;
+            if (allIn || timedOut)
             {
                 if (round.AliveHiders.Value == 0) round.AliveHiders.Value = hiderCount;
                 if (startCountdown < 0f)
@@ -300,22 +311,32 @@ namespace ChromaHide
                 Ui?.SetObjective("The hiders are hiding. The doors open when the clock ends.");
                 Ui?.SetAmmo(GameConfig.MpHunterAmmo, GameConfig.MpHunterAmmo, false);
                 Ui?.SetAiming(false);
+                Audio?.SetHeartbeat(0f);
             }
             else
             {
                 PlayerCharacter.Root.SetActive(true);
                 PlayerCharacter.SetPose(PoseName.Stand);
                 PlayerCharacter.Paint.Reset();
+                blend = 0f;
+                blendTimer = 0f;
                 Vector3 spawn = HiderSpawnForSlot(OwnAvatar != null ? Mathf.Max(0, OwnAvatar.Slot.Value) : 0);
                 LocalPlayer.Teleport(spawn.x, spawn.z, Mathf.PI);
-                LocalPlayer.Pitch = 0f;
+                LocalPlayer.Pitch = PlayerController.DefaultPitch;
                 LocalPlayer.ResetCamera();
                 Ui?.SetPaintAvailable(true);
                 Ui?.SetObjective("Paint yourself into the room before the hunter is released.");
                 Ui?.SetBlind(false, 0f);
                 Ui?.SetAiming(false);
+                Ui?.SetPose(PoseName.Stand);
+                Ui?.SetCurrentPose(PoseName.Stand);
+                Ui?.SetBlend(0f, PlayerCharacter.Paint.BrushColor);
+                Ui?.SetDanger(0f);
+                Audio?.SetHeartbeat(0f);
             }
+            Ui?.SetClimbing(false);
             Ui?.SetState(GameState.Prep);
+            if (Touch != null && !Touch.IsMobile && LocalPlayer != null) LocalPlayer.SetCursorLocked(true);
             Audio?.FadeOutMusic();
         }
 
@@ -323,6 +344,7 @@ namespace ChromaHide
         {
             World?.RemoveBarrier();
             Audio?.Alarm();
+            Audio?.PlayHuntMusic();
             SyncLocalRoleUi();
             Ui?.SetState(GameState.Hunt);
             Ui?.SetBlind(false, 0f);
@@ -332,13 +354,28 @@ namespace ChromaHide
                 {
                     LocalHunter.Spawn(World.GetHunterSpawn(), Mathf.PI);
                     LocalHunter.CanFire = true; // firing is network-mediated; input still flows
+                    LocalHunter.SetAiming(false);
+                    LocalHunter.TouchAimLock = false;
                 }
-                Ui?.SetObjective("Find the painted hiders. Unlimited rounds.");
+                Ui?.SetAiming(false);
+                Ui?.SetObjective("Find three painted hiders. Six rounds. Make them count.");
                 Ui?.ShowToast("THE DOORS OPEN  ·  THE HUNT BEGINS", 2.4f);
             }
             else
             {
-                Ui?.ShowToast("THE DOORS OPEN  ·  THE STUDIO STAYS OPEN", 2.6f);
+                // The studio must survive the phase change: SetState just hid it, so reopen it if
+                // the player was mid-stroke, otherwise their input would be stuck in paint mode.
+                if (LocalPlayer != null && LocalPlayer.PaintMode)
+                {
+                    Ui?.ShowPaint(true);
+                    Ui?.SetPaintPhase(true);
+                    Ui?.SetPaintTime(CurrentPhaseRemaining > 0f ? CurrentPhaseRemaining : GameConfig.MpHuntTime);
+                }
+                else
+                {
+                    Ui?.ShowToast("THE DOORS OPEN  ·  THE STUDIO STAYS OPEN", 2.6f);
+                }
+                Ui?.SetObjective("Hold still. Watch the lantern. Paint if you still need to.");
                 Ui?.SetWatchAvailable(!Caught);
             }
         }
@@ -346,10 +383,16 @@ namespace ChromaHide
         private void ShowResultsLocal(RoundState round)
         {
             RoundRunning = false;
+            if (LocalPlayer != null && LocalPlayer.PaintMode) Ui?.OnPaintDone?.Invoke();
             ResetSpectate();
+            if (LocalHunter != null) LocalHunter.SetAiming(false);
+            if (Touch != null && !Touch.IsMobile && LocalPlayer != null) LocalPlayer.SetCursorLocked(false);
             Ui?.SetBlind(false, 0f);
+            Ui?.SetAiming(false);
+            Ui?.SetDanger(0f);
             Ui?.SetState(GameState.Results);
             Audio?.StopMusic();
+            Audio?.SetHeartbeat(0f);
             bool hunterWin = round.Winner.Value == 2;
             if ((IsHunter && hunterWin) || (!IsHunter && !hunterWin && !Caught)) Audio?.Win();
             else Audio?.Lose();
@@ -389,7 +432,8 @@ namespace ChromaHide
                 Ui?.SetBlindTime(Mathf.Max(0f, (float)remaining));
                 if (LocalHunter != null && Phase == RoundState.PhaseHunt)
                 {
-                    if (round.HunterReloading.Value && !LocalHunter.Reloading)
+                    bool serverReloading = round.HunterReloading.Value;
+                    if (serverReloading && !LocalHunter.Reloading)
                     {
                         // The server owns the magazine; mirror its reload for sound, animation and input blocking.
                         LocalHunter.Reloading = true;
@@ -400,17 +444,35 @@ namespace ChromaHide
                             Audio?.Reload();
                         }
                     }
-                    if (!round.HunterReloading.Value) reloadAudioPlayed = false;
+                    else if (!serverReloading)
+                    {
+                        if (LocalHunter.Reloading)
+                        {
+                            // The server clock is authoritative: end the local reload the moment the
+                            // server flag drops, otherwise network latency keeps swallowing shots
+                            // for a few frames after the magazine is already full.
+                            LocalHunter.Reloading = false;
+                            LocalHunter.ReloadTimer = 0f;
+                            LocalHunter.Ammo = GameConfig.MpHunterAmmo;
+                        }
+                        reloadAudioPlayed = false;
+                    }
+                    LocalHunter.Ammo = round.HunterAmmo.Value;
                     LocalHunter.Update(dt, emptyHiders);
                 }
                 Ui?.SetAmmo(round.HunterAmmo.Value, GameConfig.MpHunterAmmo, round.HunterReloading.Value);
-                if (LocalHunter != null) Ui?.SetAiming(LocalHunter.Aiming);
+                Ui?.SetHiders(round.AliveHiders.Value);
+                if (LocalHunter != null && Ui != null && Ui.AimHeld != LocalHunter.Aiming) Ui.SetAiming(LocalHunter.Aiming);
+                Ui?.SetDanger((LocalHunter != null ? LocalHunter.Noise : 0f) * 0.2f);
+                Audio?.SetHeartbeat(0f);
+                if (World != null && LocalHunter != null) Ui?.SetRoom(World.ZoneLabelAt(LocalHunter.Position.x, LocalHunter.Position.z));
             }
             else
             {
                 LocalPlayer.Suspended = Caught || Watching;
                 LocalPlayer.Update(dt);
                 if (Phase == RoundState.PhaseHunt) UpdateSpectate(dt);
+                UpdateHiderFeedback(dt);
             }
 
             // Owner-authored state out at a fixed rate.
@@ -427,6 +489,45 @@ namespace ChromaHide
                 FlushPaint();
             }
 
+        }
+
+        /// <summary>
+        /// Mirrors the solo hider's HUD feedback for an online round: the BLEND camouflage meter,
+        /// the danger vignette and the heartbeat driven by the hunter's replicated position.
+        /// </summary>
+        private void UpdateHiderFeedback(float dt)
+        {
+            if (PlayerCharacter == null || LocalPlayer == null) return;
+            blendTimer -= dt;
+            if (blendTimer <= 0f && !Watching && !Caught && Cam != null && Query != null)
+            {
+                blendTimer = 0.26f;
+                CamoResult result = camo.Evaluate(PlayerCharacter, PlayerCharacter.Paint, Cam.transform.position, Query);
+                // Skip frames where the camera is jammed against geometry and most samples are
+                // occluded (Evaluate treats a hidden body as a perfect match).
+                if (result.Coverage >= 0.3f)
+                {
+                    blend = Mathf.Lerp(blend, result.Score, 0.5f);
+                    Ui?.SetBlend(blend, PlayerCharacter.Paint.BrushColor);
+                }
+            }
+            float danger = 0f;
+            if (Phase == RoundState.PhaseHunt)
+            {
+                float nearest = 99f;
+                foreach (PlayerAvatar avatar in PlayerAvatar.All)
+                {
+                    if (!avatar.IsHunter) continue;
+                    Vector3 pos = avatar.Pos.Value;
+                    if (interp.TryGetValue(avatar.NetworkObjectId, out InterpState state) && state.Init) pos = state.Pos;
+                    nearest = Mathf.Min(nearest, MathX.HorizontalDistance(pos, LocalPlayer.Position));
+                }
+                danger = Mathf.Clamp01(1f - nearest / 12f) * 0.55f;
+                if (Caught) danger = 1f;
+            }
+            Ui?.SetDanger(danger);
+            Audio?.SetHeartbeat(danger);
+            if (World != null) Ui?.SetRoom(World.ZoneLabelAt(LocalPlayer.Position.x, LocalPlayer.Position.z));
         }
 
         private void OrbitArena(float dt)
@@ -472,15 +573,87 @@ namespace ChromaHide
 
         private void FlushPaint()
         {
-            if (paintWriter.Length == 0 || OwnAvatar == null) return;
-            byte[] batch = paintWriter.Bytes;
-            paintWriter.Reset();
-            if (batch.Length <= GameConfig.MpMaxPaintBatch)
-                OwnAvatar.SubmitPaintOpsServerRpc(batch);
+            if (OwnAvatar == null || IsHunter || paintWriter.OpCount == 0)
+            {
+                if (paintWriter.OpCount > 0) paintWriter.Reset();
+                return;
+            }
+            // Pack the queued ops into whole-op batches: a busy stroke can easily produce more
+            // than one RPC's worth of bytes in 1/8 s, and dropping the overflow made remote
+            // players miss parts of the paint job.
+            paintWriter.TakeBatches(GameConfig.MpMaxPaintBatch, paintBatches);
+            for (int i = 0; i < paintBatches.Count; i++)
+                OwnAvatar.SubmitPaintOpsServerRpc(paintBatches[i]);
+            paintBatches.Clear();
+        }
+
+        private void CleanupStaleVisuals()
+        {
+            if (remoteHiders.Count == 0) return;
+            staleVisuals.Clear();
+            foreach (KeyValuePair<ulong, Character> pair in remoteHiders)
+            {
+                bool present = false;
+                for (int i = 0; i < PlayerAvatar.All.Count; i++)
+                {
+                    if (PlayerAvatar.All[i].NetworkObjectId == pair.Key)
+                    {
+                        present = true;
+                        break;
+                    }
+                }
+                if (!present) staleVisuals.Add(pair.Key);
+            }
+            for (int i = 0; i < staleVisuals.Count; i++)
+            {
+                ulong id = staleVisuals[i];
+                if (remoteHiders.TryGetValue(id, out Character orphan) && orphan != null && orphan.Root != null)
+                    Destroy(orphan.Root);
+                remoteHiders.Remove(id);
+                interp.Remove(id);
+                spectateSubjects.Remove(id);
+                remoteSteps.Remove(id);
+            }
+            staleVisuals.Clear();
+        }
+
+        private void RemoteFootstep(PlayerAvatar avatar, Vector3 pos, float speed, bool climbing, bool hunter, float dt)
+        {
+            ulong id = avatar.NetworkObjectId;
+            remoteSteps.TryGetValue(id, out float accum);
+            if (speed > 0.45f && !climbing)
+            {
+                accum += speed * dt;
+                float stride = hunter ? 0.9f : 0.74f;
+                if (accum >= stride)
+                {
+                    accum = 0f;
+                    string surface = World != null ? World.SurfaceAt(pos.x, pos.z) : "wood";
+                    if (hunter)
+                    {
+                        if (Audio == null || Cam == null) return;
+                        Vector3 to = pos - Cam.transform.position;
+                        to.y = 0f;
+                        float dist = to.magnitude;
+                        float pan = dist > 0.01f ? Vector3.Dot(to / dist, Cam.transform.right) : 0f;
+                        Audio.SeekerFootstep(dist, surface, pan);
+                    }
+                    else
+                    {
+                        Audio?.HiderStep(pos, 0.8f, surface);
+                    }
+                }
+            }
+            else
+            {
+                accum = 0f;
+            }
+            remoteSteps[id] = accum;
         }
 
         private void BindRemoteVisuals(float dt)
         {
+            CleanupStaleVisuals();
             foreach (PlayerAvatar avatar in PlayerAvatar.All)
             {
                 if (avatar.IsOwner) continue;
@@ -508,10 +681,7 @@ namespace ChromaHide
                     {
                         visual.Root.transform.position = pos + Vector3.down * 0.1f;
                     }
-                }
-                else if (!remoteHunterBound)
-                {
-                    remoteHunterBound = true;
+                    if (avatar.Alive.Value) RemoteFootstep(avatar, pos, avatar.Speed.Value, avatar.Climbing.Value, false, dt);
                 }
                 if (avatar.IsHunter && SeekerVisual != null)
                 {
@@ -523,7 +693,11 @@ namespace ChromaHide
                     SeekerVisual.SetAim(avatar.Aiming.Value, avatar.AimPitch.Value);
                     SeekerVisual.SetReloading(avatar.Reloading.Value);
                     if (!SeekerVisual.Root.activeSelf) SeekerVisual.Possess(pos, yaw);
-                    if (!IsHunter) SeekerVisual.UpdateVisualOnly(dt, avatar.Speed.Value);
+                    if (!IsHunter)
+                    {
+                        SeekerVisual.UpdateVisualOnly(dt, avatar.Speed.Value);
+                        RemoteFootstep(avatar, pos, avatar.Speed.Value, avatar.Climbing.Value, true, dt);
+                    }
                 }
             }
         }
@@ -561,9 +735,11 @@ namespace ChromaHide
         public void RequestFire()
         {
             if (!IsHunter || OwnAvatar == null || Phase != RoundState.PhaseHunt) return;
-            if (LocalHunter == null || LocalHunter.Reloading) return;
+            if (LocalHunter == null) return;
             RoundState round = RoundState.Instance;
             if (round == null) return;
+            // The server owns both the magazine and the reload clock; never let the locally
+            // mirrored reload animation veto a shot the server would accept.
             if (round.HunterReloading.Value) return;
             if (round.HunterAmmo.Value <= 0) { Audio?.Empty(); return; }
             if (Time.unscaledTime - lastFireRequest < 0.45f) return;
@@ -598,7 +774,9 @@ namespace ChromaHide
             foreach (PlayerAvatar avatar in PlayerAvatar.All)
             {
                 if (avatar.NetworkObjectId != victimNetId) continue;
-                if (avatar.IsOwner && !avatar.IsHunter) EnterCaught();
+                // Skip if the shot already ended the round and the scoreboard is up; otherwise the
+                // caught banner and spectate state would be drawn on top of the results screen.
+                if (avatar.IsOwner && !avatar.IsHunter && Phase == RoundState.PhaseHunt) EnterCaught();
             }
             if (kill && IsHunter)
             {
@@ -659,10 +837,16 @@ namespace ChromaHide
         /// <summary>A caught hider keeps playing as a spectator and cannot return to their body.</summary>
         private void EnterCaught()
         {
+            if (Phase != RoundState.PhaseHunt) return;
             Caught = true;
             Ui?.OnPaintDone?.Invoke();
             Ui?.SetWatchAvailable(false);
-            if (PlayerCharacter != null) PlayerCharacter.SetPose(PoseName.Lie);
+            LocalPlayer?.CancelStroke();
+            if (PlayerCharacter != null)
+            {
+                PlayerCharacter.SetPose(PoseName.Lie);
+                PlayerCharacter.SetShadowVisible(true);
+            }
             Ui?.ShowToast("CAUGHT  ·  SPECTATING", 2.4f);
             Ui?.SetSpectating(true);
             Audio?.Lose();
@@ -760,6 +944,9 @@ namespace ChromaHide
                 if (pair.Value != null && pair.Value.Root != null) Destroy(pair.Value.Root);
             remoteHiders.Clear();
             interp.Clear();
+            remoteSteps.Clear();
+            paintWriter.Reset();
+            paintBatches.Clear();
             if (PlayerCharacter != null) PlayerCharacter.Paint.OnPaintOp = null;
             if (LocalHunter != null) LocalHunter.OnFireRequest = null;
             OwnAvatar = null;
@@ -767,11 +954,17 @@ namespace ChromaHide
             RoundRunning = false;
             Caught = false;
             appliedPhase = 255;
-            remoteHunterBound = false;
             networkObjectsSpawned = false;
             spawnedFor.Clear();
             slotsAssigned = 0;
             startCountdown = -1f;
+            loadingElapsed = 0f;
+            blend = 0f;
+            blendTimer = 0f;
+            reloadAudioPlayed = false;
+            lastFireRequest = -99f;
+            Phase = RoundState.PhaseLoading;
+            if (Touch != null && !Touch.IsMobile && LocalPlayer != null) LocalPlayer.SetCursorLocked(false);
             if (NetworkManager.Singleton != null)
             {
                 NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;

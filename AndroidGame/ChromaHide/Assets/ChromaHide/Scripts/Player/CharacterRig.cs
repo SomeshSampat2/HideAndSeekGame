@@ -38,10 +38,14 @@ namespace ChromaHide
             stand.Joints[11] = new Vector3(0.04f, 0f, 0f);
             d[PoseName.Stand] = stand;
 
-            PoseData crouch = new PoseData(0.9f, -0.25f, 0.02f, 0f);
-            crouch.Joints[0] = new Vector3(0.24f, 0f, 0f);
-            crouch.Joints[1] = new Vector3(0.08f, 0f, 0f);
-            crouch.Joints[2] = new Vector3(-0.22f, 0f, 0f);
+            // BodyY is the body root's height offset in metres. These values are tuned so the
+            // lowest vertex of every pose rests on the floor (y = 0): the original crouch, curl
+            // and sit dropped the pelvis so far that knees and feet sank 7-26 cm through the
+            // ground, hiding most of a curled hider under the floorboards.
+            PoseData crouch = new PoseData(1.05f, -0.137f, 0.02f, 0f);
+            crouch.Joints[0] = new Vector3(0.62f, 0f, 0f);
+            crouch.Joints[1] = new Vector3(0.42f, 0f, 0f);
+            crouch.Joints[2] = new Vector3(-0.72f, 0f, 0f);
             crouch.Joints[7] = new Vector3(-1.15f, 0f, 0.03f);
             crouch.Joints[10] = new Vector3(-1.15f, 0f, -0.03f);
             crouch.Joints[8] = new Vector3(1.72f, 0f, 0f);
@@ -54,7 +58,7 @@ namespace ChromaHide
             crouch.Joints[6] = new Vector3(-0.55f, 0f, 0f);
             d[PoseName.Crouch] = crouch;
 
-            PoseData curl = new PoseData(0.66f, -0.42f, 0.12f, 0f);
+            PoseData curl = new PoseData(0.72f, -0.157f, 0.12f, 0f);
             curl.Joints[0] = new Vector3(1.15f, 0f, 0f);
             curl.Joints[1] = new Vector3(0.55f, 0f, 0f);
             curl.Joints[2] = new Vector3(0.65f, 0f, 0f);
@@ -70,7 +74,7 @@ namespace ChromaHide
             curl.Joints[6] = new Vector3(1.9f, 0f, 0f);
             d[PoseName.Curl] = curl;
 
-            PoseData lie = new PoseData(0.34f, 0.14f, Mathf.PI * 0.5f, 0f);
+            PoseData lie = new PoseData(0.34f, 0.084f, Mathf.PI * 0.5f, 0f);
             lie.Joints[0] = new Vector3(0.04f, 0f, 0f);
             lie.Joints[1] = new Vector3(0.02f, 0f, 0f);
             lie.Joints[2] = new Vector3(0.1f, 0f, 0f);
@@ -86,7 +90,7 @@ namespace ChromaHide
             lie.Joints[6] = new Vector3(-0.1f, 0f, 0f);
             d[PoseName.Lie] = lie;
 
-            PoseData sit = new PoseData(0.83f, -0.25f, 0f, 0f);
+            PoseData sit = new PoseData(1.0f, -0.183f, 0f, 0f);
             sit.Joints[7] = new Vector3(-1.5f, 0f, 0.04f);
             sit.Joints[10] = new Vector3(-1.5f, 0f, -0.04f);
             sit.Joints[8] = new Vector3(1.6f, 0f, 0f);
@@ -414,7 +418,9 @@ namespace ChromaHide
             Shadow.name = "Blob Shadow";
             UnityEngine.Object.Destroy(Shadow.GetComponent<Collider>());
             Shadow.transform.SetParent(Root.transform, false);
-            Shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+            // Sit above rug edges, floor borders and the ballroom medallion (up to ~0.03 m):
+            // at 0.012 the blob was hidden under those inlays and the figure lost its grounding.
+            Shadow.transform.localPosition = new Vector3(0f, 0.032f, 0f);
             Shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             Shadow.transform.localScale = new Vector3(1.45f * HeightScale, 1.45f * HeightScale, 1f);
             MeshRenderer renderer = Shadow.GetComponent<MeshRenderer>();

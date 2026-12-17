@@ -11,11 +11,14 @@ namespace ChromaHide
         public readonly TouchInput Input;
 
         private const float DefaultCameraDistance = 2.7f;
+        // Positive pitch raises the camera above the character and tilts the view slightly down at
+        // it (about 11.5 degrees). It used to sit level with the body and look straight ahead.
+        public const float DefaultPitch = 0.20f;
 
         public Vector3 Position = new Vector3(0f, 0f, -3.2f);
         public Vector3 Velocity;
         public float Yaw;
-        public float Pitch = 0f;
+        public float Pitch = DefaultPitch;
         public float CameraDistance = DefaultCameraDistance;
         public bool PaintMode;
         public bool Eyedropper;
@@ -62,6 +65,7 @@ namespace ChromaHide
         private float dripTimer;
         private float dripSound;
         private float moteTimer;
+        private float visualDrop;
         private float baseFov = 60f;
         private readonly GameObject ring;
         private readonly LineRenderer ringLine;
@@ -134,10 +138,16 @@ namespace ChromaHide
             Character.Root.transform.rotation = Quaternion.Euler(0f, Yaw * Mathf.Rad2Deg, 0f);
         }
 
+        private bool snapCameraNext;
+
         public void ResetCamera()
         {
             currentCam = Vector3.zero;
             smoothPivot = Vector3.zero;
+            // The next UpdateCamera call must place the rig instantly. Previously the zeroed
+            // pivot was damped toward the body over ~0.3 s, so every round start, teleport and
+            // watch exit made the camera visibly swoop in from the world origin.
+            snapCameraNext = true;
             CameraDistance = DefaultCameraDistance;
             shake = 0f;
             Velocity = Vector3.zero;
@@ -185,6 +195,7 @@ namespace ChromaHide
         {
             Position = new Vector3(x, y, z);
             Velocity = Vector3.zero;
+            visualDrop = 0f;
             Motor.Teleport(Position);
             if (yaw.HasValue)
             {
@@ -219,6 +230,7 @@ namespace ChromaHide
             dragMode = 0;
             pressMoved = false;
             ring.SetActive(false);
+            Camera.fieldOfView = baseFov;
             baked.Bake(Character.Rig.Renderer);
             bakedValid = true;
             bakeTimer = BakeInterval;
@@ -242,6 +254,13 @@ namespace ChromaHide
 
         public void ExitPaintMode()
         {
+            if (!PaintMode)
+            {
+                CancelStroke();
+                Input.SetPaintMode(false);
+                Eyedropper = false;
+                return;
+            }
             PaintMode = false;
             Input.SetPaintMode(false);
             CancelStroke();
@@ -264,8 +283,9 @@ namespace ChromaHide
             {
                 if (!Suspended && Input.LookDelta.sqrMagnitude > 0f)
                 {
-                    Yaw += Input.LookDelta.x * 0.0022f * Input.Sensitivity;
-                    Pitch -= (Input.InvertY ? -1f : 1f) * Input.LookDelta.y * 0.0022f * Input.Sensitivity;
+                    // TouchInput already applies the sensitivity setting to the raw drag.
+                    Yaw += Input.LookDelta.x * 0.0022f;
+                    Pitch -= (Input.InvertY ? -1f : 1f) * Input.LookDelta.y * 0.0022f;
                     Pitch = Mathf.Clamp(Pitch, -0.45f, 1.05f);
                 }
 
@@ -290,12 +310,18 @@ namespace ChromaHide
                 releaseRequested = false;
                 bool canClimb = true;
 
+                float beforeY = Position.y;
                 Motor.Position = Position;
                 Motor.Velocity = Velocity;
                 Motor.Step(dt, move, Yaw, maxSpeed, release, canClimb, height, colliders);
                 Position = Motor.Position;
                 Velocity = Motor.Velocity;
                 height = Character.GetHeight();
+                // Ease the visual body up/down when a step-up or ledge-drop snapped the collider,
+                // instead of teleporting the mesh a third of a metre in a single frame.
+                float stepDy = Position.y - beforeY;
+                if (Motor.Grounded && !Motor.Climbing && Mathf.Abs(stepDy) > 0.015f && Mathf.Abs(stepDy) < 0.5f)
+                    visualDrop = Mathf.Clamp(visualDrop - stepDy, -0.45f, 0.45f);
 
                 Speed = Motor.Climbing ? Motor.ClimbMoveSpeed : Motor.HorizontalSpeed;
                 if (Motor.Climbing)
@@ -327,7 +353,9 @@ namespace ChromaHide
                 UpdatePaintMode(dt);
             }
 
-            Character.Root.transform.position = Position;
+            visualDrop = MathX.Damp(visualDrop, 0f, 18f, dt);
+            if (Mathf.Abs(visualDrop) < 0.001f) visualDrop = 0f;
+            Character.Root.transform.position = Position + Vector3.up * visualDrop;
             Character.Update(dt, Speed, Time.time);
             if (PaintMode)
             {
@@ -578,25 +606,35 @@ namespace ChromaHide
 
             float pivotY = Position.y + height * 0.66f;
             pivot = new Vector3(Position.x, pivotY, Position.z);
-            if (smoothPivot.sqrMagnitude < 0.0001f) smoothPivot = pivot;
-            smoothPivot.x = MathX.Damp(smoothPivot.x, pivot.x, 18f, dt);
-            smoothPivot.y = MathX.Damp(smoothPivot.y, pivot.y, 12f, dt);
-            smoothPivot.z = MathX.Damp(smoothPivot.z, pivot.z, 18f, dt);
+            bool snap = snapCameraNext || smoothPivot.sqrMagnitude < 0.0001f;
+            if (snap)
+            {
+                smoothPivot = pivot;
+                snapCameraNext = false;
+            }
+            else
+            {
+                smoothPivot.x = MathX.Damp(smoothPivot.x, pivot.x, 18f, dt);
+                smoothPivot.y = MathX.Damp(smoothPivot.y, pivot.y, 12f, dt);
+                smoothPivot.z = MathX.Damp(smoothPivot.z, pivot.z, 18f, dt);
+            }
 
             Vector3 dir = new Vector3(
                 Mathf.Sin(camYaw) * Mathf.Cos(camPitch),
                 -Mathf.Sin(camPitch),
                 Mathf.Cos(camYaw) * Mathf.Cos(camPitch));
-            desiredCam = smoothPivot - dir * camDistance;
-            Vector3 toCam = desiredCam - smoothPivot;
-            float len = toCam.magnitude;
-            if (len > 0.001f && query.FirstHit(smoothPivot, toCam / len, len + 0.2f, out RaycastHit hit))
+            float dist = CameraArm.SafeDistance(query, smoothPivot, dir, camDistance, 0.22f);
+            desiredCam = smoothPivot - dir * dist;
+            if (snap || currentCam.sqrMagnitude < 0.0001f) currentCam = desiredCam;
+            else
             {
-                float dist = Mathf.Max(Motor.Climbing ? 0.45f : 0.8f, hit.distance - 0.22f);
-                desiredCam = smoothPivot - dir * dist;
+                // Pull in faster than we ease out so a doorframe or pillar never ends up between the
+                // camera and the body while turning.
+                float k = PaintMode ? 14f : 20f;
+                if ((desiredCam - smoothPivot).sqrMagnitude < (currentCam - smoothPivot).sqrMagnitude) k = 34f;
+                currentCam = MathX.Damp(currentCam, desiredCam, k, dt);
+                currentCam = CameraArm.ClampLineOfSight(query, smoothPivot, currentCam, 0.14f);
             }
-            if (currentCam.sqrMagnitude < 0.0001f) currentCam = desiredCam;
-            currentCam = MathX.Damp(currentCam, desiredCam, PaintMode ? 14f : 20f, dt);
             Camera.transform.position = currentCam;
             Camera.transform.rotation = Quaternion.LookRotation(smoothPivot - currentCam);
             if (!PaintMode)

@@ -42,6 +42,8 @@ namespace ChromaHide
         private AudioClip whoosh;
         private AudioClip alarm;
         private float volume = 0.8f;
+        private float musicBase = 0.34f;
+        private float musicDuck = 1f;
         private MusicFader musicFader;
 
         /// <summary>Unscaled-time fade-out driver living on the audio host.</summary>
@@ -180,7 +182,7 @@ namespace ChromaHide
         public void SetVolume(float v)
         {
             volume = Mathf.Clamp01(v);
-            music.volume = 0.34f * volume;
+            music.volume = musicBase * volume * musicDuck;
             ambience.volume = 0.18f * volume;
             sfx.volume = 0.72f * volume;
         }
@@ -188,23 +190,27 @@ namespace ChromaHide
         public void PlayPrepMusic()
         {
             if (musicFader != null) musicFader.Active = false;
+            musicBase = 0.34f;
             music.clip = waltz;
-            music.volume = 0.34f * volume;
-            if (!music.isPlaying) music.Play();
+            music.loop = true;
+            music.volume = musicBase * volume * musicDuck;
+            music.Play();
         }
 
         public void PlayHuntMusic()
         {
             if (musicFader != null) musicFader.Active = false;
+            musicBase = 0.42f;
             music.clip = drone;
-            music.volume = 0.42f * volume;
-            if (!music.isPlaying) music.Play();
-            else music.Play();
+            music.loop = true;
+            music.volume = musicBase * volume * musicDuck;
+            music.Play();
         }
 
         public void StopMusic()
         {
             if (musicFader != null) musicFader.Active = false;
+            musicDuck = 1f;
             music.Stop();
         }
 
@@ -220,7 +226,8 @@ namespace ChromaHide
 
         public void DuckMusic(float amount)
         {
-            music.volume = 0.34f * volume * amount;
+            musicDuck = Mathf.Clamp01(amount);
+            music.volume = musicBase * volume * musicDuck;
         }
 
         public void UI()
