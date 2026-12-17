@@ -77,6 +77,7 @@ namespace ChromaHide
         public class Writer
         {
             private readonly List<byte> buffer = new List<byte>(256);
+            private readonly List<int> opStarts = new List<int>(64);
             private Color32 lastBrushColor;
             private byte lastSize;
             private byte lastOpacity;
@@ -85,12 +86,49 @@ namespace ChromaHide
             private bool brushWritten;
 
             public int Length => buffer.Count;
+            public int OpCount => opStarts.Count;
             public byte[] Bytes => buffer.ToArray();
 
             public void Reset()
             {
                 buffer.Clear();
+                opStarts.Clear();
                 brushWritten = false;
+            }
+
+            /// <summary>
+            /// Splits the queued ops into whole-op batches no larger than maxBytes, preserving order
+            /// so remote peers replay every stroke instead of the tail overflowing a single RPC.
+            /// </summary>
+            public void TakeBatches(int maxBytes, List<byte[]> output)
+            {
+                output.Clear();
+                int count = opStarts.Count;
+                int op = 0;
+                while (op < count)
+                {
+                    int start = opStarts[op];
+                    int next = op + 1;
+                    // Track the end of the last included op, not just where the next op starts:
+                    // measuring only start offsets let a chunk run up to 10 bytes over the limit
+                    // and the oversized chunk was then dropped, losing whole strokes.
+                    int end = next < count ? opStarts[next] : buffer.Count;
+                    while (next < count)
+                    {
+                        int candidateEnd = next + 1 < count ? opStarts[next + 1] : buffer.Count;
+                        if (candidateEnd - start > maxBytes) break;
+                        end = candidateEnd;
+                        next++;
+                    }
+                    if (end - start <= maxBytes)
+                    {
+                        byte[] chunk = new byte[end - start];
+                        buffer.CopyTo(start, chunk, 0, chunk.Length);
+                        output.Add(chunk);
+                    }
+                    op = next;
+                }
+                Reset();
             }
 
             private void Ushort(float v)
@@ -120,6 +158,7 @@ namespace ChromaHide
                 lastRoughness = rough;
                 lastMetalness = metal;
                 brushWritten = true;
+                opStarts.Add(buffer.Count);
                 buffer.Add(OpBrush);
                 buffer.Add(c.r);
                 buffer.Add(c.g);
@@ -132,6 +171,7 @@ namespace ChromaHide
 
             public void WriteMutation(PaintMutation op)
             {
+                opStarts.Add(buffer.Count);
                 switch (op.Kind)
                 {
                     case PaintMutation.ResetOp:
@@ -248,7 +288,9 @@ namespace ChromaHide
             finally
             {
                 paint.UnmuteCapture();
-                paint.Flush(false);
+                // Let PaintSystem.Update throttle the atlas upload instead of pushing the whole
+                // 1024² texture on every replicated batch.
+                paint.MarkDirty();
             }
         }
 

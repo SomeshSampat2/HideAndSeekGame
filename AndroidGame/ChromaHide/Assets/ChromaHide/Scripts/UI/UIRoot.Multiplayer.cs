@@ -117,6 +117,7 @@ namespace ChromaHide
         private void ShowCreatePanel()
         {
             HideMpScreens();
+            mpCreateError.color = MathX.Hex("#D81B4A");
             mpCreateError.text = "";
             LevelDefinition level = LevelCatalog.Get(LevelCatalog.Sanitize(mpMenuLevel));
             mpCreateMap.text = level.Name;
@@ -128,6 +129,7 @@ namespace ChromaHide
         private void ShowJoinPanel()
         {
             HideMpScreens();
+            mpJoinError.color = MathX.Hex("#D81B4A");
             mpJoinError.text = "";
             if (string.IsNullOrEmpty(mpJoinNameInput.text)) mpJoinNameInput.text = "hider";
             mpJoinPanel.SetActive(true);
@@ -190,8 +192,27 @@ namespace ChromaHide
 
         private void HandleMpError(string message)
         {
-            if (mpLobbyScreen != null && mpLobbyScreen.activeSelf && mpLobbyStatus != null) mpLobbyStatus.text = message;
-            else if (mpHomeError != null) mpHomeError.text = message;
+            Color errorColor = MathX.Hex("#D81B4A");
+            // Route the failure to whichever multiplayer panel is actually on screen; before
+            // this, a failed create/join wrote to the hidden home panel and looked like a hang.
+            if (mpCreatePanel != null && mpCreatePanel.activeSelf)
+            {
+                mpCreateError.color = errorColor;
+                mpCreateError.text = message;
+            }
+            else if (mpJoinPanel != null && mpJoinPanel.activeSelf)
+            {
+                mpJoinError.color = errorColor;
+                mpJoinError.text = message;
+            }
+            else if (mpLobbyScreen != null && mpLobbyScreen.activeSelf)
+            {
+                if (mpLobbyStatus != null) mpLobbyStatus.text = message;
+            }
+            else if (mpHomeError != null)
+            {
+                mpHomeError.text = message;
+            }
         }
 
         private void HandleMpSessionEnded()
@@ -202,7 +223,11 @@ namespace ChromaHide
 
         private void HandleMpNetworkStarted()
         {
+            // Relay is up but the host has not opened the doors yet: show the loading card
+            // instead of leaving the frozen menu camera on screen during role assignment.
             HideMpScreens();
+            SetLoading(0.86f, "Sealing the house…");
+            SetState(GameState.Boot);
         }
 
         private void EnsureMultiplayerUI()
@@ -241,7 +266,11 @@ namespace ChromaHide
             UITheme.At(mpCreateMap.rectTransform, TextAnchor.UpperLeft, 190f, 50f, 440f, 52f);
             MpButton(create, "CREATE", TextAnchor.UpperCenter, 0f, 400f, 640f, 118f, UITheme.Yellow, 56, UIIcon.Play, () =>
             {
+                if (MultiplayerSessionManager.Instance != null &&
+                    (MultiplayerSessionManager.Instance.State == MultiplayerSessionManager.NetState.SigningIn || MultiplayerSessionManager.Instance.State == MultiplayerSessionManager.NetState.Starting)) return;
                 EnsureSessionManager();
+                mpCreateError.color = UITheme.InkSoft;
+                mpCreateError.text = "Creating room…";
                 MultiplayerSessionManager.Instance.CreateRoom(mpMenuLevel, mpCreateNameInput.text);
             });
             MpButton(create, "BACK", TextAnchor.UpperCenter, 0f, 544f, 340f, 94f, UITheme.Glass, 42, UIIcon.Back, ShowMultiplayerHome);
@@ -262,10 +291,15 @@ namespace ChromaHide
                 string code = mpJoinCodeInput.text.Trim().ToUpperInvariant();
                 if (code.Length < 4)
                 {
+                    mpJoinError.color = MathX.Hex("#D81B4A");
                     mpJoinError.text = "Enter the room code";
                     return;
                 }
+                if (MultiplayerSessionManager.Instance != null &&
+                    (MultiplayerSessionManager.Instance.State == MultiplayerSessionManager.NetState.SigningIn || MultiplayerSessionManager.Instance.State == MultiplayerSessionManager.NetState.Starting)) return;
                 EnsureSessionManager();
+                mpJoinError.color = UITheme.InkSoft;
+                mpJoinError.text = "Joining room…";
                 MultiplayerSessionManager.Instance.JoinRoom(code, mpJoinNameInput.text);
             });
             MpButton(join, "BACK", TextAnchor.UpperCenter, 0f, 584f, 340f, 94f, UITheme.Glass, 42, UIIcon.Back, ShowMultiplayerHome);

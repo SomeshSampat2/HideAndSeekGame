@@ -279,6 +279,14 @@ namespace ChromaHide
             Apply();
         }
 
+        private void Start()
+        {
+            // Target and Tips are assigned right after AddComponent, so OnEnable saw nulls and the
+            // card stayed blank until the first cycle. Fill it in on the first frame instead.
+            clock = 0f;
+            Apply();
+        }
+
         private void Update()
         {
             if (Tips == null || Tips.Length == 0) return;

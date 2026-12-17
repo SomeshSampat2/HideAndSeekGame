@@ -52,8 +52,11 @@ namespace ChromaHide
             PrimaryDown = false;
             PrimaryPressed = false;
             PrimaryReleased = false;
+            PrimaryDelta = Vector2.zero;
+            PrimaryMoved = false;
             JoystickVisible = false;
             lastPinchDistance = -1f;
+            mousePainting = false;
         }
 
         public void ResetAll()

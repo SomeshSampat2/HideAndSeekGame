@@ -71,6 +71,9 @@ namespace ChromaHide
             PhaseEndTime.Value = NetworkManager.ServerTime.Time + prepSeconds;
             HunterAmmo.Value = GameConfig.MpHunterAmmo;
             HunterReloading.Value = false;
+            HunterShots.Value = 0;
+            HunterHits.Value = 0;
+            lastFireTime = -99f;
         }
 
         /// <summary>The server starts the hunter's reload; clients mirror it for sound and animation.</summary>
@@ -102,6 +105,9 @@ namespace ChromaHide
             float now = Time.unscaledTime;
             if (now - lastFireTime < 0.4f) return;
             if (dir.sqrMagnitude < 0.5f) return;
+            // The shot origin is the hunter's camera, which sits a few metres behind the body.
+            // Reject anything sent from across the map.
+            if ((origin - shooter.Pos.Value).sqrMagnitude > 100f) return;
             dir.Normalize();
             lastFireTime = now;
 

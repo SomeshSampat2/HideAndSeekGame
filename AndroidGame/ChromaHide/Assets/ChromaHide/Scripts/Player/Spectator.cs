@@ -179,19 +179,20 @@ namespace ChromaHide
                 smoothPivot.z = MathX.Damp(smoothPivot.z, pivot.z, 20f, dt);
             }
 
-            float dist = s.Aiming ? HunterAimArm : HunterArm;
+            float wanted = s.Aiming ? HunterAimArm : HunterArm;
             Vector3 dir = Direction(viewYaw, viewPitch);
-            if (query.FirstHit(smoothPivot, -dir, dist + 0.3f, out RaycastHit camHit))
-                dist = Mathf.Min(dist, Mathf.Max(s.Climbing ? 0.55f : 1.15f, camHit.distance - 0.22f));
+            float dist = CameraArm.SafeDistance(query, smoothPivot, dir, wanted, 0.22f);
             Vector3 desired = smoothPivot - dir * dist;
 
             if (snap || currentCam.sqrMagnitude < 0.0001f) currentCam = desired;
             else
             {
-                currentCam.x = MathX.Damp(currentCam.x, desired.x, 24f, dt);
-                currentCam.y = MathX.Damp(currentCam.y, desired.y, 24f, dt);
-                currentCam.z = MathX.Damp(currentCam.z, desired.z, 24f, dt);
+                float k = (desired - smoothPivot).sqrMagnitude < (currentCam - smoothPivot).sqrMagnitude ? 34f : 24f;
+                currentCam.x = MathX.Damp(currentCam.x, desired.x, k, dt);
+                currentCam.y = MathX.Damp(currentCam.y, desired.y, k, dt);
+                currentCam.z = MathX.Damp(currentCam.z, desired.z, k, dt);
             }
+            if (!snap) currentCam = CameraArm.ClampLineOfSight(query, smoothPivot, currentCam, 0.14f);
 
             camera.transform.position = currentCam;
             camera.transform.rotation = Quaternion.LookRotation(dir);
@@ -211,17 +212,16 @@ namespace ChromaHide
             }
 
             Vector3 dir = Direction(viewYaw, viewPitch);
-            Vector3 desired = smoothPivot - dir * HiderArm;
-            Vector3 toCam = desired - smoothPivot;
-            float len = toCam.magnitude;
-            if (len > 0.001f && query.FirstHit(smoothPivot, toCam / len, len + 0.2f, out RaycastHit hit))
-            {
-                float dist = Mathf.Max(s.Climbing ? 0.45f : 0.8f, hit.distance - 0.22f);
-                desired = smoothPivot - dir * dist;
-            }
+            float dist = CameraArm.SafeDistance(query, smoothPivot, dir, HiderArm, 0.22f);
+            Vector3 desired = smoothPivot - dir * dist;
 
             if (snap || currentCam.sqrMagnitude < 0.0001f) currentCam = desired;
-            else currentCam = MathX.Damp(currentCam, desired, 20f, dt);
+            else
+            {
+                float k = (desired - smoothPivot).sqrMagnitude < (currentCam - smoothPivot).sqrMagnitude ? 34f : 20f;
+                currentCam = MathX.Damp(currentCam, desired, k, dt);
+            }
+            if (!snap) currentCam = CameraArm.ClampLineOfSight(query, smoothPivot, currentCam, 0.14f);
 
             camera.transform.position = currentCam;
             camera.transform.rotation = Quaternion.LookRotation(smoothPivot - currentCam);

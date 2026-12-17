@@ -58,7 +58,8 @@ namespace ChromaHide
 
         public void DisableMultiplayer()
         {
-            if (mp != null) mp.Teardown();
+            if (mp == null || !mp.Active) return;
+            mp.Teardown();
             if (State != GameState.Menu) ToMenu();
         }
         private Volume volume;
@@ -273,7 +274,26 @@ namespace ChromaHide
             Debug.Log("[ChromaHide] setup complete");
             yield return new WaitForSecondsRealtime(0.25f);
             ToMenu();
+            if (HasArg("-posecheck")) { StartCoroutine(PoseCheckRoutine()); yield break; }
             if (HasArg("-autocapture")) gameObject.AddComponent<AutoCapture>().Game = this;
+        }
+
+        /// <summary>Diagnostic (-posecheck): logs each pose's rendered bounds against the floor (y = 0).</summary>
+        private IEnumerator PoseCheckRoutine()
+        {
+            yield return new WaitForSecondsRealtime(0.6f);
+            foreach (PoseName pose in Poses.PlayerPoses)
+            {
+                playerCharacter.SetPose(pose);
+                yield return new WaitForSecondsRealtime(1.0f);
+                Renderer r = playerCharacter.Rig.Renderer;
+                Bounds b = r.bounds;
+                CharacterRig rig = playerCharacter.Rig;
+                Debug.Log("[ChromaHide] POSE " + pose + " minY=" + b.min.y.ToString("0.000") + " maxY=" + b.max.y.ToString("0.000") + " depthMinZ=" + b.min.z.ToString("0.000") + " depthMaxZ=" + b.max.z.ToString("0.000") + " logicalHeight=" + playerCharacter.GetHeight().ToString("0.000") +
+                    " hipsY=" + rig.HipsPivot.position.y.ToString("0.00") + " chestY=" + rig.Bone(2).position.y.ToString("0.00") + " headY=" + rig.Bone(3).position.y.ToString("0.00") +
+                    " kneeY=" + rig.Bone(9).position.y.ToString("0.00") + " ankleY=" + rig.Bone(10).position.y.ToString("0.00") + " elbowY=" + rig.Bone(5).position.y.ToString("0.00"));
+            }
+            Application.Quit();
         }
 
         private void LogWinding()
@@ -613,6 +633,7 @@ namespace ChromaHide
             ui.OnAim = aiming =>
             {
                 if (!LocalIsHunter()) return;
+                if (MultiplayerActive && mp.Phase != RoundState.PhaseHunt) return;
                 hunter.TouchAimLock = aiming;
                 hunter.SetAiming(aiming);
                 ui.SetAiming(aiming);
@@ -650,7 +671,11 @@ namespace ChromaHide
             EndWatch(false);
             State = GameState.Menu;
             Time.timeScale = 1f;
+            player.SetCursorLocked(false);
             player.CancelStroke();
+            hunter.SetAiming(false);
+            hunter.TouchAimLock = false;
+            ui.SetAiming(false);
             audio.BrushStop();
             paintOpen = false;
             ui.ShowPaint(false);
@@ -660,6 +685,8 @@ namespace ChromaHide
             ui.SetBlind(false, 0f);
             ui.SetClimbing(false);
             ui.SetPaintAvailable(false);
+            ui.SetWatchAvailable(false);
+            ui.SetSpectating(false);
             world.ResetBarrier();
             seeker.Stop();
             hunter.CanFire = false;
@@ -724,9 +751,10 @@ namespace ChromaHide
                 playerCharacter.SetPose(PoseName.Stand);
                 playerCharacter.Paint.Reset();
                 player.Teleport(world.GetPlayerSpawn().x, world.GetPlayerSpawn().z, Mathf.PI);
-                player.Pitch = 0f;
+                player.Pitch = PlayerController.DefaultPitch;
                 player.ResetCamera();
-                player.SetCursorLocked(false);
+                // Desktop players get free mouse-look; touch devices keep their cursor untouched.
+                player.SetCursorLocked(!touch.IsMobile);
                 seeker.Stop();
                 hunter.CanFire = false;
                 foreach (Hider hider in hiders) hider.ResetForMenu();
@@ -749,6 +777,8 @@ namespace ChromaHide
                 hunter.CanFire = false;
                 hunter.SetAiming(false);
                 hunter.TouchAimLock = false;
+                ui.SetAiming(false);
+                player.SetCursorLocked(!touch.IsMobile);
                 for (int i = 0; i < hiders.Count; i++) hiders[i].Reset(i);
                 ui.SetPaintAvailable(false);
                 ui.SetObjective(Level == LevelId.Toymaker ? "The curtain lifts in 20 seconds. Three hiders are hiding among the toys." : "The doors open in 20 seconds. Three hiders are painting themselves in.");
@@ -776,6 +806,7 @@ namespace ChromaHide
                 if (ui.Role != Role) ui.SetRole(Role);
                 if (ui.State != State) State = ui.State;
                 if (!mp.IsHunter && player.PaintMode) ui.SetPaintTime(mp.CurrentPhaseRemaining);
+                HandleMultiplayerKeys();
                 return;
             }
 
@@ -793,6 +824,11 @@ namespace ChromaHide
             if (State == GameState.Caught)
             {
                 caughtTimer -= Time.unscaledDeltaTime;
+                // Let the slow-motion beat actually play out: dust, fire flicker and breathing keep
+                // moving while the camera holds the moment.
+                world.Update(dt);
+                playerCharacter.Update(dt, 0f, Time.time);
+                seeker.UpdateVisualOnly(dt, 0f);
                 ui.SetDanger(1f);
                 if (caughtTimer <= 0f)
                 {
@@ -898,9 +934,15 @@ namespace ChromaHide
                 {
                     blendTimer = 0.24f;
                     CamoResult result = camo.Evaluate(playerCharacter, playerCharacter.Paint, cam.transform.position, query);
-                    blend = Mathf.Lerp(blend, result.Score, 0.55f);
-                    bestBlend = Mathf.Max(bestBlend, blend);
-                    ui.SetBlend(blend, playerCharacter.Paint.BrushColor);
+                    // If the third-person camera is jammed against a wall, most samples are
+                    // occluded and Evaluate reports a perfect score with almost no coverage.
+                    // Ignoring those frames stops the gauge and the rating from spiking to 100%.
+                    if (result.Coverage >= 0.3f)
+                    {
+                        blend = Mathf.Lerp(blend, result.Score, 0.55f);
+                        bestBlend = Mathf.Max(bestBlend, blend);
+                        ui.SetBlend(blend, playerCharacter.Paint.BrushColor);
+                    }
                 }
             }
             else
@@ -912,9 +954,12 @@ namespace ChromaHide
                 {
                     blendTimer = 0.3f;
                     CamoResult result = camo.Evaluate(playerCharacter, playerCharacter.Paint, cam.transform.position, query);
-                    blend = Mathf.Lerp(blend, result.Score, 0.5f);
-                    bestBlend = Mathf.Max(bestBlend, blend);
-                    ui.SetBlend(blend, playerCharacter.Paint.BrushColor);
+                    if (result.Coverage >= 0.3f)
+                    {
+                        blend = Mathf.Lerp(blend, result.Score, 0.5f);
+                        bestBlend = Mathf.Max(bestBlend, blend);
+                        ui.SetBlend(blend, playerCharacter.Paint.BrushColor);
+                    }
                 }
             }
         }
@@ -936,7 +981,9 @@ namespace ChromaHide
             int remaining = 0;
             foreach (Hider hider in hiders) if (hider.Alive) remaining++;
             ui.SetHiders(remaining);
-            ui.SetAiming(hunter.Aiming);
+            // Mirror right-mouse aiming too, not only the AIM button, so the crosshair tightens
+            // for desktop players as well.
+            if (ui.AimHeld != hunter.Aiming) ui.SetAiming(hunter.Aiming);
             ui.SetDanger(hunter.Noise * 0.2f);
             audio.SetHeartbeat(0f);
         }
@@ -949,11 +996,73 @@ namespace ChromaHide
             ui.SetRoom(world.ZoneLabelAt(position.x, position.z));
         }
 
+        /// <summary>
+        /// Desktop hotkeys that also work while an online round is running. The network round owns
+        /// simulation and pausing, so Escape only closes the studio instead of freezing the match.
+        /// </summary>
+        private void HandleMultiplayerKeys()
+        {
+            bool hider = Role == PlayerRole.Hider;
+            if (UnityEngine.Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (ui.PoseWheelOpen) ui.ShowPoseWheel(false);
+                else if (paintOpen) ClosePaint();
+                else if (State == GameState.Prep || State == GameState.Hunt) ui.ShowToast("ONLINE MATCHES CAN'T BE PAUSED", 1.6f);
+            }
+            if (State != GameState.Prep && State != GameState.Hunt) return;
+            if (hider && mp.Phase == RoundState.PhaseHunt && UnityEngine.Input.GetKeyDown(KeyCode.V))
+            {
+                if (mp.Watching) mp.EndWatch();
+                else mp.BeginWatch();
+            }
+            if (mp.Watching)
+            {
+                if (UnityEngine.Input.GetKeyDown(KeyCode.LeftArrow)) mp.CycleWatch(-1);
+                if (UnityEngine.Input.GetKeyDown(KeyCode.RightArrow)) mp.CycleWatch(1);
+                return;
+            }
+            if (UnityEngine.Input.GetKeyDown(KeyCode.F) && hider)
+            {
+                if (paintOpen) ClosePaint();
+                else OpenPaint();
+            }
+            if (UnityEngine.Input.GetKeyDown(KeyCode.R))
+            {
+                if (hider && !paintOpen) ui.ShowPoseWheel(!ui.PoseWheelOpen);
+                else if (!hider) mp.RequestReload();
+            }
+            if (UnityEngine.Input.GetKeyDown(KeyCode.E) && paintOpen)
+            {
+                ui.SetEyedropper(!ui.EyedropperOn);
+                player.Eyedropper = ui.EyedropperOn;
+            }
+            if (paintOpen)
+            {
+                if (UnityEngine.Input.GetKeyDown(KeyCode.LeftBracket))
+                {
+                    float size = Mathf.Max(0.01f, playerCharacter.Paint.BrushSize - 0.01f);
+                    playerCharacter.Paint.SetBrushSize(size);
+                    ui.SetBrushSize(size);
+                }
+                if (UnityEngine.Input.GetKeyDown(KeyCode.RightBracket))
+                {
+                    float size = Mathf.Min(0.3f, playerCharacter.Paint.BrushSize + 0.01f);
+                    playerCharacter.Paint.SetBrushSize(size);
+                    ui.SetBrushSize(size);
+                }
+            }
+            if (hider && !paintOpen && UnityEngine.Input.GetKeyDown(KeyCode.LeftControl)) ToggleCrouch();
+        }
+
         private void HandleKeyboard()
         {
             if (UnityEngine.Input.GetKeyDown(KeyCode.Escape))
             {
-                if (paintOpen)
+                if (ui.PoseWheelOpen)
+                {
+                    ui.ShowPoseWheel(false);
+                }
+                else if (paintOpen)
                 {
                     ClosePaint();
                 }
@@ -1113,6 +1222,7 @@ namespace ChromaHide
             if (Role != PlayerRole.Hider || (State != GameState.Prep && State != GameState.Hunt) || paintOpen) return;
             EndWatch(false);
             paintOpen = true;
+            player.SetCursorLocked(false);
             player.EnterPaintMode();
             ui.ShowPaint(true);
             ui.SetPaintPhase(State == GameState.Hunt);
@@ -1134,10 +1244,18 @@ namespace ChromaHide
             audio.DuckMusic(1f);
             audio.BrushStop();
             audio.UI();
+            bool roundLive = State == GameState.Prep || State == GameState.Hunt;
+            bool caughtOnline = MultiplayerActive && mp.Caught;
+            if (!touch.IsMobile && roundLive && !watching && !caughtOnline) player.SetCursorLocked(true);
         }
 
         private void Pause()
         {
+            if (MultiplayerActive)
+            {
+                ui.ShowToast("ONLINE MATCHES CAN'T BE PAUSED", 1.8f);
+                return;
+            }
             if (State != GameState.Prep && State != GameState.Hunt) return;
             resumeState = State;
             State = GameState.Paused;
@@ -1159,6 +1277,7 @@ namespace ChromaHide
             ui.ShowPaint(paintOpen);
             audio.DuckMusic(paintOpen ? 0.55f : 1f);
             audio.UI();
+            if (!touch.IsMobile && !paintOpen) player.SetCursorLocked(true);
         }
 
         private void BeginHunt()
@@ -1168,6 +1287,7 @@ namespace ChromaHide
             phaseTotal = phaseTime;
             huntStartTime = Time.time;
             world.RemoveBarrier();
+            audio.PlayHuntMusic();
             ui.SetState(GameState.Hunt);
             ui.SetPhase("THE HUNT", phaseTime, phaseTotal);
             if (Role == PlayerRole.Hider)
@@ -1216,7 +1336,6 @@ namespace ChromaHide
             caughtTimer = 1.6f;
             Time.timeScale = 0.35f;
             player.AddShake(0.16f);
-            audio.Lose();
             audio.StopMusic();
             ui.ShowToast("CAUGHT", 2f);
             ui.SetDanger(1f);
@@ -1472,8 +1591,11 @@ namespace ChromaHide
         {
             if (index < 0 || index >= hiders.Count) return;
             Hider h = hiders[index];
-            Vector3 target = h.Position + Vector3.up * 0.72f;
-            for (int iteration = 0; iteration < 3; iteration++)
+            // Aim at the baked mesh's own bounds centre: a curled body folds forward of its
+            // root and sits far lower than the standing chest height this used to target.
+            Renderer body = h.Character.Rig.Renderer;
+            Vector3 target = body != null ? body.bounds.center : h.Position + Vector3.up * (h.Character.GetHeight() * 0.5f);
+            for (int iteration = 0; iteration < 6; iteration++)
             {
                 Vector3 to = target - cam.transform.position;
                 float len = Mathf.Max(0.1f, to.magnitude);
@@ -1483,6 +1605,10 @@ namespace ChromaHide
                 hunter.SnapCamera();
             }
             ui.SetAiming(true);
+            Vector3 tp = target - cam.transform.position;
+            float tt = Vector3.Dot(tp, cam.transform.forward);
+            Vector3 closest = cam.transform.position + cam.transform.forward * tt;
+            Debug.Log("[ChromaHide] AIM hider=" + index + " cam=" + cam.transform.position + " fwd=" + cam.transform.forward + " target=" + target + " miss=" + Vector3.Distance(closest, target).ToString("0.000") + " dist=" + tt.ToString("0.00"));
         }
         public void DebugFire() { if (Role == PlayerRole.Hunter) hunter.FireNow(hiders); }
         public void DebugClickAim() { ui.DebugClickAim(); }
@@ -1491,7 +1617,11 @@ namespace ChromaHide
         public void DebugHiderStates()
         {
             for (int i = 0; i < hiders.Count; i++)
-                Debug.Log("[ChromaHide] HIDER " + i + " alive=" + hiders[i].Alive + " state=" + hiders[i].State + " pos=" + hiders[i].Position + " paint=" + hiders[i].PaintHex);
+            {
+                Renderer r = hiders[i].Character.Rig.Renderer;
+                Debug.Log("[ChromaHide] HIDER " + i + " alive=" + hiders[i].Alive + " state=" + hiders[i].State + " pos=" + hiders[i].Position + " pose=" + hiders[i].Character.GetPose() + " height=" + hiders[i].Character.GetHeight().ToString("0.00") + " paint=" + hiders[i].PaintHex +
+                    " boundsCenter=" + (r != null ? r.bounds.center.ToString() : "-") + " boundsSize=" + (r != null ? r.bounds.size.ToString() : "-"));
+            }
         }
         public int DebugHiderCount => hiders.Count;
         public Vector3 DebugHiderPosition(int index) => index >= 0 && index < hiders.Count ? hiders[index].Position : Vector3.zero;
@@ -1948,6 +2078,9 @@ namespace ChromaHide
             Game.DebugClosePaint();
             yield return new WaitForSecondsRealtime(2.2f);
             yield return Capture("30-hunt");
+            // Keep the Curator blind while the watch-roster shots are taken, otherwise the idle
+            // player is shot mid-capture and the WATCH flow is never actually exercised.
+            Game.DebugSeekerBlind(true);
             Game.DebugWatch(true);
             yield return new WaitForSecondsRealtime(1.2f);
             Game.DebugWatchReport();
@@ -1962,6 +2095,7 @@ namespace ChromaHide
             Game.DebugWatch(false);
             yield return new WaitForSecondsRealtime(0.8f);
             yield return Capture("35-watch-exit");
+            Game.DebugSeekerBlind(false);
             Game.DebugForceAlert();
             yield return new WaitForSecondsRealtime(2f);
             yield return Capture("31-alert");
@@ -1988,9 +2122,11 @@ namespace ChromaHide
             Game.DebugHiderStates();
             if (Game.Level == LevelId.Toymaker) Game.DebugTeleportHunter(-7.6f, -7.1f, -1.57f);
             else Game.DebugTeleportHunter(-11.5f, -17.5f, 0f);
-            yield return new WaitForSecondsRealtime(1f);
+            // In the workshop the hider is close enough to bolt after ~0.7 s of being watched, so
+            // line up and fire promptly instead of letting the target flee before the test shot.
+            yield return new WaitForSecondsRealtime(Game.Level == LevelId.Toymaker ? 0.15f : 0.6f);
             Game.DebugAimAtHider(0);
-            yield return new WaitForSecondsRealtime(0.35f);
+            yield return new WaitForSecondsRealtime(Game.Level == LevelId.Toymaker ? 0.25f : 0.35f);
             yield return Capture("22-hunter-aim");
             Game.DebugFire();
             yield return new WaitForSecondsRealtime(0.25f);
@@ -2015,7 +2151,9 @@ namespace ChromaHide
             Game.DebugSetRoleHider();
             Game.DebugStartRound();
             yield return new WaitForSecondsRealtime(1.5f);
-            if (Game.Level == LevelId.Toymaker) Game.DebugTeleportPlayer(-4.25f, -2.4f, 0f);
+            // Face a solid hall wall: the old workshop spot (-4.25, -2.4) is open floor now that
+            // the workbenches moved, so the hider simply walked forward instead of gripping.
+            if (Game.Level == LevelId.Toymaker) Game.DebugTeleportPlayer(10.2f, 7.8f, 1.5708f);
             else Game.DebugTeleportPlayer(-7.2f, -6f, -1.5708f);
             Game.DebugDriveInput(0f, 1f);
             yield return new WaitForSecondsRealtime(2.2f);

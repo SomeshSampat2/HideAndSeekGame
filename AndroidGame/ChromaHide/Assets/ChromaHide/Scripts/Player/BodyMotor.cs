@@ -126,7 +126,9 @@ namespace ChromaHide
                 Velocity.y = 0f;
             }
 
-            if (canClimb && regrip <= 0f && wish.sqrMagnitude > 0.2f && (m.HitX || m.HitZ))
+            // A light stick deflection is enough to take hold once the body is pressed into a
+            // climbable face, so partial joystick input on touch does not stall the grip.
+            if (canClimb && regrip <= 0f && wish.sqrMagnitude > 0.06f && (m.HitX || m.HitZ))
             {
                 Vector2 n = Vector2.zero;
                 BoxCollider3D c = null;

@@ -268,7 +268,8 @@ namespace ChromaHide
                 float nx = (x + 0.5f - size * 0.5f) / (size * 0.5f);
                 float ny = (y + 0.5f - size * 0.5f) / (size * 0.5f);
                 float d = Mathf.Sqrt(nx * nx + ny * ny);
-                return Smooth(0.45f, 1.18f, d) * 0.95f;
+                // Keep the screen centre clear: only the outer frame should pick up the danger tint.
+                return Smooth(0.7f, 1.22f, d) * 0.95f;
             }, Vector4.zero);
         }
 
