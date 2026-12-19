@@ -18,6 +18,8 @@ namespace ChromaHide.EditorTools
     {
         private const string SettingsFolder = "Assets/ChromaHide/Settings";
         private const string ScenePath = "Assets/ChromaHide/Scenes/Boot.unity";
+        private const string VersionName = "1.1.0";
+        private const int VersionCode = 110;
 
         [MenuItem("Chroma Hide/Setup Project")]
         public static void SetupAll()
@@ -182,7 +184,7 @@ namespace ChromaHide.EditorTools
         {
             PlayerSettings.productName = "Chroma Hide";
             PlayerSettings.companyName = "Innovate Labs";
-            PlayerSettings.bundleVersion = "1.0.0";
+            PlayerSettings.bundleVersion = VersionName;
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.gpuSkinning = true;
             PlayerSettings.use32BitDisplayBuffer = true;
@@ -198,7 +200,7 @@ namespace ChromaHide.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel37;
-            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.Android.bundleVersionCode = VersionCode;
             PlayerSettings.Android.preferredInstallLocation = AndroidPreferredInstallLocation.Auto;
             PlayerSettings.Android.useCustomKeystore = false;
             PlayerSettings.Android.keystoreName = "";
