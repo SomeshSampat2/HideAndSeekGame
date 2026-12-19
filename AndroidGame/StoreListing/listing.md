@@ -12,7 +12,7 @@ orientation lock only when the store category is Game.
 | --- | --- |
 | App icon (512 x 512) | `icon-512.png` |
 | Feature graphic (1024 x 500) | `feature-graphic-1024x500.png` |
-| Phone screenshots (min. 2, 16:9 landscape) | capture on a device or the emulator: menu, paint studio, a hunt, hunter aim, results |
+| Phone screenshots (min. 2, 16:9 landscape) | `screenshots/` — 2560 x 1440 captures: menu, paint studio, hunts on both maps and the hunter waiting room |
 
 Regenerate the icon set and both graphics with `python3 StoreListing/tools/make_icons.py` (Pillow only).
 
@@ -53,7 +53,7 @@ Made for touch: a floating joystick, thumb look, and one-tap crouch and pose con
 
 No ads. No purchases.
 
-**What's new** (v1.0.0): First release.
+**What's new** (v1.1.0): The hunter now waits in the sealed room for the full 90 seconds, every hunt lasts 210 seconds, and round-flow bugs are fixed.
 
 ## Policy answers
 

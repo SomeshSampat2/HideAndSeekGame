@@ -19,12 +19,12 @@
 | Check | Result |
 | --- | --- |
 | Application id | `com.innovatelabs.chromahide` in the generated Gradle project, APK and AAB |
-| Version | versionName `1.0.0`, versionCode `1` |
+| Version | versionName `1.1.0`, versionCode `110` |
 | SDK levels | min SDK 26, target SDK 37, compile SDK 37 |
 | Permissions | only `INTERNET`, `ACCESS_NETWORK_STATE`, and the app-private dynamic-receiver permission |
 | Launcher icons | only the adaptive icon slots are populated from `Assets/ChromaHide/Icons`; Unity 6000.6.3 ignores obsolete round/legacy slots. The generated fallback `mipmap-mdpi/app_icon.png` is still Unity's default cube but is never used because minSdk is 26 and adaptive icons take over |
 | Signed AAB | `Builds/ChromaHide.aab` signed with the Innovate Labs upload key, not the Android debug key |
-| Symbols | `Builds/ChromaHide-1.0.0-v1-IL2CPP.symbols.zip` generated for Play native crash symbolication |
+| Symbols | `Builds/ChromaHide-1.1.0-v110-IL2CPP.symbols.zip` generated for Play native crash symbolication |
 | Bundle validation | `bundletool validate` and `dump manifest` pass |
 | 16 KB page alignment | every `arm64-v8a` native library has ELF LOAD alignment `0x4000` |
 | Signing guard | `BuildAndroidBundle` exits before building when any `CHROMAHIDE_*` signing variable is missing |
