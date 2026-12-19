@@ -170,13 +170,15 @@ namespace ChromaHide
             string[] heads = { "PREPARE", "PAINT", "SURVIVE" };
             CandyStyle[] styles = { UITheme.Blue, UITheme.Pink, UITheme.Green };
             UIIcon[] icons = { UIIcon.Stand, UIIcon.Brush, UIIcon.Eye };
+            int prepSeconds = Mathf.RoundToInt(GameConfig.PrepTime);
+            int huntSeconds = Mathf.RoundToInt(GameConfig.HuntTime);
             string[] bodies =
             {
-                "You have 90 seconds. Walk the rooms and find a surface you can disappear into. The clock does not stop while you paint.",
+                "You have " + prepSeconds + " seconds. Walk the rooms and find a surface you can disappear into. The clock does not stop while you paint.",
                 "Open the Paint Studio and tap PICK FROM ROOM to copy a colour. Drag on the body to paint, and match the wall behind you.",
                 "Pick a pose that breaks your outline. When the seeker enters, hold still. Movement, bright light and a bad silhouette give you away."
             };
-            string[] stats = { "90 s", "MATCH", "120 s" };
+            string[] stats = { prepSeconds + " s", "MATCH", huntSeconds + " s" };
             string[] statLabels = { "TIME TO PREPARE", "COLOUR + SILHOUETTE", "TIME TO SURVIVE" };
             for (int i = 0; i < 3; i++)
             {

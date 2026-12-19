@@ -5,9 +5,9 @@ namespace ChromaHide
     public static class GameConfig
     {
         public const float PrepTime = 90f;
-        public const float HuntTime = 120f;
-        public const float HunterPrepTime = 20f;
-        public const float HunterHuntTime = 150f;
+        public const float HuntTime = 210f;
+        public const float HunterPrepTime = 90f;
+        public const float HunterHuntTime = 210f;
         public const int HiderCount = 3;
         public const string CharacterBaseHex = "#D5D1C6";
 
@@ -58,7 +58,7 @@ namespace ChromaHide
         public const int MpMaxHiders = 4;
         public const int MpHunterAmmo = 6;
         public const float MpPrepTime = 90f;
-        public const float MpHuntTime = 150f;
+        public const float MpHuntTime = 210f;
         public const float MpAvatarSendRate = 12f;
         public const float MpPaintSendRate = 8f;
         public const int MpMaxPaintBatch = 1100;

@@ -632,8 +632,7 @@ namespace ChromaHide
             };
             ui.OnAim = aiming =>
             {
-                if (!LocalIsHunter()) return;
-                if (MultiplayerActive && mp.Phase != RoundState.PhaseHunt) return;
+                if (!HunterControlsActive()) return;
                 hunter.TouchAimLock = aiming;
                 hunter.SetAiming(aiming);
                 ui.SetAiming(aiming);
@@ -759,6 +758,7 @@ namespace ChromaHide
                 hunter.CanFire = false;
                 foreach (Hider hider in hiders) hider.ResetForMenu();
                 ui.SetPaintAvailable(true);
+                ui.SetBlind(false, 0f);
                 ui.SetObjective(Level == LevelId.Toymaker ? "Explore the clutter. Borrow a toy colour. Open the Paint Studio and disappear." : "Explore. Find a surface. Open the Paint Studio and disappear.");
                 ui.SetPose(PoseName.Stand);
                 ui.SetCurrentPose(PoseName.Stand);
@@ -773,6 +773,7 @@ namespace ChromaHide
                 seeker.Stop();
                 // The hunter waits in a sealed room and only enters the arena when the hunt starts.
                 hunter.Spawn(HoldingRoom.Spawn, HoldingRoom.SpawnYaw);
+                world.Update(0f);
                 ui.SetBlind(true, phaseTime);
                 hunter.CanFire = false;
                 hunter.SetAiming(false);
@@ -781,7 +782,10 @@ namespace ChromaHide
                 player.SetCursorLocked(!touch.IsMobile);
                 for (int i = 0; i < hiders.Count; i++) hiders[i].Reset(i);
                 ui.SetPaintAvailable(false);
-                ui.SetObjective(Level == LevelId.Toymaker ? "The curtain lifts in 20 seconds. Three hiders are hiding among the toys." : "The doors open in 20 seconds. Three hiders are painting themselves in.");
+                int prepSeconds = Mathf.RoundToInt(GameConfig.HunterPrepTime);
+                ui.SetObjective(Level == LevelId.Toymaker
+                    ? "The curtain lifts in " + prepSeconds + " seconds. Three hiders are hiding among the toys."
+                    : "The doors open in " + prepSeconds + " seconds. Three hiders are painting themselves in.");
                 ui.SetAmmo(hunter.MaxAmmo, hunter.MaxAmmo, false);
                 ui.SetHiders(GameConfig.HiderCount);
                 ui.SetAiming(false);
@@ -893,6 +897,7 @@ namespace ChromaHide
             float yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
             playerCharacter.Root.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             if (seeker != null) seeker.UpdateVisualOnly(dt, 0f);
+            world.Update(dt);
             audio.SetHeartbeat(0f);
         }
 
@@ -1312,6 +1317,7 @@ namespace ChromaHide
             {
                 ui.SetBlind(false, 0f);
                 hunter.Spawn(world.GetHunterSpawn(), Mathf.PI);
+                world.Update(0f);
                 hunter.CanFire = true;
                 foreach (Hider hider in hiders) hider.BeginHunt();
                 ui.SetObjective("Find three painted hiders. Six rounds. Make them count.");
@@ -1323,7 +1329,7 @@ namespace ChromaHide
         private void EndHunt()
         {
             if (Role == PlayerRole.Hider) ShowResults(true);
-            else ShowResults(false);
+            else ShowResults(hunterFound >= GameConfig.HiderCount);
         }
 
         private void Caught()
@@ -1373,8 +1379,12 @@ namespace ChromaHide
         {
             if (paintOpen) ClosePaint();
             EndWatch(false);
+            hunterVictoryPending = false;
             State = GameState.Results;
             Time.timeScale = 1f;
+            hunter.SetAiming(false);
+            hunter.TouchAimLock = false;
+            ui.SetAiming(false);
             ui.SetBlind(false, 0f);
             audio.StopMusic();
             audio.SetHeartbeat(0f);

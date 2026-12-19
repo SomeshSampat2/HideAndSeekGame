@@ -5,7 +5,7 @@
 - Rooms: create/join by code. 2–5 players per room: exactly 1 hunter, 1–4 hiders.
 - Trusted friends only; no ranked or cheat-sensitive play. (User confirmed twice.)
 - Host leaving ends the room. No host migration in v1.
-- Hiding phase 90 s with the hunter blind/waiting; hunt phase 150 s.
+- Hiding phase 90 s with the hunter blind/waiting; hunt phase 210 s.
 - Hunter rifle: 6-round magazine in multiplayer as in solo. The server owns the
   magazine and reload clock: emptying the magazine starts a 2.1 s reload automatically,
   the reload button or R asks for one early, and shots are rejected while reloading.
@@ -283,7 +283,7 @@ Address the clone by the `projectPath` shown for its reachable player entry (und
 
 ## Remaining verification gaps
 
-- A complete 90 s prep + 150 s hunt match has not yet been run to expiration.
+- A complete 90 s prep + 210 s hunt match has not yet been run to expiration.
 - Results scoreboard presentation was not visually inspected, although the replicated
   results state, winner, ammo, hit count and caught flag matched on both MPPM processes.
 - Android input automation did not produce a measurable joystick movement sample during

@@ -61,7 +61,7 @@ Expected log markers: `[ChromaHide] UI built`, `materials built`, `mansion built
 ## What still needs a device pass
 
 - Touch joystick/look feel on real hardware.
-- Thermal/performance profiling for a full 150 s hunter round on a real GPU.
+- Thermal/performance profiling for a full 210 s hunter round on a real GPU.
 - Back key and pause behaviour on Android 17 with target SDK 37 (Back events were seen reaching the app, first/second-press semantics were not confirmed).
 - Launcher icon appearance on real launchers.
 - Forward+ rendering and the Low/Balanced/High quality tiers on target GPUs (lighting was only checked with desktop captures, the first-run default is Low below 4500 MB RAM).

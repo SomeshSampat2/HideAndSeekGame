@@ -56,7 +56,7 @@ more important than a perfect colour match.
 
 ## Hunter mode
 
-- 20 s prep behind the velvet rope, 150 s hunt, six rounds, 1.35 s reload, 0.45 s cooldown.
+- 90 s prep in the sealed holding room, 210 s hunt, six rounds, 1.35 s reload, 0.45 s cooldown.
 - Hip spread 0.007 rad, aimed 0.0022. Compute the shot direction **before** applying recoil.
 - Raycast from the camera for the crosshair, check static occlusion from the eye, start the tracer at
   the muzzle. Snap the rifle to the aim axis before the muzzle flash.
