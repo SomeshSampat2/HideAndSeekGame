@@ -93,6 +93,9 @@ The screenshot harness writes to `/tmp/chroma-shots`; audio samples to `/tmp/chr
   reserves wall patches (`Mansion.Reserve`) so mouldings and pilasters are cut around it.
 - The hunter waits in `HoldingRoom` (far outside the arena) during preparation in every mode;
   remote hider visuals are hidden from hunter clients during networked prep as a second layer.
+- Round pacing lives in `GameConfig`: 90 s preparation for hiders and hunters, then a 210 s hunt,
+  in solo and online. The velvet rope barrier stays up during preparation and is removed when the
+  hunt begins; the hunter is moved from `HoldingRoom` to the arena spawn at that same moment.
 - UI canvases are screen-space overlay; only panels and buttons may be raycast targets, or touch
   painting and look drags are swallowed. Sliders are an exception: their transparent hit zone, track,
   fill and handle must remain touchable.

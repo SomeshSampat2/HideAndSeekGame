@@ -123,14 +123,14 @@ its URL. Select the Game category in Play Console.
 push into a surface and keep moving to climb, `Space` lets go · `[` `]` brush size · `Esc` pause/close · `V` watch (hider, hunt) · `Left`/`Right` switch whose view.
 ## The loop
 
-- **Hider** — 90 s preparation, 120 s hunt. Explore, sample a surface, paint the body, choose a pose,
+- **Hider** — 90 s preparation, 210 s hunt. Explore, sample a surface, paint the body, choose a pose,
   and survive the Curator. The paint studio stays open when the hunt begins, so a late brush stroke is
   a real risk: the world keeps moving while you paint. The HUD **BLEND** gauge estimates how well the
   paint matches the surface behind you from your own camera; the Curator judges you from his eyes.
   Once the hunt starts, WATCH lets you follow the hunter's over-the-shoulder view (and, online,
   the other hiders' views) so waiting is never dull. Your body stays where it is, and a warning
   flashes if the hunter gets close. Hiders who are caught online spectate automatically.
-- **Hunter** — 20 s preparation, 150 s hunt. During preparation the hunter waits in a sealed
+- **Hunter** — 90 s preparation, 210 s hunt. During preparation the hunter waits in a sealed
   holding room away from the arena and cannot see the hiders at all; the doors open when the clock
   ends and the hunter enters at the arena entrance. Three hiders scatter through the active map,
   sample nearby surfaces, paint themselves, and curl up. Find all three with six rounds.

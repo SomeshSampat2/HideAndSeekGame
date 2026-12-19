@@ -293,7 +293,7 @@ namespace ChromaHide
             Caught = false;
             ResetSpectate();
             SyncLocalRoleUi();
-            World?.RemoveBarrier();
+            World?.ResetBarrier();
             if (IsHunter)
             {
                 // The hunter waits in a sealed room, out of sight of the arena, while hiders hide.
@@ -304,6 +304,7 @@ namespace ChromaHide
                     LocalHunter.CanFire = false;
                     LocalHunter.TouchAimLock = false;
                     LocalHunter.SetAiming(false);
+                    World?.Update(0f);
                 }
                 if (PlayerCharacter != null) PlayerCharacter.Root.SetActive(false);
                 Ui?.SetPaintAvailable(false);
@@ -356,6 +357,7 @@ namespace ChromaHide
                     LocalHunter.CanFire = true; // firing is network-mediated; input still flows
                     LocalHunter.SetAiming(false);
                     LocalHunter.TouchAimLock = false;
+                    World?.Update(0f);
                 }
                 Ui?.SetAiming(false);
                 Ui?.SetObjective("Find three painted hiders. Six rounds. Make them count.");
@@ -430,34 +432,38 @@ namespace ChromaHide
             if (IsHunter)
             {
                 Ui?.SetBlindTime(Mathf.Max(0f, (float)remaining));
-                if (LocalHunter != null && Phase == RoundState.PhaseHunt)
+                if (LocalHunter != null)
                 {
-                    bool serverReloading = round.HunterReloading.Value;
-                    if (serverReloading && !LocalHunter.Reloading)
+                    if (Phase == RoundState.PhaseHunt)
                     {
-                        // The server owns the magazine; mirror its reload for sound, animation and input blocking.
-                        LocalHunter.Reloading = true;
-                        LocalHunter.ReloadTimer = GameConfig.HunterReloadTime;
-                        if (!reloadAudioPlayed)
+                        bool serverReloading = round.HunterReloading.Value;
+                        if (serverReloading && !LocalHunter.Reloading)
                         {
-                            reloadAudioPlayed = true;
-                            Audio?.Reload();
+                            // The server owns the magazine; mirror its reload for sound, animation and input blocking.
+                            LocalHunter.Reloading = true;
+                            LocalHunter.ReloadTimer = GameConfig.HunterReloadTime;
+                            if (!reloadAudioPlayed)
+                            {
+                                reloadAudioPlayed = true;
+                                Audio?.Reload();
+                            }
                         }
-                    }
-                    else if (!serverReloading)
-                    {
-                        if (LocalHunter.Reloading)
+                        else if (!serverReloading)
                         {
-                            // The server clock is authoritative: end the local reload the moment the
-                            // server flag drops, otherwise network latency keeps swallowing shots
-                            // for a few frames after the magazine is already full.
-                            LocalHunter.Reloading = false;
-                            LocalHunter.ReloadTimer = 0f;
-                            LocalHunter.Ammo = GameConfig.MpHunterAmmo;
+                            if (LocalHunter.Reloading)
+                            {
+                                // The server clock is authoritative: end the local reload the moment the
+                                // server flag drops, otherwise network latency keeps swallowing shots
+                                // for a few frames after the magazine is already full.
+                                LocalHunter.Reloading = false;
+                                LocalHunter.ReloadTimer = 0f;
+                                LocalHunter.Ammo = GameConfig.MpHunterAmmo;
+                            }
+                            reloadAudioPlayed = false;
                         }
-                        reloadAudioPlayed = false;
+                        LocalHunter.Ammo = round.HunterAmmo.Value;
                     }
-                    LocalHunter.Ammo = round.HunterAmmo.Value;
+                    // The hunter can still look and walk around the sealed waiting room during prep.
                     LocalHunter.Update(dt, emptyHiders);
                 }
                 Ui?.SetAmmo(round.HunterAmmo.Value, GameConfig.MpHunterAmmo, round.HunterReloading.Value);

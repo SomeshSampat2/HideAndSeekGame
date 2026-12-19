@@ -125,8 +125,8 @@ namespace ChromaHide
                 Pitch -= (Input.InvertY ? -1f : 1f) * Input.LookDelta.y * 0.0022f;
                 Pitch = Mathf.Clamp(Pitch, -0.55f, 0.95f);
             }
-            if (Input.GetMouseButton(1)) Aiming = true;
-            else if (!Input.IsMobile && !Input.GetMouseButton(1) && !TouchAimLock) Aiming = false;
+            if (CanFire && Input.GetMouseButton(1)) Aiming = true;
+            else if (!CanFire || (!Input.IsMobile && !Input.GetMouseButton(1) && !TouchAimLock)) Aiming = false;
 
             cooldown = Mathf.Max(0f, cooldown - dt);
 

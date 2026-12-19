@@ -36,7 +36,7 @@ HIDE
 • Keep painting even after the hunt begins, but the clock keeps running
 
 HUNT
-• Wait behind the velvet rope while the hiders vanish, then enter the house
+• Wait in the sealed holding room while the hiders vanish, then enter the house
 • Track down every painted hider with a six-round rifle before time runs out
 • Reload, aim and read the room: a hider who moves is a hider you can spot
 
