@@ -28,6 +28,7 @@ namespace ChromaHide
         private UIRoot ui;
         private TouchInput touch;
         private AudioEngine audio;
+        private AdManager ads;
 
         // ---- Multiplayer wiring ----
         private MultiplayerGameMode mp;
@@ -144,6 +145,9 @@ namespace ChromaHide
             touch = gameObject.AddComponent<TouchInput>();
             touch.Sensitivity = sensitivity;
             touch.InvertY = invert;
+
+            ads = AdManager.Ensure();
+            ads.Init();
 
             ui = gameObject.AddComponent<UIRoot>();
             ui.Build();
@@ -655,6 +659,7 @@ namespace ChromaHide
                 if (MultiplayerActive) mp.CycleWatch(direction);
                 else CycleWatch(direction);
             };
+            ui.OnPrivacyOptions = () => ads?.ShowPrivacyOptions();
 
             ui.SetRole(Role);
             ui.SetLevel(Level);
@@ -1440,6 +1445,7 @@ namespace ChromaHide
                         MathX.FormatTime(timeTaken)
                     });
             }
+            if (!MultiplayerActive) ads?.OnRoundCompleted(false);
         }
 
         private void SampleScreenColor(Vector2 screenPosition)

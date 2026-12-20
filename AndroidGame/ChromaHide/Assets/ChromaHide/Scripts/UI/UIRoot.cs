@@ -41,6 +41,7 @@ namespace ChromaHide
         public Action<float> OnRoughness;
         public Action<float> OnMetalness;
         public Action<bool> OnEyedropperToggle;
+        public Action OnPrivacyOptions;
 
         public TouchInput Touch;
         public GameState State = GameState.Boot;
@@ -182,6 +183,11 @@ namespace ChromaHide
             if (!built) return;
             UpdatePaintLive();
             UpdateHudLive();
+            if (privacyButton != null)
+            {
+                bool show = AdManager.Instance != null && AdManager.Instance.PrivacyOptionsRequired;
+                if (privacyButton.gameObject.activeSelf != show) privacyButton.gameObject.SetActive(show);
+            }
         }
 
         // ---------------------------------------------------------------- shared building blocks

@@ -72,6 +72,15 @@ The screenshot harness writes to `/tmp/chroma-shots`; audio samples to `/tmp/chr
   `https://someshsampat2.github.io/HideAndSeekGame/privacy-policy.html`. Update it together with
   `StoreListing/data-safety.md` whenever the game adds ads, analytics, purchases, accounts, chat or any other
   SDK or data collection.
+- Ads are Google AdMob interstitials via the Google Mobile Ads Unity plugin (OpenUPM `com.google.ads.mobile`).
+  Identifiers and cadence live in `Assets/ChromaHide/Scripts/Ads/AdConfig.cs`; `SetupAll` mirrors
+  `AndroidAppId` into `Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset` and stamps it into
+  the plugin's `GoogleMobileAdsPlugin.androidlib` manifest, which the plugin requires at build time.
+  `Assets/Plugins/Android/mainTemplate.gradle` and `settingsTemplate.gradle` carry the resolved Google
+  Mobile Ads and UMP Gradle dependencies. `AdManager` runs the UMP consent flow before initialising, preloads the next ad,
+  and opens it from `OnRoundCompleted`: 2 multiplayer rounds (`MultiplayerGameMode.ShowResultsLocal`) or
+  3 solo rounds (`GameManager.ShowResults`). Round counters persist in `PlayerPrefs`. The values in
+  `AdConfig` are Google's test IDs until replaced with the live AdMob app ID and ad unit ID.
 - Player visual scale, collision radius, and scaled collision height are centralized in `GameConfig`;
   do not reintroduce hardcoded player radii in movement or pose headroom checks.
 - `MeshBuilder` UV scales are **metres per texture tile** (the Three.js convention), not repeats

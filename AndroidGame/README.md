@@ -140,6 +140,16 @@ push into a surface and keep moving to climb, `Space` lets go · `[` `]` brush s
   switching to a separate climbing pose, and the pose wheel remains available while climbing.
   Painted hiders on a bookshelf are legal prey.
 
+## Ads
+
+Google AdMob serves one full-screen interstitial after every 2 multiplayer rounds or every 3 solo rounds,
+at the results screen. The Google Mobile Ads Unity plugin (11.7.0) is installed from OpenUPM and runs the
+UMP consent flow before initialising. The app ID and ad unit ID live in `AdConfig.cs` and default to
+Google's public test IDs; replace them with the live AdMob IDs before release. `SetupAll` copies the app ID
+into `Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset` and stamps it into the plugin's
+Android manifest; `Assets/Plugins/Android/mainTemplate.gradle` and `settingsTemplate.gradle` carry the
+resolved Google Mobile Ads and UMP Gradle dependencies.
+
 ## Visual language
 
 - Deep indigo/violet UI surfaces; amber is the primary action, emerald marks the hider, coral the
@@ -154,6 +164,9 @@ push into a surface and keep moving to climb, `Space` lets go · `[` `]` brush s
 
 ```
 Assets/ChromaHide/Scripts/
+  Ads/
+    AdConfig.cs             AdMob app ID, interstitial ad unit ID and round cadence
+    AdManager.cs            UMP consent, Google Mobile Ads init, interstitial preload and cadence
   Core/
     GameBootstrap.cs        entry point, creates GameManager
     GameManager.cs          round flow, state machine, camera, settings, debug API

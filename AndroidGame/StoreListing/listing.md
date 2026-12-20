@@ -1,7 +1,7 @@
 # Google Play listing — Chroma Hide
 
 Package: `com.innovatelabs.chromahide` · Developer: Innovate Labs · Category: Game (Action or Casual) ·
-Orientation: landscape · Monetisation: none (no ads, no purchases).
+Orientation: landscape · Monetisation: Google AdMob interstitial ads (no purchases).
 
 Pick **Game** (not App) in Play Console. Android 17 keeps games exempt from the large-screen
 orientation lock only when the store category is Game.
@@ -51,14 +51,15 @@ TWO HAND-BUILT MAPS
 
 Made for touch: a floating joystick, thumb look, and one-tap crouch and pose controls. Works offline for solo practice rounds; online play needs an internet connection.
 
-No ads. No purchases.
+Free to play, supported by occasional ads. No purchases.
 
 **What's new** (v1.1.0): The hunter now waits in the sealed room for the full 90 seconds, every hunt lasts 210 seconds, and round-flow bugs are fixed.
 
 ## Policy answers
 
 - Target audience: **13+** (online play with other players; not designed for children).
-- Ads: **No**. In-app purchases: **No**.
+- Ads: **Yes** — Google AdMob full-screen interstitial ads after every 2 online rounds or 3 solo rounds.
+  In-app purchases: **No**.
 - Content rating questionnaire: the hunter fires a rifle at cartoon figures; there is no blood, gore or
   realistic violence. Answer the IARC questions truthfully for that; the result is likely to land around Teen / PEGI 12.
 - Data safety: see `data-safety.md`. Privacy policy (App content > Privacy policy):

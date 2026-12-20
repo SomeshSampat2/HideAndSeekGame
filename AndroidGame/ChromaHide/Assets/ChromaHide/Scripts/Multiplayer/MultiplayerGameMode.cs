@@ -399,6 +399,7 @@ namespace ChromaHide
             if ((IsHunter && hunterWin) || (!IsHunter && !hunterWin && !Caught)) Audio?.Win();
             else Audio?.Lose();
             Ui?.ShowMpScoreboard(round, hunterWin);
+            AdManager.Instance?.OnRoundCompleted(true);
         }
 
         /// <summary>Deterministic ring of hider spawns around the player spawn, nav-resolved.</summary>
