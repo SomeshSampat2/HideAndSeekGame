@@ -13,6 +13,7 @@
 | Emulator with SwiftShader/Vulkan | yes for earlier pre-publishing debug APKs — `-gpu swiftshader_indirect -feature Vulkan` reports GLES 3.1 / Vulkan 1.3 and reaches the menu |
 | Touch paint studio on the emulator | yes for earlier pre-publishing debug APKs — painted strokes on the torso, eyedropper sampled a wall colour, brush size/colour changed |
 | Hunter controls on the emulator | yes for earlier pre-publishing debug APKs — crosshair visible, AIM toggles to AIMING, FIRE consumes a round, RELOAD present |
+| AdMob interstitial on the emulator | yes — Google Mobile Ads 11.7.0 (play-services-ads 25.5.0) initialised after the UMP flow, the test interstitial preloaded, opened at the results break, closed back to the results screen and re-preloaded. Verified with a temporary 1-round cadence build; the shipping cadence is 2 multiplayer / 3 solo rounds |
 
 ## Publishing verification
 
@@ -21,7 +22,8 @@
 | Application id | `com.innovatelabs.chromahide` in the generated Gradle project, APK and AAB |
 | Version | versionName `1.1.0`, versionCode `110` |
 | SDK levels | min SDK 26, target SDK 37, compile SDK 37 |
-| Permissions | only `INTERNET`, `ACCESS_NETWORK_STATE`, and the app-private dynamic-receiver permission |
+| Permissions | `INTERNET`, `ACCESS_NETWORK_STATE`, the Google Mobile Ads SDK permissions (`com.google.android.gms.permission.AD_ID`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`, `ACCESS_ADSERVICES_TOPICS`, `WAKE_LOCK`, `FOREGROUND_SERVICE`) and the app-private dynamic-receiver permission |
+| AdMob manifest | `com.google.android.gms.ads.APPLICATION_ID` meta-data stamped from `AdConfig.AndroidAppId`; `mainTemplate.gradle` resolves play-services-ads 25.5.0 and user-messaging-platform 4.0.0 |
 | Launcher icons | only the adaptive icon slots are populated from `Assets/ChromaHide/Icons`; Unity 6000.6.3 ignores obsolete round/legacy slots. The generated fallback `mipmap-mdpi/app_icon.png` is still Unity's default cube but is never used because minSdk is 26 and adaptive icons take over |
 | Signed AAB | `Builds/ChromaHide.aab` signed with the Innovate Labs upload key, not the Android debug key |
 | Symbols | `Builds/ChromaHide-1.1.0-v110-IL2CPP.symbols.zip` generated for Play native crash symbolication |
@@ -56,7 +58,7 @@ adb exec-out screencap -p > android.png
 ```
 
 Expected log markers: `[ChromaHide] UI built`, `materials built`, `mansion built`, `player rig built`,
-`characters and AI built`, `audio built`, `setup complete`.
+`characters and AI built`, `audio built`, `setup complete`, `ads initialized`, `ads interstitial loaded`.
 
 ## What still needs a device pass
 

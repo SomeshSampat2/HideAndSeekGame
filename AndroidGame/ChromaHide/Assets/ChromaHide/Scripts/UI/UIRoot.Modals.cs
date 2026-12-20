@@ -34,6 +34,7 @@ namespace ChromaHide
         }
 
         private UISegmented qualitySegment;
+        private Button privacyButton;
         private Slider volumeSlider;
         private Slider sensitivitySlider;
         private Text volumeValue;
@@ -118,6 +119,11 @@ namespace ChromaHide
             Button close = UITheme.NewCandyButton("close", card, "DONE", 52, new Vector2(380f, 104f), UITheme.Green, UIIcon.Check, -1f, true, true);
             UITheme.At(close.GetComponent<RectTransform>(), TextAnchor.LowerCenter, 0f, 40f, 380f, 104f);
             close.onClick.AddListener(HideModals);
+
+            privacyButton = UITheme.NewCandyButton("privacy", card, "PRIVACY", 28, new Vector2(220f, 84f), UITheme.Glass, UIIcon.Eye);
+            UITheme.At(privacyButton.GetComponent<RectTransform>(), TextAnchor.LowerLeft, 48f, 50f, 220f, 84f);
+            privacyButton.onClick.AddListener(() => OnPrivacyOptions?.Invoke());
+            privacyButton.gameObject.SetActive(false);
 
             SetQuality(QualityLevel.Balanced);
             SetInvert(false);

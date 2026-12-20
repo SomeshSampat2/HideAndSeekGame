@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Xml.Linq;
 using UnityEditor;
 using UnityEditor.Android;
 using UnityEditor.Build;
@@ -27,6 +29,7 @@ namespace ChromaHide.EditorTools
             EnsureFolders();
             SetupPipeline();
             SetupPlayer();
+            SetupAds();
             SetupIcons();
             GenerateTextures();
             CreateShaderProxies();
@@ -225,6 +228,76 @@ namespace ChromaHide.EditorTools
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+        }
+
+        /// <summary>
+        /// Mirrors AdConfig.AndroidAppId into the Google Mobile Ads plugin's settings asset, which
+        /// the plugin reads at build time to stamp the AdMob app ID into the Android manifest.
+        /// The plugin's settings type is internal, so it is reached through reflection.
+        /// </summary>
+        private static void SetupAds()
+        {
+            Type settingsType = null;
+            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                settingsType = assembly.GetType("GoogleMobileAds.Editor.GoogleMobileAdsSettings", false);
+                if (settingsType != null) break;
+            }
+            if (settingsType == null)
+            {
+                Debug.LogWarning("Google Mobile Ads plugin is not loaded; skipped AdMob settings.");
+                return;
+            }
+            MethodInfo load = settingsType.GetMethod("LoadInstance", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            UnityEngine.Object settings = load != null ? load.Invoke(null, null) as UnityEngine.Object : null;
+            PropertyInfo androidId = settingsType.GetProperty("GoogleMobileAdsAndroidAppId");
+            if (settings == null || androidId == null || !androidId.CanWrite)
+            {
+                Debug.LogWarning("Google Mobile Ads settings could not be loaded; skipped AdMob settings.");
+                return;
+            }
+            androidId.SetValue(settings, AdConfig.AndroidAppId);
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssets();
+            SyncAdMobManifest();
+            Debug.Log("AdMob Android app ID synced from AdConfig: " + AdConfig.AndroidAppId);
+        }
+
+        /// <summary>
+        /// Writes the APPLICATION_ID meta-data into the plugin's Android library manifest directly.
+        /// The plugin's own ManifestProcessor only compiles when Android is the active build target,
+        /// so a build that switched platforms in the same Editor session would otherwise ship
+        /// without the app ID and crash on launch.
+        /// </summary>
+        private static void SyncAdMobManifest()
+        {
+            UnityEditor.PackageManager.PackageInfo package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.google.ads.mobile");
+            if (package == null)
+            {
+                Debug.LogWarning("Google Mobile Ads package not found; skipped manifest sync.");
+                return;
+            }
+            string manifestPath = Path.Combine(package.resolvedPath, "Plugins/Android/GoogleMobileAdsPlugin.androidlib/AndroidManifest.xml");
+            if (!File.Exists(manifestPath))
+            {
+                Debug.LogWarning("Google Mobile Ads Android manifest not found; skipped manifest sync.");
+                return;
+            }
+            XNamespace ns = "http://schemas.android.com/apk/res/android";
+            XDocument manifest = XDocument.Load(manifestPath);
+            XElement application = manifest.Element("manifest")?.Element("application");
+            if (application == null) return;
+            XElement meta = application.Elements("meta-data")
+                .FirstOrDefault(e => (string)e.Attribute(ns + "name") == "com.google.android.gms.ads.APPLICATION_ID");
+            if (meta == null)
+            {
+                meta = new XElement("meta-data", new XAttribute(ns + "name", "com.google.android.gms.ads.APPLICATION_ID"));
+                application.Add(meta);
+            }
+            if ((string)meta.Attribute(ns + "value") == AdConfig.AndroidAppId) return;
+            meta.SetAttributeValue(ns + "value", AdConfig.AndroidAppId);
+            manifest.Save(manifestPath);
+            AssetDatabase.Refresh();
         }
 
         private static void SetupIcons()
@@ -469,9 +542,24 @@ namespace ChromaHide.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
+        /// <summary>
+        /// Android-only editor hooks (Google Mobile Ads' manifest and Gradle preprocessors) are
+        /// compiled behind UNITY_ANDROID, which follows the active build target. Switching here
+        /// keeps the documented build commands working even when the last build was desktop.
+        /// </summary>
+        private static bool EnsureActiveBuildTarget(BuildTargetGroup group, BuildTarget target)
+        {
+            if (EditorUserBuildSettings.activeBuildTarget == target) return true;
+            Debug.Log("Switching active build target to " + target + ".");
+            bool switched = EditorUserBuildSettings.SwitchActiveBuildTarget(group, target);
+            if (!switched) Debug.LogError("Could not switch active build target to " + target + ".");
+            return switched;
+        }
+
         [MenuItem("Chroma Hide/Build Desktop Test")]
         public static void BuildDesktop()
         {
+            if (!EnsureActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX)) return;
             SetupAll();
             Directory.CreateDirectory("Builds");
             BuildPlayerOptions options = new BuildPlayerOptions
@@ -489,6 +577,7 @@ namespace ChromaHide.EditorTools
         [MenuItem("Chroma Hide/Build Desktop Release")]
         public static void BuildDesktopRelease()
         {
+            if (!EnsureActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneOSX)) return;
             SetupAll();
             Directory.CreateDirectory("Builds");
             BuildPlayerOptions options = new BuildPlayerOptions
@@ -506,6 +595,7 @@ namespace ChromaHide.EditorTools
         [MenuItem("Chroma Hide/Build Android APK (Mono)")]
         public static void BuildAndroidMono()
         {
+            if (!EnsureActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android)) return;
             SetupAll();
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.Mono2x);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -525,6 +615,7 @@ namespace ChromaHide.EditorTools
         [MenuItem("Chroma Hide/Build Android APK")]
         public static void BuildAndroid()
         {
+            if (!EnsureActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android)) return;
             SetupAll();
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
@@ -547,6 +638,7 @@ namespace ChromaHide.EditorTools
         [MenuItem("Chroma Hide/Build Android Bundle (AAB)")]
         public static void BuildAndroidBundle()
         {
+            if (!EnsureActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android)) return;
             string keystorePath = Environment.GetEnvironmentVariable("CHROMAHIDE_KEYSTORE_PATH");
             string keystorePass = Environment.GetEnvironmentVariable("CHROMAHIDE_KEYSTORE_PASS");
             string keyAlias = Environment.GetEnvironmentVariable("CHROMAHIDE_KEY_ALIAS");
