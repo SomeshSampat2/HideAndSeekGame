@@ -20,13 +20,13 @@
 | Check | Result |
 | --- | --- |
 | Application id | `com.innovatelabs.chromahide` in the generated Gradle project, APK and AAB |
-| Version | versionName `1.1.0`, versionCode `110` |
+| Version | versionName `1.2.0`, versionCode `120` |
 | SDK levels | min SDK 26, target SDK 37, compile SDK 37 |
 | Permissions | `INTERNET`, `ACCESS_NETWORK_STATE`, the Google Mobile Ads SDK permissions (`com.google.android.gms.permission.AD_ID`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`, `ACCESS_ADSERVICES_TOPICS`, `WAKE_LOCK`, `FOREGROUND_SERVICE`) and the app-private dynamic-receiver permission |
 | AdMob manifest | `com.google.android.gms.ads.APPLICATION_ID` meta-data stamped from `AdConfig.AndroidAppId`; `mainTemplate.gradle` resolves play-services-ads 25.5.0 and user-messaging-platform 4.0.0 |
 | Launcher icons | only the adaptive icon slots are populated from `Assets/ChromaHide/Icons`; Unity 6000.6.3 ignores obsolete round/legacy slots. The generated fallback `mipmap-mdpi/app_icon.png` is still Unity's default cube but is never used because minSdk is 26 and adaptive icons take over |
 | Signed AAB | `Builds/ChromaHide.aab` signed with the Innovate Labs upload key, not the Android debug key |
-| Symbols | `Builds/ChromaHide-1.1.0-v110-IL2CPP.symbols.zip` generated for Play native crash symbolication |
+| Symbols | `Builds/ChromaHide-1.2.0-v120-IL2CPP.symbols.zip` generated for Play native crash symbolication |
 | Bundle validation | `bundletool validate` and `dump manifest` pass |
 | 16 KB page alignment | every `arm64-v8a` native library has ELF LOAD alignment `0x4000` |
 | Signing guard | `BuildAndroidBundle` exits before building when any `CHROMAHIDE_*` signing variable is missing |

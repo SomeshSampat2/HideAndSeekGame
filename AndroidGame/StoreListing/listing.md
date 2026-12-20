@@ -53,7 +53,7 @@ Made for touch: a floating joystick, thumb look, and one-tap crouch and pose con
 
 Free to play, supported by occasional ads. No purchases.
 
-**What's new** (v1.1.0): The hunter now waits in the sealed room for the full 90 seconds, every hunt lasts 210 seconds, and round-flow bugs are fixed.
+**What's new** (v1.2.0): Chroma Hide is now supported by occasional full-screen ads between rounds — after every 3 solo rounds or every 2 online rounds. The game itself is unchanged.
 
 ## Policy answers
 

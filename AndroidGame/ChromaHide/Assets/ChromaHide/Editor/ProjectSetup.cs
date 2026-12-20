@@ -20,8 +20,8 @@ namespace ChromaHide.EditorTools
     {
         private const string SettingsFolder = "Assets/ChromaHide/Settings";
         private const string ScenePath = "Assets/ChromaHide/Scenes/Boot.unity";
-        private const string VersionName = "1.1.0";
-        private const int VersionCode = 110;
+        private const string VersionName = "1.2.0";
+        private const int VersionCode = 120;
 
         [MenuItem("Chroma Hide/Setup Project")]
         public static void SetupAll()
